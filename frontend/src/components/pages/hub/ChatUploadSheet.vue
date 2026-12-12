@@ -453,7 +453,7 @@ watch(
               :disabled="isUploading || !selectedChatId"
               @click="handleTriggerArchivePicker"
             >
-              Архив (.zip)
+              Архив
             </button>
           </div>
         </template>
