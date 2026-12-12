@@ -1,7 +1,7 @@
 import { eng, rus, ukr } from "stopword"
 import type { RawTelegramMessage } from "@/types"
 
-const EXTRA_STOP_WORDS = ["ибо", "чет", "чёт", "ещё", "еще"]
+const EXTRA_STOP_WORDS = ["ибо", "чет", "чёт", "ещё", "еще", "щас", "сча", "чо", "чё", "че", "всё"]
 
 const STOP_WORDS = new Set<string>([...eng, ...rus, ...ukr, ...EXTRA_STOP_WORDS])
 

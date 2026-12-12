@@ -10,7 +10,6 @@ import {
   formatDuration,
   formatLocalizedDate,
   formatNumber,
-  getChatAgeDays,
   getCleanTopWords,
   mapReactions
 } from "@/utils/recap.utils"
@@ -38,12 +37,6 @@ const totalAudioSec = computed(
   () =>
     (props.slice.group.summary.total_voice_seconds || 0) +
     (props.slice.group.summary.total_video_message_seconds || 0)
-)
-const chatAgeDays = computed(() =>
-  getChatAgeDays(
-    props.slice.group.summary.first_message_date,
-    props.slice.group.summary.last_message_date
-  )
 )
 const callsCount = computed(() => props.slice.dmMetrics?.callsCount || 0)
 const callsTotalSec = computed(() => props.slice.dmMetrics?.callsTotalSeconds || 0)
@@ -82,18 +75,6 @@ const signatureColumns = computed(() =>
             {{ props.periodLabel }} ·
             {{ formatLocalizedDate(props.slice.group.summary.first_message_date) }} —
             {{ formatLocalizedDate(props.slice.group.summary.last_message_date) }}
-            <span
-              v-if="chatAgeDays >= 2"
-              class="ml-1 font-bold text-[#ffeb3b]"
-            >
-              ·
-              {{
-                t("dmSlides.intro.togetherDays", {
-                  count: formatNumber(chatAgeDays),
-                  dayWord: t("units.dayWordPlural", chatAgeDays)
-                })
-              }}
-            </span>
           </div>
         </div>
       </div>

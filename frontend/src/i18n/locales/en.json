@@ -27,7 +27,6 @@
     "timePlural": "time | times",
     "participantGenitivePlural": "member | members",
     "dayStreakPlural": "day in a row | days in a row",
-    "dayWordPlural": "day | days",
     "reactionPlural": "reaction | reactions"
   },
   "hub": {
@@ -340,8 +339,7 @@
   "dmSlides": {
     "intro": {
       "topLine": "Your dialog",
-      "bottomLine": "in numbers",
-      "togetherDays": "Chatting together · {count} {dayWord}"
+      "bottomLine": "in numbers"
     },
     "balance": {
       "charsUnit": "chars avg",
@@ -405,13 +403,13 @@
   "support": {
     "title": "Support ReChat",
     "subtitle": "ReChat is free and ad-free — you can say thanks with Telegram Stars or a star on GitHub",
-    "starsHeading": "Donate with Stars",
+    "customPlaceholder": "Custom amount (min {min})",
+    "minStarsHint": "Enter between {min} and {max} stars",
     "sendStars": "Send {count} ⭐",
     "openingPayment": "Opening checkout...",
     "paidThanks": "Thank you for your support! ⭐",
     "paymentFailed": "Payment could not be completed",
     "telegramOnlyError": "Telegram Stars checkout is only available inside Telegram",
-    "githubTitle": "Star the repo on GitHub",
-    "githubSubtitle": "Free — helps the project grow"
+    "githubTitle": "Star the repo on GitHub"
   }
 }

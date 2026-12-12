@@ -265,14 +265,6 @@ export const formatDuration = (totalSeconds: number | undefined): string => {
   return remSec > 0 ? `${mins} ${m} ${remSec} ${s}` : `${mins} ${mFull}`
 }
 
-export const getChatAgeDays = (firstDate?: string, lastDate?: string): number => {
-  if (!firstDate || !lastDate) return 0
-  const a = Date.parse(`${firstDate.slice(0, 10)}T00:00:00Z`)
-  const b = Date.parse(`${lastDate.slice(0, 10)}T00:00:00Z`)
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return 0
-  return Math.max(1, Math.round((b - a) / 86400000) + 1)
-}
-
 export const formatMemberName = (member: LeaderboardEntry): string => {
   if (member.username) return `@${member.username}`
   if (member.first_name) return member.first_name

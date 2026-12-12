@@ -80,8 +80,8 @@ apiRouter.post("/donate/invoice", async (c) => {
   }
 
   const amount = typeof body.amount === "number" ? Math.round(body.amount) : 0
-  if (!Number.isInteger(amount) || amount < 1 || amount > 10000) {
-    return c.json({ detail: "Invalid stars amount" }, 400)
+  if (!Number.isInteger(amount) || amount < 15 || amount > 10000) {
+    return c.json({ detail: "Invalid stars amount (minimum 15)" }, 400)
   }
 
   const invoiceUrl = await createStarInvoiceLink(c.env.TELEGRAM_BOT_TOKEN, {

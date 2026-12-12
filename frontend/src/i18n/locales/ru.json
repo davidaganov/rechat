@@ -27,7 +27,6 @@
     "timePlural": "раз | раза | раз",
     "participantGenitivePlural": "участника | участников | участников",
     "dayStreakPlural": "день подряд | дня подряд | дней подряд",
-    "dayWordPlural": "день | дня | дней",
     "reactionPlural": "реакция | реакции | реакций"
   },
   "hub": {
@@ -340,8 +339,7 @@
   "dmSlides": {
     "intro": {
       "topLine": "Личный диалог",
-      "bottomLine": "в цифрах",
-      "togetherDays": "Вместе в чате · {count} {dayWord}"
+      "bottomLine": "в цифрах"
     },
     "balance": {
       "charsUnit": "симв. в среднем",
@@ -405,13 +403,13 @@
   "support": {
     "title": "Поддержать проект",
     "subtitle": "Сервис бесплатный и без рекламы — поблагодарить можно звёздами в Telegram или звёздочкой на GitHub",
-    "starsHeading": "Донат звёздами",
+    "customPlaceholder": "Своя сумма (от {min})",
+    "minStarsHint": "Укажите от {min} до {max} звёзд",
     "sendStars": "Отправить {count} ⭐",
     "openingPayment": "Открываем оплату...",
     "paidThanks": "Спасибо за поддержку! ⭐",
     "paymentFailed": "Не удалось завершить оплату",
     "telegramOnlyError": "Оплата звёздами доступна только внутри Telegram",
-    "githubTitle": "Поставить звезду на GitHub",
-    "githubSubtitle": "Бесплатно — очень помогает проекту расти"
+    "githubTitle": "Поставить звезду на GitHub"
   }
 }

@@ -27,7 +27,6 @@
     "timePlural": "marta",
     "participantGenitivePlural": "ishtirokchi",
     "dayStreakPlural": "kun ketma-ket",
-    "dayWordPlural": "kun",
     "reactionPlural": "reaksiya"
   },
   "hub": {
@@ -340,8 +339,7 @@
   "dmSlides": {
     "intro": {
       "topLine": "Shaxsiy suhbat",
-      "bottomLine": "raqamlarda",
-      "togetherDays": "Suhbatda birga · {count} {dayWord}"
+      "bottomLine": "raqamlarda"
     },
     "balance": {
       "charsUnit": "oʻrtacha belgi",
@@ -405,13 +403,13 @@
   "support": {
     "title": "Loyihani qoʻllab-quvvatlash",
     "subtitle": "Xizmat bepul va reklamasiz — Telegram yulduzlari yoki GitHubda yulduzcha bilan minnatdorlik bildirishingiz mumkin",
-    "starsHeading": "Yulduzlar bilan hadya",
+    "customPlaceholder": "Boshqa miqdor (kamida {min})",
+    "minStarsHint": "{min} dan {max} gacha yulduz kiriting",
     "sendStars": "{count} ⭐ yuborish",
     "openingPayment": "Toʻlov ochilmoqda...",
     "paidThanks": "Qoʻllab-quvvatlaganingiz uchun rahmat! ⭐",
     "paymentFailed": "Toʻlovni yakunlab boʻlmadi",
     "telegramOnlyError": "Telegram Stars toʻlovi faqat Telegram ichida ishlaydi",
-    "githubTitle": "GitHubda yulduzcha qoʻyish",
-    "githubSubtitle": "Bepul — loyiha rivojiga katta yordam beradi"
+    "githubTitle": "GitHubda yulduzcha qoʻyish"
   }
 }
