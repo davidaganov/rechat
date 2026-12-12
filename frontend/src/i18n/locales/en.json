@@ -53,7 +53,8 @@
     "removeConfirm": "Remove?",
     "emptyState": "No open chats yet. Add the bot to your chat or open an invite link from a chat administrator.",
     "copyLinkPrompt": "Copy the link for chat members:",
-    "infoFooter": "Privacy"
+    "infoFooter": "Privacy",
+    "supportFooter": "Support ⭐"
   },
   "upload": {
     "title": "Add chat",
@@ -400,5 +401,17 @@
     "clauseDisclaimerTitle": "Age limit, disclaimer & updates",
     "clauseDisclaimerBody": "This service is intended for users meeting Telegram's minimum age requirement and is provided 'AS IS' without warranties of uninterrupted availability or recovery of lost secret links. Updates to this Policy take effect when published in the app and GitHub repository.",
     "openGithub": "View source on GitHub"
+  },
+  "support": {
+    "title": "Support ReChat",
+    "subtitle": "ReChat is free and ad-free — you can say thanks with Telegram Stars or a star on GitHub",
+    "starsHeading": "Donate with Stars",
+    "sendStars": "Send {count} ⭐",
+    "openingPayment": "Opening checkout...",
+    "paidThanks": "Thank you for your support! ⭐",
+    "paymentFailed": "Payment could not be completed",
+    "telegramOnlyError": "Telegram Stars checkout is only available inside Telegram",
+    "githubTitle": "Star the repo on GitHub",
+    "githubSubtitle": "Free — helps the project grow"
   }
 }

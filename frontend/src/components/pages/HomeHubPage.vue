@@ -7,6 +7,7 @@ import { getIntlLocale, setAppLocale } from "@/i18n"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
 import InfoPrivacySheet from "@/components/pages/hub/InfoPrivacySheet.vue"
+import SupportSheet from "@/components/pages/hub/SupportSheet.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import {
@@ -63,6 +64,7 @@ type HUB_FILTER = "all" | "group" | "dm"
 
 const isUploadSheetOpen = ref(false)
 const isInfoSheetOpen = ref(false)
+const isSupportSheetOpen = ref(false)
 const presetUploadChatId = ref("")
 const copiedChatId = ref("")
 const confirmDeleteChatId = ref("")
@@ -158,6 +160,15 @@ const handleOpenInfoModal = () => {
 
 const handleCloseInfoModal = () => {
   isInfoSheetOpen.value = false
+}
+
+const handleOpenSupportModal = () => {
+  vibration.light()
+  isSupportSheetOpen.value = true
+}
+
+const handleCloseSupportModal = () => {
+  isSupportSheetOpen.value = false
 }
 
 const handleOpenStories = (chatId: string) => {
@@ -523,15 +534,24 @@ onMounted(() => {
       </div>
 
       <footer
-        class="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4 pb-2 text-[11px] text-white/55"
+        class="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 pb-2 text-[11px] text-white/55"
       >
-        <button
-          type="button"
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2 font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]"
-          @click="handleOpenInfoModal"
-        >
-          {{ t("hub.infoFooter") }}
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]"
+            @click="handleOpenInfoModal"
+          >
+            {{ t("hub.infoFooter") }}
+          </button>
+          <button
+            type="button"
+            class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#ffeb3b]/25 bg-[#ffeb3b]/10 px-3 py-1.5 font-semibold text-[#ffeb3b] transition-colors hover:bg-[#ffeb3b]/20 active:scale-[0.98]"
+            @click="handleOpenSupportModal"
+          >
+            {{ t("hub.supportFooter") }}
+          </button>
+        </div>
         <a
           href="https://github.com/davidaganov/rechat"
           target="_blank"
@@ -546,6 +566,11 @@ onMounted(() => {
     <InfoPrivacySheet
       :open="isInfoSheetOpen"
       @close="handleCloseInfoModal"
+    />
+
+    <SupportSheet
+      :open="isSupportSheetOpen"
+      @close="handleCloseSupportModal"
     />
 
     <ChatUploadSheet

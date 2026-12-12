@@ -53,7 +53,8 @@
     "removeConfirm": "Olib tashlansinmi?",
     "emptyState": "Hozircha ochiq chatlaringiz yoʻq. Botni chatingizga qoʻshing yoki chat adminidan taklif havolasini oching.",
     "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:",
-    "infoFooter": "Maxfiylik"
+    "infoFooter": "Maxfiylik",
+    "supportFooter": "Qoʻllab-quvvatlash ⭐"
   },
   "upload": {
     "title": "Chat qoʻshish",
@@ -400,5 +401,17 @@
     "clauseDisclaimerTitle": "Yosh cheklovi, kafolatdan voz kechish va yangilanishlar",
     "clauseDisclaimerBody": "Xizmat Telegramdan foydalanishning minimal yoshiga yetgan foydalanuvchilar uchun moʻljallangan va maxfiy havola yoʻqolganda tiklash yoki uzluksiz ishlash kafolatisiz «boricha» (AS IS) taqdim etiladi. Siyosatning dolzarb tahriri ilova va GitHubda eʼlon qilinadi.",
     "openGithub": "Kodni GitHubda koʻrish"
+  },
+  "support": {
+    "title": "Loyihani qoʻllab-quvvatlash",
+    "subtitle": "Xizmat bepul va reklamasiz — Telegram yulduzlari yoki GitHubda yulduzcha bilan minnatdorlik bildirishingiz mumkin",
+    "starsHeading": "Yulduzlar bilan hadya",
+    "sendStars": "{count} ⭐ yuborish",
+    "openingPayment": "Toʻlov ochilmoqda...",
+    "paidThanks": "Qoʻllab-quvvatlaganingiz uchun rahmat! ⭐",
+    "paymentFailed": "Toʻlovni yakunlab boʻlmadi",
+    "telegramOnlyError": "Telegram Stars toʻlovi faqat Telegram ichida ishlaydi",
+    "githubTitle": "GitHubda yulduzcha qoʻyish",
+    "githubSubtitle": "Bepul — loyiha rivojiga katta yordam beradi"
   }
 }

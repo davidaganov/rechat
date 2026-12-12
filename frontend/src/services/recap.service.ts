@@ -119,6 +119,12 @@ export const recapService = {
       body: { image_base64: imageBase64, caption }
     }),
 
+  createStarDonateInvoice: (amount: number): Promise<{ ok: boolean; invoice_url: string }> =>
+    fetchJson<{ ok: boolean; invoice_url: string }>("/api/donate/invoice", {
+      method: "POST",
+      body: { amount }
+    }),
+
   syncSelfAvatar: async (photoUrl: string): Promise<void> => {
     if (!photoUrl || !getInitData()) return
     try {

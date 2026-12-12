@@ -10,6 +10,7 @@ import {
   removeAdminChatId
 } from "../services/kvStore.service"
 import {
+  answerPreCheckoutQuery,
   getChatAdministrators,
   getChatMemberRole,
   isAdminRole,
@@ -32,12 +33,24 @@ interface TgChat {
 }
 
 interface TgUpdate {
+  pre_checkout_query?: {
+    id: string
+    from: TgUser
+    currency: string
+    total_amount: number
+    invoice_payload: string
+  }
   message?: {
     chat: TgChat
     from?: TgUser
     text?: string
     migrate_to_chat_id?: number
     group_chat_created?: boolean
+    successful_payment?: {
+      currency: string
+      total_amount: number
+      invoice_payload: string
+    }
   }
   my_chat_member?: {
     chat: TgChat
@@ -120,6 +133,19 @@ webhookRouter.post("/", async (c) => {
     return c.json({ ok: false }, 400)
   }
 
+  // Telegram Stars pre-checkout confirmation (must respond within 10s)
+  if (update.pre_checkout_query) {
+    const query = update.pre_checkout_query
+    const isValid = query.currency === "XTR" && query.total_amount > 0
+    await answerPreCheckoutQuery(
+      token,
+      query.id,
+      isValid,
+      isValid ? undefined : "Invalid Stars payment"
+    )
+    return c.json({ ok: true })
+  }
+
   // Handle bot added, promoted, demoted, or removed from a group
   if (update.my_chat_member) {
     const { chat, from, new_chat_member } = update.my_chat_member
@@ -181,6 +207,14 @@ webhookRouter.post("/", async (c) => {
     return c.json({ ok: true })
   }
 
+  if (msg.successful_payment && chat.type === "private") {
+    await sendTelegramMessage(token, {
+      chat_id: chat.id,
+      text: `Спасибо за поддержку ReChat! ⭐ (${msg.successful_payment.total_amount} XTR)`
+    })
+    return c.json({ ok: true })
+  }
+
   if (!msg.text || !msg.from) {
     return c.json({ ok: true })
   }
@@ -198,6 +232,14 @@ webhookRouter.post("/", async (c) => {
         text: "Чат синхронизирован с ReChat — откройте бота и нажмите «Добавить», чтобы загрузить экспорт."
       })
     }
+    return c.json({ ok: true })
+  }
+
+  if (chat.type === "private" && cmd === "/paysupport") {
+    await sendTelegramMessage(token, {
+      chat_id: chat.id,
+      text: "Все донаты в Telegram Stars добровольны и идут на поддержку ReChat. По любым вопросам оплаты пишите в GitHub Issues: https://github.com/davidaganov/rechat/issues"
+    })
     return c.json({ ok: true })
   }
 

@@ -346,3 +346,48 @@ export const getChatMemberCount = async (
     return null
   }
 }
+
+export const createStarInvoiceLink = async (
+  token: string,
+  params: { title: string; description: string; payload: string; amount: number }
+): Promise<string | null> => {
+  try {
+    const resp = await fetch(tgApiUrl(token, "createInvoiceLink"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: params.title,
+        description: params.description,
+        payload: params.payload,
+        provider_token: "",
+        currency: "XTR",
+        prices: [{ label: params.title, amount: params.amount }]
+      })
+    })
+    const data = (await resp.json().catch(() => null)) as TgApiErrorResponse | null
+    return data?.ok && typeof data.result === "string" ? data.result : null
+  } catch {
+    return null
+  }
+}
+
+export const answerPreCheckoutQuery = async (
+  token: string,
+  preCheckoutQueryId: string,
+  ok: boolean,
+  errorMessage?: string
+): Promise<void> => {
+  try {
+    await fetch(tgApiUrl(token, "answerPreCheckoutQuery"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pre_checkout_query_id: preCheckoutQueryId,
+        ok,
+        error_message: ok ? undefined : errorMessage
+      })
+    })
+  } catch {
+    // Ignore transient network errors
+  }
+}

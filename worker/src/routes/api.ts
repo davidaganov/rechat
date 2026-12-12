@@ -16,6 +16,7 @@ import {
   removeAdminChatId
 } from "../services/kvStore.service"
 import {
+  createStarInvoiceLink,
   downloadTelegramFileById,
   getChatInfo,
   getChatMemberCount,
@@ -68,6 +69,34 @@ apiRouter.use("*", async (c, next) => {
 
 apiRouter.route("/share-card", shareRouter)
 apiRouter.route("/dm", dmRouter)
+
+apiRouter.post("/donate/invoice", async (c) => {
+  const user = c.get("tgUser")
+  let body: { amount?: unknown }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ detail: "Invalid JSON" }, 400)
+  }
+
+  const amount = typeof body.amount === "number" ? Math.round(body.amount) : 0
+  if (!Number.isInteger(amount) || amount < 1 || amount > 10000) {
+    return c.json({ detail: "Invalid stars amount" }, 400)
+  }
+
+  const invoiceUrl = await createStarInvoiceLink(c.env.TELEGRAM_BOT_TOKEN, {
+    title: `ReChat · ${amount} ⭐`,
+    description: "Добровольная поддержка проекта ReChat",
+    payload: `donate_${user.id}_${Date.now()}`,
+    amount
+  })
+
+  if (!invoiceUrl) {
+    return c.json({ detail: "Failed to create invoice" }, 502)
+  }
+
+  return c.json({ ok: true, invoice_url: invoiceUrl })
+})
 
 apiRouter.post("/avatars/sync", async (c) => {
   const user = c.get("tgUser")
