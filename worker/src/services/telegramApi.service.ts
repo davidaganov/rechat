@@ -202,7 +202,8 @@ export const fetchUserProfilePhotoBytes = async (
       data?.ok && typeof data.result === "object" && data.result !== null
         ? (data.result as { photos?: Array<Array<{ file_id: string }>> })
         : null
-    const fileId = result?.photos?.[0]?.[0]?.file_id
+    const sizes = result?.photos?.[0]
+    const fileId = sizes?.[Math.min(1, sizes.length - 1)]?.file_id
     if (!fileId) return null
     return await downloadTelegramFileById(token, fileId)
   } catch {

@@ -118,11 +118,17 @@ export const recapService = {
         const res = await fetch(url, {
           headers: { "X-Telegram-Init-Data": getInitData() }
         })
-        if (!res.ok) return null
+        if (!res.ok) {
+          if (res.status >= 500 || res.status === 429) {
+            avatarCache.delete(cacheKey)
+          }
+          return null
+        }
         const blob = await res.blob()
         if (blob.size === 0) return null
         return URL.createObjectURL(blob)
       } catch {
+        avatarCache.delete(cacheKey)
         return null
       }
     })()

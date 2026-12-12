@@ -261,7 +261,10 @@ onMounted(() => {
   >
     <StoryBackdrop :variant="activeThemeConfig.backdrop" />
 
-    <header class="relative z-20 px-3 pt-2.5 pb-1.5">
+    <header
+      class="relative z-20 px-3 pt-2.5 transition-[padding] duration-200"
+      :class="viewMode === 'summary' ? 'pb-4' : 'pb-1.5'"
+    >
       <div
         class="mb-2.5 flex h-[3px] gap-1 transition-opacity duration-200"
         :class="
@@ -291,7 +294,7 @@ onMounted(() => {
             @click.stop="handleBackToHub"
           >
             <svg
-              class="h-4 w-4"
+              class="h-4 w-4 -translate-x-[1.5px]"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -411,11 +414,11 @@ onMounted(() => {
           >
             <svg
               v-if="isManuallyPaused"
-              class="h-3.5 w-3.5 translate-x-[0.5px]"
+              class="h-3.5 w-3.5"
               viewBox="0 0 24 24"
               fill="currentColor"
             >
-              <path d="M8 5v14l11-7z" />
+              <path d="M6.5 5v14l12-7z" />
             </svg>
             <svg
               v-else
@@ -431,8 +434,8 @@ onMounted(() => {
     </header>
 
     <main
-      class="relative z-10 h-[calc(100%-62px)] overflow-x-hidden overflow-y-auto"
-      :class="viewMode === 'summary' ? 'px-4 pt-2' : ''"
+      class="relative z-10 overflow-x-hidden overflow-y-auto"
+      :class="viewMode === 'summary' ? 'h-[calc(100%-72px)] px-4 pt-2' : 'h-[calc(100%-62px)]'"
     >
       <div
         v-if="mode === 'me' && !hasPersonalStats"

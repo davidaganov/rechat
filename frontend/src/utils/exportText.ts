@@ -5,6 +5,7 @@ const STOP_WORDS = new Set<string>([...eng, ...rus])
 
 const URL_REGEX = /https?:\/\/\S+/gi
 const COMMAND_REGEX = /\/\w+/g
+const MENTION_REGEX = /@[a-zA-Z0-9_]+/g
 const EMOJI_REGEX = /[\p{Extended_Pictographic}\u2600-\u26FF\u2700-\u27BF]/gu
 const PUNCT_REGEX = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~«»—–…“”„‘’]/g
 
@@ -74,6 +75,7 @@ export const analyzeMessageText = (text: string): TextMetricsSummary => {
   const cleanedForWords = text
     .replace(URL_REGEX, " ")
     .replace(COMMAND_REGEX, " ")
+    .replace(MENTION_REGEX, " ")
     .toLowerCase()
     .replace(PUNCT_REGEX, " ")
 
