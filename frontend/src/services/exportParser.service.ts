@@ -21,9 +21,10 @@ export const isUnsupportedArchiveFileName = (fileName: string): boolean => {
 
 export const extractFilesFromSelection = (
   fileList: FileList | File[]
-): { resultFile: File | null; mediaFiles: MediaFileEntry[] } => {
+): { resultFile: File | null; mediaFiles: MediaFileEntry[]; hasHtmlExport: boolean } => {
   const files = Array.from(fileList)
   let resultFile: File | null = null
+  let hasHtmlExport = false
   const mediaFiles: MediaFileEntry[] = []
 
   for (const file of files) {
@@ -34,6 +35,10 @@ export const extractFilesFromSelection = (
     if (lowerName === "result.json" && (!resultFile || norm.split("/").length <= 2)) {
       resultFile = file
       continue
+    }
+
+    if (lowerName === "messages.html" || lowerName.endsWith(".html")) {
+      hasHtmlExport = true
     }
 
     const isStickerMedia =
@@ -47,7 +52,7 @@ export const extractFilesFromSelection = (
     }
   }
 
-  return { resultFile, mediaFiles }
+  return { resultFile, mediaFiles, hasHtmlExport }
 }
 
 export const normalizeExportChatId = (

@@ -264,7 +264,10 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
       const zipEntries = await readZipEntries(input.archiveFile)
       const resultEntry = findZipResultEntry(zipEntries)
       if (!resultEntry) {
-        throw new Error("errors.zipNoResult")
+        const hasHtml = zipEntries.some((entry) =>
+          /(?:^|\/)messages\d*\.html$/i.test(normalizeRelPath(entry.name))
+        )
+        throw new Error(hasHtml ? "errors.htmlExportDetected" : "errors.zipNoResult")
       }
       totalBytes = Math.max(1, resultEntry.uncompressedSize)
       resultStream = await openZipEntryStream(input.archiveFile, resultEntry)

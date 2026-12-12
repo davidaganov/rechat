@@ -61,6 +61,7 @@ const selectedChatId = ref("")
 const isUploading = ref(false)
 const uploadProgress = ref<ExportParseProgress | null>(null)
 const uploadError = ref("")
+const isHtmlExportError = ref(false)
 const uploadSuccessLink = ref("")
 const uploadSuccessChatId = ref("")
 const copiedSuccess = ref(false)
@@ -105,6 +106,7 @@ const loadAdminChats = async (checkId?: string) => {
 
 const resetState = (presetId: string) => {
   uploadError.value = ""
+  isHtmlExportError.value = false
   uploadSuccessLink.value = ""
   uploadSuccessChatId.value = ""
   uploadProgress.value = null
@@ -146,11 +148,13 @@ const handleOpenAddBot = () => {
 
 const handleTriggerFolderPicker = () => {
   uploadError.value = ""
+  isHtmlExportError.value = false
   folderInputRef.value?.click()
 }
 
 const handleTriggerArchivePicker = () => {
   uploadError.value = ""
+  isHtmlExportError.value = false
   archiveInputRef.value?.click()
 }
 
@@ -168,9 +172,14 @@ const buildExportInput = (selection: FileList): ExportParseInput | null => {
     }
   }
 
-  const { resultFile, mediaFiles } = extractFilesFromSelection(selection)
+  const { resultFile, mediaFiles, hasHtmlExport } = extractFilesFromSelection(selection)
   if (!resultFile) {
-    uploadError.value = t("upload.noResultJsonError")
+    if (hasHtmlExport) {
+      isHtmlExportError.value = true
+      uploadError.value = t("errors.htmlExportDetected")
+    } else {
+      uploadError.value = t("upload.noResultJsonError")
+    }
     return null
   }
   return { kind: "folder", expectedKind, currentUserId, resultFile, mediaFiles }
@@ -301,6 +310,7 @@ const runUploadPipeline = async (selection: FileList) => {
 
   isUploading.value = true
   uploadError.value = ""
+  isHtmlExportError.value = false
   uploadProgress.value = { phase: "parsing", percent: 5, messagesProcessed: 0 }
 
   try {
@@ -315,6 +325,7 @@ const runUploadPipeline = async (selection: FileList) => {
     }
   } catch (err) {
     vibration.error()
+    isHtmlExportError.value = err instanceof Error && err.message === "errors.htmlExportDetected"
     uploadError.value = translateError(err, "upload.parseFailed")
   } finally {
     isUploading.value = false
@@ -601,9 +612,29 @@ watch(
 
             <div
               v-if="uploadError"
-              class="mb-3 rounded-2xl border border-red-400/35 bg-red-500/20 p-3 text-xs text-red-100"
+              class="mb-3 rounded-2xl border p-3.5 text-xs leading-relaxed"
+              :class="
+                isHtmlExportError
+                  ? 'border-amber-400/35 bg-amber-500/15 text-amber-100'
+                  : 'border-red-400/35 bg-red-500/20 text-red-100'
+              "
             >
-              {{ uploadError }}
+              <div>{{ uploadError }}</div>
+              <div
+                v-if="isHtmlExportError"
+                class="mt-2.5 flex items-center gap-1.5 rounded-xl bg-black/30 px-3 py-2 text-[11px] text-white/85"
+              >
+                <span class="text-white/60">{{ t("upload.formatLabel") }}</span>
+                <span class="rounded-md bg-white/10 px-2 py-0.5 text-white/60 line-through">
+                  HTML
+                </span>
+                <span class="text-white/50">→</span>
+                <span
+                  class="font-display rounded-md bg-[#2aabee]/25 px-2 py-0.5 font-bold text-[#5cc8ff]"
+                >
+                  JSON ⌄
+                </span>
+              </div>
             </div>
 
             <div class="flex gap-2.5">

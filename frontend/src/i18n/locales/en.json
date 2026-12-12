@@ -117,6 +117,7 @@
     "zipHeaderInvalid": "Invalid file header inside .zip archive",
     "zipCompression": "ZIP compression method ({method}) is not supported. Use a standard .zip.",
     "zipNoResult": "result.json not found in archive. Make sure the export format is JSON.",
+    "htmlExportDetected": "You selected an HTML export — it lacks user IDs and data required for personal stats. In Telegram Desktop export settings, click «Format: HTML» at the bottom and switch it to «JSON».",
     "noMessages": "No chat messages found in file. Make sure you picked a chat result.json in JSON format.",
     "dmSavedUnsupported": "Saved Messages isn't supported — pick a conversation with another person",
     "dmWrongType": "This file looks like a group chat rather than a private conversation",

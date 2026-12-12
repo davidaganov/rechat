@@ -117,6 +117,7 @@
     "zipHeaderInvalid": ".zip arxiv ichidagi fayl sarlavhasi notoʻgʻri",
     "zipCompression": "ZIP siqish usuli ({method}) qoʻllab-quvvatlanmaydi. Oddiy .zip ishlating.",
     "zipNoResult": "Arxiv ichida result.json topilmadi. Eksport JSON formatida ekaniga ishonch hosil qiling.",
+    "htmlExportDetected": "Siz HTML formatidagi eksportni tanladingiz — unda ishtirokchilar IDsi va shaxsiy statistika uchun maʼlumotlar yoʻq. Telegram Desktop eksport sozlamalarida pastdagi «Format: HTML» qatorini bosib, «JSON» ga oʻzgartiring.",
     "noMessages": "Faylda chat xabarlari topilmadi. Chatning JSON formatidagi result.json faylini tanlaganingizga ishonch hosil qiling.",
     "dmSavedUnsupported": "Saqlangan xabarlar qoʻllab-quvvatlanmaydi — boshqa odam bilan yozishmani tanlang",
     "dmWrongType": "Bu fayl shaxsiy chat emas, guruh chatiga oʻxshaydi",
