@@ -38,13 +38,9 @@
     "adminBadge": "Admin",
     "dmBadge": "DM",
     "groupBadge": "Group",
-    "originUploaded": "Uploaded by me",
-    "originInvited": "Invited",
     "filterAll": "All",
     "filterGroups": "Groups",
     "filterDms": "DMs",
-    "filterMine": "Mine",
-    "filterInvited": "Invited",
     "filterEmpty": "No chats in this filter yet",
     "watch": "Watch",
     "list": "List",
@@ -56,7 +52,7 @@
     "removeConfirm": "Remove?",
     "emptyState": "No open chats yet. Add the bot to your chat or open an invite link from a chat administrator.",
     "copyLinkPrompt": "Copy the link for chat members:",
-    "infoFooter": "How it works & Privacy"
+    "infoFooter": "Privacy"
   },
   "upload": {
     "title": "Add chat",
@@ -75,7 +71,7 @@
     "emptyHintLead": "To show a chat here: add",
     "emptyHintMid": "to the chat or send",
     "emptyHintTail": "there.",
-    "supergroupHint": "In supergroups, grant the bot Admin status (all permissions can be off) so members can open recaps.",
+    "supergroupHint": "In supergroups, you must grant the bot Admin status (all permissions can be off) so members can open recaps.",
     "addBotButton": "+ Add bot to chat",
     "kindGroup": "Group",
     "kindDm": "Private chat",
@@ -365,7 +361,7 @@
     }
   },
   "info": {
-    "title": "How It Works & Privacy",
+    "title": "Privacy",
     "updatedLabel": "Effective Dec 12, 2026 · Open Source",
     "howHeading": "1. Zero-Knowledge Architecture",
     "howBadge": "Zero-Knowledge",

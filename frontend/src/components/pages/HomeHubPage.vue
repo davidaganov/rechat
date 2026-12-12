@@ -59,7 +59,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const vibration = useVibration()
 
-type HUB_FILTER = "all" | "group" | "dm" | "mine" | "invited"
+type HUB_FILTER = "all" | "group" | "dm"
 
 const isUploadSheetOpen = ref(false)
 const isInfoSheetOpen = ref(false)
@@ -84,21 +84,14 @@ const hubEntries = computed<HubChatEntry[]>(() => {
 const isDmEntry = (entry: HubChatEntry): boolean =>
   entry.vault.kind === "dm" || entry.vault.chatId.startsWith("dm_")
 
-const isMineEntry = (entry: HubChatEntry): boolean =>
-  entry.vault.origin === "uploaded" || Boolean(entry.meta?.is_admin)
-
 const filterTabs = computed(() => {
   const entries = hubEntries.value
   const dmCount = entries.filter(isDmEntry).length
   const groupCount = entries.length - dmCount
-  const mineCount = entries.filter(isMineEntry).length
-  const invitedCount = entries.length - mineCount
   return [
     { id: "all" as const, label: t("hub.filterAll"), count: entries.length },
     { id: "group" as const, label: t("hub.filterGroups"), count: groupCount },
-    { id: "dm" as const, label: t("hub.filterDms"), count: dmCount },
-    { id: "mine" as const, label: t("hub.filterMine"), count: mineCount },
-    { id: "invited" as const, label: t("hub.filterInvited"), count: invitedCount }
+    { id: "dm" as const, label: t("hub.filterDms"), count: dmCount }
   ]
 })
 
@@ -106,8 +99,6 @@ const filteredEntries = computed<HubChatEntry[]>(() => {
   const entries = hubEntries.value
   if (activeFilter.value === "group") return entries.filter((e) => !isDmEntry(e))
   if (activeFilter.value === "dm") return entries.filter(isDmEntry)
-  if (activeFilter.value === "mine") return entries.filter(isMineEntry)
-  if (activeFilter.value === "invited") return entries.filter((e) => !isMineEntry(e))
   return entries
 })
 
@@ -240,45 +231,14 @@ onMounted(() => {
   <div
     class="relative h-full w-full overflow-x-hidden overflow-y-auto bg-gradient-to-b from-[#0d192b] via-[#0a1526] to-[#070f1c] text-white"
   >
-    <div class="mx-auto flex min-h-full max-w-md flex-col gap-5 px-5 pt-5 pb-10">
+    <div
+      class="mx-auto flex min-h-full max-w-md flex-col gap-5 px-5 pt-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+    >
       <div class="flex items-center justify-between gap-3">
         <h1 class="font-display text-3xl leading-tight font-black tracking-tight">
           {{ t("hub.title") }}
         </h1>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-white/85 transition-colors hover:bg-white/[0.14] hover:text-white active:scale-[0.97]"
-            :aria-label="t('hub.infoFooter')"
-            :title="t('hub.infoFooter')"
-            @click="handleOpenInfoModal"
-          >
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 3l7 3v5c0 4.97-3.05 9.25-7 10.75C8.05 20.25 5 15.97 5 11V6l7-3z"
-              />
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 11v4"
-              />
-              <circle
-                cx="12"
-                cy="8"
-                r="0.75"
-                fill="currentColor"
-                stroke="none"
-              />
-            </svg>
-          </button>
           <div
             ref="localeMenuRef"
             class="relative"
@@ -469,22 +429,10 @@ onMounted(() => {
                 {{ isDmEntry(entry) ? t("hub.dmBadge") : t("hub.groupBadge") }}
               </span>
               <span
-                class="font-display rounded-full px-2.5 py-0.5 text-[10px] font-bold"
-                :class="
-                  entry.meta?.is_admin
-                    ? 'bg-[#ffeb3b] font-black text-[#0b2b5e]'
-                    : isMineEntry(entry)
-                      ? 'bg-emerald-400/25 text-emerald-100'
-                      : 'bg-white/12 text-white/80'
-                "
+                v-if="entry.meta?.is_admin"
+                class="font-display rounded-full bg-[#ffeb3b] px-2.5 py-0.5 text-[10px] font-black text-[#0b2b5e]"
               >
-                {{
-                  entry.meta?.is_admin
-                    ? t("hub.adminBadge")
-                    : isMineEntry(entry)
-                      ? t("hub.originUploaded")
-                      : t("hub.originInvited")
-                }}
+                {{ t("hub.adminBadge") }}
               </span>
             </div>
           </div>
@@ -575,11 +523,11 @@ onMounted(() => {
       </div>
 
       <footer
-        class="mt-auto flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4 text-[11px] text-white/55"
+        class="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4 pb-2 text-[11px] text-white/55"
       >
         <button
           type="button"
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2 font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]"
           @click="handleOpenInfoModal"
         >
           {{ t("hub.infoFooter") }}

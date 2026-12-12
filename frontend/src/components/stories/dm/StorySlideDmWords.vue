@@ -3,6 +3,7 @@ import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
+import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { ChatRecapSnapshot, PeriodDataSlice, TelegramUserInfo } from "@/types"
 import { resolveDmViewData } from "@/utils/dmPair.utils"
 import { formatNumber, getCleanTopWords } from "@/utils/recap.utils"
@@ -28,6 +29,13 @@ const topWord = computed(() => cleanWords.value[0] ?? null)
 const cloudWords = computed(() => cleanWords.value.slice(1, 5))
 const timesWord = computed(() => t("units.timePlural", topWord.value?.[1] ?? 0))
 const topEmojis = computed(() => Object.entries(props.slice.group.top_emojis || {}).slice(0, 5))
+
+const signatureColumns = computed(() =>
+  [
+    { person: dm.value.self, isSelf: true },
+    { person: dm.value.peer, isSelf: false }
+  ].filter((col) => col.person.signatureWords.length > 0)
+)
 
 onMounted(() => {
   if (!rootEl.value) return
@@ -84,42 +92,60 @@ onMounted(() => {
       </div>
 
       <div
-        v-if="dm.self.signatureWords.length || dm.peer.signatureWords.length"
-        class="anim-up grid grid-cols-2 gap-3"
+        v-if="signatureColumns.length"
+        class="anim-up grid gap-2.5"
+        :class="signatureColumns.length === 2 ? 'grid-cols-2' : 'grid-cols-1'"
       >
         <div
-          v-if="dm.self.signatureWords.length"
-          class="rounded-2xl bg-black/25 p-3.5"
+          v-for="col in signatureColumns"
+          :key="col.person.userId"
+          class="flex flex-col gap-2 rounded-[22px] border border-white/12 bg-black/28 p-3 shadow-lg"
         >
-          <div class="mb-2 truncate text-[11px] font-bold text-[#ffeb3b]">
-            {{ dm.self.name }}
-          </div>
-          <div class="flex flex-col gap-1 text-xs">
-            <div
-              v-for="item in dm.self.signatureWords"
-              :key="item.word"
-              class="flex justify-between gap-2"
+          <div class="flex items-center gap-2">
+            <UserAvatar
+              :user-id="col.person.userId"
+              :name="col.person.name"
+              :photo-url="col.person.photoUrl"
+              size-class="w-6 h-6"
+              text-class="text-[10px]"
+            />
+            <span
+              class="font-display truncate text-xs font-extrabold"
+              :class="col.isSelf ? 'text-[#ffeb3b]' : 'text-white'"
             >
-              <span class="truncate font-semibold">{{ item.word }}</span>
-              <span class="font-bold tabular-nums opacity-70">×{{ formatNumber(item.count) }}</span>
-            </div>
+              {{ col.person.name }}
+            </span>
           </div>
-        </div>
-        <div
-          v-if="dm.peer.signatureWords.length"
-          class="rounded-2xl bg-black/25 p-3.5"
-        >
-          <div class="mb-2 truncate text-[11px] font-bold text-white">
-            {{ dm.peer.name }}
-          </div>
-          <div class="flex flex-col gap-1 text-xs">
+
+          <div class="flex flex-col gap-1.5">
             <div
-              v-for="item in dm.peer.signatureWords"
+              v-for="(item, idx) in col.person.signatureWords"
               :key="item.word"
-              class="flex justify-between gap-2"
+              class="relative flex items-center justify-between gap-1.5 overflow-hidden rounded-xl bg-white/[0.06] px-2.5 py-1.5"
             >
-              <span class="truncate font-semibold">{{ item.word }}</span>
-              <span class="font-bold tabular-nums opacity-70">×{{ formatNumber(item.count) }}</span>
+              <div
+                class="pointer-events-none absolute inset-y-0 left-0 rounded-xl"
+                :class="col.isSelf ? 'bg-[#ffeb3b]/20' : 'bg-white/14'"
+                :style="{
+                  width: `${Math.max(18, Math.round((item.count / (col.person.signatureWords[0]?.count || 1)) * 100))}%`
+                }"
+              />
+              <span class="relative z-10 flex min-w-0 items-center gap-1.5">
+                <span
+                  class="font-display text-[10px] font-black opacity-55"
+                  :class="idx === 0 && col.isSelf ? 'text-[#ffeb3b] opacity-100' : ''"
+                >
+                  {{ idx + 1 }}
+                </span>
+                <span class="font-display truncate text-xs font-bold text-white">
+                  {{ item.word }}
+                </span>
+              </span>
+              <span
+                class="relative z-10 shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 text-[10px] font-extrabold text-white/90 tabular-nums"
+              >
+                ×{{ formatNumber(item.count) }}
+              </span>
             </div>
           </div>
         </div>

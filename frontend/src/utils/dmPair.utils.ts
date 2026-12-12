@@ -48,7 +48,7 @@ const toPerson = (
     initiations: dm?.initiationsByUser[uid] ?? 0,
     medianReplySec: dm?.medianReplySecondsByUser[uid] ?? 0,
     nightMessages: dm?.nightMessagesByUser[uid] ?? 0,
-    signatureWords: dm?.signatureWordsByUser[uid] ?? [],
+    signatureWords: [...(dm?.signatureWordsByUser[uid] ?? [])].sort((a, b) => b.count - a.count),
     audioSeconds:
       (stats?.voice_duration_seconds || 0) + (stats?.video_message_duration_seconds || 0)
   }

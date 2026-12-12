@@ -38,6 +38,12 @@ const totalAudioSec = computed(
     (props.slice.group.summary.total_voice_seconds || 0) +
     (props.slice.group.summary.total_video_message_seconds || 0)
 )
+const signatureColumns = computed(() =>
+  [
+    { person: dm.value.self, isSelf: true },
+    { person: dm.value.peer, isSelf: false }
+  ].filter((col) => col.person.signatureWords.length > 0)
+)
 </script>
 
 <template>
@@ -174,6 +180,35 @@ const totalAudioSec = computed(
           <span>{{ word }}</span>
           <span class="text-[11px] tabular-nums opacity-75">{{ formatNumber(count) }}</span>
         </span>
+      </div>
+
+      <div
+        v-if="signatureColumns.length"
+        class="mt-3 grid gap-2.5"
+        :class="signatureColumns.length === 2 ? 'grid-cols-2' : 'grid-cols-1'"
+      >
+        <div
+          v-for="col in signatureColumns"
+          :key="col.person.userId"
+          class="flex flex-col gap-1.5 rounded-2xl bg-black/25 p-3"
+        >
+          <div
+            class="font-display truncate text-xs font-extrabold"
+            :class="col.isSelf ? 'text-[#ffeb3b]' : 'text-white'"
+          >
+            {{ col.person.name }}
+          </div>
+          <div
+            v-for="item in col.person.signatureWords"
+            :key="item.word"
+            class="flex items-center justify-between gap-2 text-xs"
+          >
+            <span class="truncate font-semibold text-white/90">{{ item.word }}</span>
+            <span class="shrink-0 font-bold text-white/70 tabular-nums">
+              ×{{ formatNumber(item.count) }}
+            </span>
+          </div>
+        </div>
       </div>
     </section>
 

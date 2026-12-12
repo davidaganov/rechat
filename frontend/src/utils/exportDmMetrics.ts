@@ -28,10 +28,13 @@ const computeSignatureWords = (
       const otherCount = other?.wordFreq.get(word) ?? 0
       const ratio = (count + 1) / (otherCount + 2)
       if (ratio < 1.35) continue
-      scored.push({ word, count, score: ratio * Math.log2(count + 1) })
+      scored.push({ word, count, score: count * Math.sqrt(Math.min(ratio, 5)) })
     }
     scored.sort((a, b) => b.score - a.score)
-    out[user.userId] = scored.slice(0, 3).map(({ word, count }) => ({ word, count }))
+    out[user.userId] = scored
+      .slice(0, 3)
+      .sort((a, b) => b.count - a.count)
+      .map(({ word, count }) => ({ word, count }))
   }
   return out
 }

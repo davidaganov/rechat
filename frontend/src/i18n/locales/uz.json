@@ -38,13 +38,9 @@
     "adminBadge": "Admin",
     "dmBadge": "Shaxsiy",
     "groupBadge": "Guruh",
-    "originUploaded": "Men yuklagan",
-    "originInvited": "Taklif",
     "filterAll": "Barchasi",
     "filterGroups": "Guruhlar",
     "filterDms": "Shaxsiy",
-    "filterMine": "Meniki",
-    "filterInvited": "Takliflar",
     "filterEmpty": "Bu boʻlimda hozircha chatlar yoʻq",
     "watch": "Koʻrish",
     "list": "Roʻyxat",
@@ -56,7 +52,7 @@
     "removeConfirm": "Olib tashlansinmi?",
     "emptyState": "Hozircha ochiq chatlaringiz yoʻq. Botni chatingizga qoʻshing yoki chat adminidan taklif havolasini oching.",
     "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:",
-    "infoFooter": "Qanday ishlaydi va siyosat"
+    "infoFooter": "Maxfiylik"
   },
   "upload": {
     "title": "Chat qoʻshish",
@@ -75,7 +71,7 @@
     "emptyHintLead": "Chat bu yerda chiqishi uchun:",
     "emptyHintMid": "ni chatga qoʻshing yoki u yerda",
     "emptyHintTail": "yuboring.",
-    "supergroupHint": "Superguruhlarda aʼzolar natijani ochishi uchun botga admin maqomini bering (barcha huquqlarni oʻchirib qoʻyish mumkin).",
+    "supergroupHint": "Superguruhlarda aʼzolar yakunlarni ochishi uchun botga admin maqomini berish kerak (barcha huquqlarni oʻchirib qoʻyish mumkin).",
     "addBotButton": "+ Botni chatga qoʻshish",
     "kindGroup": "Guruh",
     "kindDm": "Shaxsiy chat",
@@ -365,7 +361,7 @@
     }
   },
   "info": {
-    "title": "Qanday ishlaydi va siyosat",
+    "title": "Maxfiylik",
     "updatedLabel": "2026-yil 12-dekabr tahriri · Ochiq kod",
     "howHeading": "1. Maxfiylik qanday ishlaydi",
     "howBadge": "Zero-Knowledge",

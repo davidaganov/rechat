@@ -378,262 +378,277 @@ watch(
     @change="handleFilesPicked"
   />
 
-  <Transition name="sheet-fade">
-    <div
-      v-if="props.open"
-      class="fixed inset-0 z-40 flex items-end justify-center bg-black/70 backdrop-blur-sm"
-      @click.self="handleClose"
+  <Teleport to="body">
+    <Transition
+      name="sheet-fade"
+      :duration="320"
     >
       <div
-        class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-[#132238] p-6 pb-8 text-white shadow-2xl"
+        v-if="props.open"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
+        @click.self="handleClose"
       >
-        <div class="mb-4 flex items-center justify-between">
-          <h2 class="font-display text-xl font-black">{{ t("upload.title") }}</h2>
-          <button
-            type="button"
-            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80"
-            :aria-label="t('common.close')"
-            @click="handleClose"
-          >
-            ✕
-          </button>
-        </div>
+        <div
+          class="sheet-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-[#132238] p-6 pb-8 text-white shadow-2xl"
+        >
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="font-display text-xl font-black">{{ t("upload.title") }}</h2>
+            <button
+              type="button"
+              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80"
+              :aria-label="t('common.close')"
+              @click="handleClose"
+            >
+              ✕
+            </button>
+          </div>
 
-        <template v-if="uploadSuccessLink">
-          <div
-            class="mb-4 rounded-3xl border border-emerald-400/30 bg-emerald-500/15 p-5 text-center"
-          >
-            <div class="font-display mb-1.5 text-lg font-black text-emerald-300">
-              {{ t("upload.addedTitle") }}
-            </div>
-            <p class="mb-3 text-xs leading-relaxed text-white/80">
-              {{ t("upload.addedDesc") }}
-            </p>
+          <template v-if="uploadSuccessLink">
             <div
-              class="mb-3 rounded-xl bg-black/35 p-2.5 font-mono text-[11px] break-all text-white/85 select-all"
+              class="mb-4 rounded-3xl border border-emerald-400/30 bg-emerald-500/15 p-5 text-center"
             >
-              {{ uploadSuccessLink }}
-            </div>
-            <button
-              type="button"
-              class="font-display mb-2 w-full cursor-pointer rounded-2xl bg-[#2aabee] py-3 text-xs font-bold text-white"
-              @click="handleCopySuccessLink"
-            >
-              {{ copiedSuccess ? t("common.copiedCheck") : t("upload.copy") }}
-            </button>
-            <button
-              type="button"
-              class="font-display w-full cursor-pointer rounded-2xl bg-white py-3 text-xs font-bold text-[#0d192b]"
-              @click="handleOpenUploaded"
-            >
-              {{ t("upload.openRecap") }}
-            </button>
-          </div>
-        </template>
-
-        <template v-else>
-          <div class="mb-4 grid grid-cols-2 rounded-2xl bg-black/30 p-1 text-xs font-bold">
-            <button
-              type="button"
-              class="cursor-pointer rounded-xl py-2 transition-colors"
-              :class="uploadKind === 'group' ? 'bg-white text-[#0d192b]' : 'text-white/75'"
-              @click="() => handleSwitchUploadKind('group')"
-            >
-              {{ t("upload.kindGroup") }}
-            </button>
-            <button
-              type="button"
-              class="cursor-pointer rounded-xl py-2 transition-colors"
-              :class="uploadKind === 'dm' ? 'bg-white text-[#0d192b]' : 'text-white/75'"
-              @click="() => handleSwitchUploadKind('dm')"
-            >
-              {{ t("upload.kindDm") }}
-            </button>
-          </div>
-
-          <div
-            v-if="uploadKind === 'group'"
-            class="mb-4"
-          >
-            <div class="mb-2 flex items-center justify-between">
-              <span class="text-xs font-bold tracking-wider text-white/60 uppercase">
-                {{ t("upload.step1") }}
-              </span>
+              <div class="font-display mb-1.5 text-lg font-black text-emerald-300">
+                {{ t("upload.addedTitle") }}
+              </div>
+              <p class="mb-3 text-xs leading-relaxed text-white/80">
+                {{ t("upload.addedDesc") }}
+              </p>
+              <div
+                class="mb-3 rounded-xl bg-black/35 p-2.5 font-mono text-[11px] break-all text-white/85 select-all"
+              >
+                {{ uploadSuccessLink }}
+              </div>
               <button
                 type="button"
-                class="cursor-pointer text-[11px] font-semibold text-[#5cc8ff]"
-                @click="handleRefreshChats"
+                class="font-display mb-2 w-full cursor-pointer rounded-2xl bg-[#2aabee] py-3 text-xs font-bold text-white"
+                @click="handleCopySuccessLink"
               >
-                {{ isLoadingAdminChats ? t("upload.checking") : t("upload.refreshList") }}
+                {{ copiedSuccess ? t("common.copiedCheck") : t("upload.copy") }}
+              </button>
+              <button
+                type="button"
+                class="font-display w-full cursor-pointer rounded-2xl bg-white py-3 text-xs font-bold text-[#0d192b]"
+                @click="handleOpenUploaded"
+              >
+                {{ t("upload.openRecap") }}
+              </button>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="mb-4 grid grid-cols-2 rounded-2xl bg-black/30 p-1 text-xs font-bold">
+              <button
+                type="button"
+                class="cursor-pointer rounded-xl py-2 transition-colors"
+                :class="uploadKind === 'group' ? 'bg-white text-[#0d192b]' : 'text-white/75'"
+                @click="() => handleSwitchUploadKind('group')"
+              >
+                {{ t("upload.kindGroup") }}
+              </button>
+              <button
+                type="button"
+                class="cursor-pointer rounded-xl py-2 transition-colors"
+                :class="uploadKind === 'dm' ? 'bg-white text-[#0d192b]' : 'text-white/75'"
+                @click="() => handleSwitchUploadKind('dm')"
+              >
+                {{ t("upload.kindDm") }}
               </button>
             </div>
 
             <div
-              v-if="adminChats.length > 0"
-              class="flex flex-col gap-2"
+              v-if="uploadKind === 'group'"
+              class="mb-4"
             >
-              <div class="flex max-h-40 flex-col gap-2 overflow-y-auto pr-1">
+              <div class="mb-2 flex items-center justify-between">
+                <span class="text-xs font-bold tracking-wider text-white/60 uppercase">
+                  {{ t("upload.step1") }}
+                </span>
                 <button
-                  v-for="chat in adminChats"
-                  :key="chat.id"
                   type="button"
-                  class="flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors"
-                  :class="
-                    selectedChatId === chat.id
-                      ? 'border-[#5cc8ff] bg-[#2aabee]/20'
-                      : 'border-white/10 bg-black/25 hover:bg-black/35'
-                  "
-                  @click="() => handleSelectChat(chat.id)"
+                  class="cursor-pointer text-[11px] font-semibold text-[#5cc8ff]"
+                  @click="handleRefreshChats"
                 >
-                  <UserAvatar
-                    kind="chat"
-                    :chat-id="chat.id"
-                    :name="chat.title"
-                    size-class="w-9 h-9 rounded-xl"
-                    text-class="text-xs"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <div class="font-display truncate text-sm font-bold">{{ chat.title }}</div>
-                    <div class="text-[11px] text-white/55">
-                      {{
-                        chat.has_snapshot
-                          ? t("upload.hasSnapshotUpdate")
-                          : t("upload.readyToUpload")
-                      }}
-                    </div>
-                  </div>
+                  {{ isLoadingAdminChats ? t("upload.checking") : t("upload.refreshList") }}
                 </button>
               </div>
-              <div class="text-[11px] leading-snug text-white/50">
-                {{ t("upload.noOtherChatHint") }}
-                <code class="text-white/75">/start@tg_rechat_bot</code>
-                {{ t("upload.orInline") }}
+
+              <div
+                v-if="adminChats.length > 0"
+                class="flex flex-col gap-2"
+              >
+                <div class="flex max-h-40 flex-col gap-2 overflow-y-auto pr-1">
+                  <button
+                    v-for="chat in adminChats"
+                    :key="chat.id"
+                    type="button"
+                    class="flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors"
+                    :class="
+                      selectedChatId === chat.id
+                        ? 'border-[#5cc8ff] bg-[#2aabee]/20'
+                        : 'border-white/10 bg-black/25 hover:bg-black/35'
+                    "
+                    @click="() => handleSelectChat(chat.id)"
+                  >
+                    <UserAvatar
+                      kind="chat"
+                      :chat-id="chat.id"
+                      :name="chat.title"
+                      size-class="w-9 h-9 rounded-xl"
+                      text-class="text-xs"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display truncate text-sm font-bold">{{ chat.title }}</div>
+                      <div class="text-[11px] text-white/55">
+                        {{
+                          chat.has_snapshot
+                            ? t("upload.hasSnapshotUpdate")
+                            : t("upload.readyToUpload")
+                        }}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+                <div class="text-[11px] leading-snug text-white/50">
+                  {{ t("upload.noOtherChatHint") }}
+                  <code class="text-white/75">/start@tg_rechat_bot</code>
+                  {{ t("upload.orInline") }}
+                  <button
+                    type="button"
+                    class="cursor-pointer font-semibold text-[#5cc8ff] underline"
+                    @click="handleOpenAddBot"
+                  >
+                    {{ t("upload.addBotInline") }}
+                  </button>
+                  .
+                </div>
+              </div>
+
+              <div
+                v-else-if="isLoadingAdminChats"
+                class="h-[62px] animate-pulse rounded-2xl bg-white/[0.06]"
+              />
+
+              <div
+                v-else
+                class="rounded-2xl bg-black/25 p-3.5 text-xs leading-relaxed text-white/80"
+              >
+                <div>
+                  {{ t("upload.emptyHintLead") }}
+                  <b class="text-white">@tg_rechat_bot</b>
+                  {{ t("upload.emptyHintMid") }}
+                  <code class="text-white">/start@tg_rechat_bot</code>
+                  {{ t("upload.emptyHintTail") }}
+                </div>
+                <div class="mt-1 text-[11px] text-white/55">
+                  {{ t("upload.supergroupHint") }}
+                </div>
                 <button
                   type="button"
-                  class="cursor-pointer font-semibold text-[#5cc8ff] underline"
+                  class="mt-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-[#5cc8ff] hover:bg-white/15"
                   @click="handleOpenAddBot"
                 >
-                  {{ t("upload.addBotInline") }}
+                  {{ t("upload.addBotButton") }}
                 </button>
-                .
+                <div
+                  v-if="adminChatsError"
+                  class="mt-1.5 text-red-300"
+                >
+                  {{ adminChatsError }}
+                </div>
               </div>
             </div>
 
             <div
-              v-else-if="isLoadingAdminChats"
-              class="h-[62px] animate-pulse rounded-2xl bg-white/[0.06]"
-            />
+              v-if="uploadKind === 'dm'"
+              class="mb-4 rounded-2xl border border-rose-400/20 bg-rose-500/10 p-3.5 text-xs leading-relaxed text-white/85"
+            >
+              {{ t("upload.dmPrivacyNote") }}
+            </div>
+
+            <div class="mb-4">
+              <div class="mb-2 text-xs font-bold tracking-wider text-white/60 uppercase">
+                {{ uploadKind === "dm" ? t("upload.stepDmExport") : t("upload.step2") }}
+              </div>
+              <div class="flex flex-col gap-2 rounded-2xl bg-black/25 p-3.5 text-xs text-white/80">
+                <div>
+                  • {{ t("upload.formatLabel") }}
+                  <b class="text-white">JSON</b>
+                  {{ t("upload.formatHint") }}
+                </div>
+                <div>
+                  • {{ t("upload.stickersHintLead") }}
+                  <b class="text-white">{{ t("upload.stickersHintAccent") }}</b>
+                  {{ t("upload.stickersHintTail") }}
+                </div>
+              </div>
+            </div>
 
             <div
-              v-else
-              class="rounded-2xl bg-black/25 p-3.5 text-xs leading-relaxed text-white/80"
+              v-if="isUploading && uploadProgress"
+              class="mb-4 rounded-2xl border border-[#5cc8ff]/30 bg-[#2aabee]/15 p-4"
             >
-              <div>
-                {{ t("upload.emptyHintLead") }}
-                <b class="text-white">@tg_rechat_bot</b>
-                {{ t("upload.emptyHintMid") }}
-                <code class="text-white">/start@tg_rechat_bot</code>
-                {{ t("upload.emptyHintTail") }}
+              <div class="mb-2 flex items-center justify-between text-xs font-semibold">
+                <span>{{ progressLabel }}</span>
+                <span>{{ uploadProgress.percent }}%</span>
               </div>
-              <div class="mt-1 text-[11px] text-white/55">
-                {{ t("upload.supergroupHint") }}
+              <div class="h-2 w-full overflow-hidden rounded-full bg-black/35">
+                <div
+                  class="h-full bg-[#5cc8ff] transition-all duration-200"
+                  :style="{ width: `${uploadProgress.percent}%` }"
+                />
               </div>
+            </div>
+
+            <div
+              v-if="uploadError"
+              class="mb-3 rounded-2xl border border-red-400/35 bg-red-500/20 p-3 text-xs text-red-100"
+            >
+              {{ uploadError }}
+            </div>
+
+            <div class="flex gap-2.5">
               <button
                 type="button"
-                class="mt-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-[#5cc8ff] hover:bg-white/15"
-                @click="handleOpenAddBot"
+                class="font-display flex-1 cursor-pointer rounded-full bg-[#2aabee] py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50"
+                :disabled="isUploading || (uploadKind === 'group' && !selectedChatId)"
+                @click="handleTriggerFolderPicker"
               >
-                {{ t("upload.addBotButton") }}
+                {{ t("upload.chooseFolder") }}
               </button>
-              <div
-                v-if="adminChatsError"
-                class="mt-1.5 text-red-300"
+              <button
+                type="button"
+                class="font-display flex-1 cursor-pointer rounded-full border border-white/15 bg-white/10 py-3.5 text-sm font-bold text-white transition-transform hover:bg-white/15 active:scale-[0.98] disabled:opacity-50"
+                :disabled="isUploading || (uploadKind === 'group' && !selectedChatId)"
+                @click="handleTriggerArchivePicker"
               >
-                {{ adminChatsError }}
-              </div>
+                {{ t("upload.archive") }}
+              </button>
             </div>
-          </div>
-
-          <div
-            v-if="uploadKind === 'dm'"
-            class="mb-4 rounded-2xl border border-rose-400/20 bg-rose-500/10 p-3.5 text-xs leading-relaxed text-white/85"
-          >
-            {{ t("upload.dmPrivacyNote") }}
-          </div>
-
-          <div class="mb-4">
-            <div class="mb-2 text-xs font-bold tracking-wider text-white/60 uppercase">
-              {{ uploadKind === "dm" ? t("upload.stepDmExport") : t("upload.step2") }}
-            </div>
-            <div class="flex flex-col gap-2 rounded-2xl bg-black/25 p-3.5 text-xs text-white/80">
-              <div>
-                • {{ t("upload.formatLabel") }}
-                <b class="text-white">JSON</b>
-                {{ t("upload.formatHint") }}
-              </div>
-              <div>
-                • {{ t("upload.stickersHintLead") }}
-                <b class="text-white">{{ t("upload.stickersHintAccent") }}</b>
-                {{ t("upload.stickersHintTail") }}
-              </div>
-            </div>
-          </div>
-
-          <div
-            v-if="isUploading && uploadProgress"
-            class="mb-4 rounded-2xl border border-[#5cc8ff]/30 bg-[#2aabee]/15 p-4"
-          >
-            <div class="mb-2 flex items-center justify-between text-xs font-semibold">
-              <span>{{ progressLabel }}</span>
-              <span>{{ uploadProgress.percent }}%</span>
-            </div>
-            <div class="h-2 w-full overflow-hidden rounded-full bg-black/35">
-              <div
-                class="h-full bg-[#5cc8ff] transition-all duration-200"
-                :style="{ width: `${uploadProgress.percent}%` }"
-              />
-            </div>
-          </div>
-
-          <div
-            v-if="uploadError"
-            class="mb-3 rounded-2xl border border-red-400/35 bg-red-500/20 p-3 text-xs text-red-100"
-          >
-            {{ uploadError }}
-          </div>
-
-          <div class="flex gap-2.5">
-            <button
-              type="button"
-              class="font-display flex-1 cursor-pointer rounded-full bg-[#2aabee] py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50"
-              :disabled="isUploading || (uploadKind === 'group' && !selectedChatId)"
-              @click="handleTriggerFolderPicker"
-            >
-              {{ t("upload.chooseFolder") }}
-            </button>
-            <button
-              type="button"
-              class="font-display flex-1 cursor-pointer rounded-full border border-white/15 bg-white/10 py-3.5 text-sm font-bold text-white transition-transform hover:bg-white/15 active:scale-[0.98] disabled:opacity-50"
-              :disabled="isUploading || (uploadKind === 'group' && !selectedChatId)"
-              @click="handleTriggerArchivePicker"
-            >
-              {{ t("upload.archive") }}
-            </button>
-          </div>
-        </template>
+          </template>
+        </div>
       </div>
-    </div>
-  </Transition>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
 .sheet-fade-enter-active,
 .sheet-fade-leave-active {
-  transition: opacity 0.25s ease;
+  transition: opacity 0.28s ease;
+}
+
+.sheet-fade-enter-active .sheet-panel,
+.sheet-fade-leave-active .sheet-panel {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sheet-fade-enter-from,
 .sheet-fade-leave-to {
   opacity: 0;
+}
+
+.sheet-fade-enter-from .sheet-panel,
+.sheet-fade-leave-to .sheet-panel {
+  transform: translateY(100%);
 }
 </style>
