@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { onClickOutside } from "@vueuse/core"
 import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
-import { getIntlLocale, isLocale, setAppLocale } from "@/i18n"
+import { getIntlLocale, setAppLocale } from "@/i18n"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
@@ -58,6 +59,12 @@ const isUploadSheetOpen = ref(false)
 const presetUploadChatId = ref("")
 const copiedChatId = ref("")
 const confirmDeleteChatId = ref("")
+const isLocaleMenuOpen = ref(false)
+const localeMenuRef = ref<HTMLElement | null>(null)
+
+onClickOutside(localeMenuRef, () => {
+  isLocaleMenuOpen.value = false
+})
 
 const hubEntries = computed<HubChatEntry[]>(() => {
   return props.vaultItems.map((vault) => ({
@@ -87,10 +94,14 @@ const formatUpdatedDate = (iso?: string): string => {
   }
 }
 
-const handleSelectLocale = (event: Event) => {
-  if (!(event.target instanceof HTMLSelectElement)) return
-  const next = event.target.value
-  if (!isLocale(next) || locale.value === next) return
+const handleToggleLocaleMenu = () => {
+  vibration.light()
+  isLocaleMenuOpen.value = !isLocaleMenuOpen.value
+}
+
+const handleChooseLocale = (next: Locale) => {
+  isLocaleMenuOpen.value = false
+  if (locale.value === next) return
   vibration.selection()
   setAppLocale(next)
 }
@@ -178,13 +189,22 @@ onMounted(() => {
           {{ t("hub.title") }}
         </h1>
         <div class="flex items-center gap-2">
-          <div class="relative inline-flex items-center">
-            <span
-              class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[11px] font-bold text-white/90"
+          <div
+            ref="localeMenuRef"
+            class="relative"
+          >
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.08] px-3 py-2 text-[11px] font-bold text-white/90 transition-colors hover:bg-white/[0.14] active:scale-[0.97]"
+              :aria-expanded="isLocaleMenuOpen"
+              aria-haspopup="listbox"
+              aria-label="Language"
+              @click="handleToggleLocaleMenu"
             >
-              <span>{{ currentShortLocale }}</span>
+              <span class="font-display">{{ currentShortLocale }}</span>
               <svg
-                class="h-3 w-3 opacity-70"
+                class="h-3 w-3 opacity-75 transition-transform duration-200"
+                :class="isLocaleMenuOpen ? 'rotate-180' : ''"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -196,22 +216,35 @@ onMounted(() => {
                   d="M6 9l6 6 6-6"
                 />
               </svg>
-            </span>
-            <select
-              :value="locale"
-              aria-label="Language"
-              class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              @change="handleSelectLocale"
-            >
-              <option
-                v-for="opt in LOCALE_OPTIONS"
-                :key="opt.value"
-                :value="opt.value"
-                class="bg-[#0f172a] text-white"
+            </button>
+
+            <Transition name="dropdown-pop">
+              <div
+                v-if="isLocaleMenuOpen"
+                role="listbox"
+                class="absolute right-0 z-30 mt-2 w-40 origin-top-right rounded-2xl border border-white/12 bg-[#132238]/95 p-1.5 shadow-2xl backdrop-blur-xl"
               >
-                {{ opt.label }}
-              </option>
-            </select>
+                <button
+                  v-for="opt in LOCALE_OPTIONS"
+                  :key="opt.value"
+                  type="button"
+                  role="option"
+                  :aria-selected="locale === opt.value"
+                  class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors"
+                  :class="
+                    locale === opt.value
+                      ? 'bg-[#2aabee]/20 text-[#5cc8ff]'
+                      : 'text-white/85 hover:bg-white/10 hover:text-white'
+                  "
+                  @click="() => handleChooseLocale(opt.value)"
+                >
+                  <span>{{ opt.label }}</span>
+                  <span class="font-display text-[10px] font-extrabold opacity-65">
+                    {{ opt.shortLabel }}
+                  </span>
+                </button>
+              </div>
+            </Transition>
           </div>
           <button
             type="button"
@@ -407,3 +440,18 @@ onMounted(() => {
     />
   </div>
 </template>
+
+<style scoped>
+.dropdown-pop-enter-active,
+.dropdown-pop-leave-active {
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.dropdown-pop-enter-from,
+.dropdown-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.95);
+}
+</style>

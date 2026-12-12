@@ -30,7 +30,7 @@
     "reactionPlural": "reaction | reactions"
   },
   "hub": {
-    "title": "Recap",
+    "title": "ReChat",
     "add": "Add",
     "snapshotMissing": "Snapshot deleted or expired",
     "updatedAt": "Updated {date}",

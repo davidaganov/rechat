@@ -30,7 +30,7 @@
     "reactionPlural": "реакция | реакции | реакций"
   },
   "hub": {
-    "title": "Итоги",
+    "title": "ReChat",
     "add": "Добавить",
     "snapshotMissing": "Снимок удалён или истёк",
     "updatedAt": "Обновлено {date}",
