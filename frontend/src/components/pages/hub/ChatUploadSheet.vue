@@ -3,12 +3,20 @@ import { computed, ref, watch } from "vue"
 import { useVibration } from "@/composables/useVibration"
 import {
   extractFilesFromSelection,
+  isArchiveFileName,
+  isUnsupportedArchiveFileName,
   normalizeExportChatId,
   parseExportInWorker
 } from "@/services/exportParser.service"
 import { recapService } from "@/services/recap.service"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
-import type { ChatMeta, ChatRecapSnapshot, ExportParseProgress, SavedChatVaultItem } from "@/types"
+import type {
+  ChatMeta,
+  ChatRecapSnapshot,
+  ExportParseInput,
+  ExportParseProgress,
+  SavedChatVaultItem
+} from "@/types"
 import { encryptSnapshot, generateChatKey } from "@/utils/crypto"
 
 const props = withDefaults(
@@ -48,6 +56,7 @@ const uploadSuccessLink = ref("")
 const uploadSuccessChatId = ref("")
 const copiedSuccess = ref(false)
 const folderInputRef = ref<HTMLInputElement | null>(null)
+const archiveInputRef = ref<HTMLInputElement | null>(null)
 
 const selectedChatTitle = computed(() => {
   const match = adminChats.value.find((c) => c.id === selectedChatId.value)
@@ -115,6 +124,32 @@ const handleTriggerFolderPicker = () => {
   folderInputRef.value?.click()
 }
 
+const handleTriggerArchivePicker = () => {
+  uploadError.value = ""
+  archiveInputRef.value?.click()
+}
+
+const buildExportInput = (selection: FileList): ExportParseInput | null => {
+  if (selection.length === 1) {
+    const single = selection[0]
+    if (isArchiveFileName(single.name)) {
+      return { kind: "zip", archiveFile: single }
+    }
+    if (isUnsupportedArchiveFileName(single.name)) {
+      uploadError.value = "Поддерживаются только папка экспорта или .zip-архив"
+      return null
+    }
+  }
+
+  const { resultFile, mediaFiles } = extractFilesFromSelection(selection)
+  if (!resultFile) {
+    uploadError.value =
+      "Не найден файл result.json. Выберите папку экспорта Telegram или .zip-архив."
+    return null
+  }
+  return { kind: "folder", resultFile, mediaFiles }
+}
+
 const runUploadPipeline = async (selection: FileList) => {
   const targetChatId = selectedChatId.value
   if (!targetChatId) {
@@ -122,18 +157,15 @@ const runUploadPipeline = async (selection: FileList) => {
     return
   }
 
-  const { resultFile, mediaFiles } = extractFilesFromSelection(selection)
-  if (!resultFile) {
-    uploadError.value = "Не найден файл result.json. Убедитесь, что экспорт сделан в формате JSON."
-    return
-  }
+  const exportInput = buildExportInput(selection)
+  if (!exportInput) return
 
   isUploading.value = true
   uploadError.value = ""
   uploadProgress.value = { phase: "parsing", percent: 5, messagesProcessed: 0 }
 
   try {
-    const snapshot = await parseExportInWorker(resultFile, mediaFiles, (p) => {
+    const snapshot = await parseExportInWorker(exportInput, (p) => {
       uploadProgress.value = p
     })
 
@@ -231,6 +263,13 @@ watch(
     type="file"
     webkitdirectory
     multiple
+    class="hidden"
+    @change="handleFilesPicked"
+  />
+  <input
+    ref="archiveInputRef"
+    type="file"
+    accept=".zip,application/zip,application/x-zip-compressed"
     class="hidden"
     @change="handleFilesPicked"
   />
@@ -366,7 +405,7 @@ watch(
               <div>
                 • Формат:
                 <b class="text-white">JSON</b>
-                (путь к папке экспорта)
+                (папка экспорта или .zip-архив)
               </div>
               <div>
                 • Отметьте галочку
@@ -399,14 +438,24 @@ watch(
             {{ uploadError }}
           </div>
 
-          <button
-            type="button"
-            class="font-display w-full cursor-pointer rounded-full bg-[#2aabee] py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50"
-            :disabled="isUploading || !selectedChatId"
-            @click="handleTriggerFolderPicker"
-          >
-            Добавить
-          </button>
+          <div class="flex gap-2.5">
+            <button
+              type="button"
+              class="font-display flex-1 cursor-pointer rounded-full bg-[#2aabee] py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50"
+              :disabled="isUploading || !selectedChatId"
+              @click="handleTriggerFolderPicker"
+            >
+              Выбрать папку
+            </button>
+            <button
+              type="button"
+              class="font-display flex-1 cursor-pointer rounded-full border border-white/15 bg-white/10 py-3.5 text-sm font-bold text-white transition-transform hover:bg-white/15 active:scale-[0.98] disabled:opacity-50"
+              :disabled="isUploading || !selectedChatId"
+              @click="handleTriggerArchivePicker"
+            >
+              Архив (.zip)
+            </button>
+          </div>
         </template>
       </div>
     </div>

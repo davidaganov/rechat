@@ -1,18 +1,19 @@
 import { JSONParser } from "@streamparser/json"
 import { ExportAggregator } from "@/utils/exportAggregator"
+import {
+  extractZipEntryAsFile,
+  openZipEntryStream,
+  readZipEntries,
+  type ZipEntry
+} from "@/utils/zipReader"
 import type {
   ChatRecapSnapshot,
   EmbeddedStickerAsset,
+  ExportParseInput,
   ExportParseProgress,
-  MediaFileEntry,
   PeriodDataSlice,
   RawTelegramMessage
 } from "@/types"
-
-interface WorkerInputMessage {
-  resultFile: File
-  mediaFiles: MediaFileEntry[]
-}
 
 type WorkerOutputMessage =
   | { type: "progress"; progress: ExportParseProgress }
@@ -75,26 +76,42 @@ const collectStickerPathsFromSlice = (slice: PeriodDataSlice, out: Set<string>):
   }
 }
 
-const buildFileLookup = (mediaFiles: MediaFileEntry[]): Map<string, File> => {
-  const exact = new Map<string, File>()
-  for (const entry of mediaFiles) {
+const buildLookupMap = <T>(entries: Array<{ relativePath: string; value: T }>): Map<string, T> => {
+  const exact = new Map<string, T>()
+  for (const entry of entries) {
     const clean = normalizeRelPath(entry.relativePath)
     if (!clean) continue
-    exact.set(clean, entry.file)
-    // Strip leading export folder name when uploaded via webkitdirectory (e.g. "ChatExport_xxx/stickers/a.tgs")
+    exact.set(clean, entry.value)
+    // Strip leading export folder name (e.g. "ChatExport_xxx/stickers/a.tgs")
     const slashIdx = clean.indexOf("/")
     if (slashIdx !== -1) {
       const withoutRoot = clean.slice(slashIdx + 1)
       if (!exact.has(withoutRoot)) {
-        exact.set(withoutRoot, entry.file)
+        exact.set(withoutRoot, entry.value)
       }
     }
     const baseName = clean.split("/").pop()
     if (baseName && !exact.has(baseName)) {
-      exact.set(baseName, entry.file)
+      exact.set(baseName, entry.value)
     }
   }
   return exact
+}
+
+const findZipResultEntry = (entries: ZipEntry[]): ZipEntry | null => {
+  let best: ZipEntry | null = null
+  let bestDepth = Infinity
+  for (const entry of entries) {
+    const clean = normalizeRelPath(entry.name)
+    if (clean === "result.json" || clean.endsWith("/result.json")) {
+      const depth = clean.split("/").length
+      if (depth < bestDepth) {
+        best = entry
+        bestDepth = depth
+      }
+    }
+  }
+  return best
 }
 
 const decodeStickerAsset = async (
@@ -226,13 +243,47 @@ const toRawMessage = (obj: Record<string, unknown>): RawTelegramMessage => ({
   reactions: parseReactions(obj.reactions)
 })
 
-self.onmessage = async (event: MessageEvent<WorkerInputMessage>): Promise<void> => {
-  const { resultFile, mediaFiles } = event.data
+self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> => {
+  const input = event.data
   try {
     const aggregator = new ExportAggregator()
     let messagesProcessed = 0
     let bytesRead = 0
-    const totalBytes = Math.max(1, resultFile.size)
+    let resultStream: ReadableStream<Uint8Array>
+    let totalBytes = 1
+    let resolveMediaFile: (rawRel: string) => Promise<File | null>
+
+    if (input.kind === "zip") {
+      const zipEntries = await readZipEntries(input.archiveFile)
+      const resultEntry = findZipResultEntry(zipEntries)
+      if (!resultEntry) {
+        throw new Error(
+          "В архиве не найден файл result.json. Убедитесь, что экспорт сделан в формате JSON."
+        )
+      }
+      totalBytes = Math.max(1, resultEntry.uncompressedSize)
+      resultStream = await openZipEntryStream(input.archiveFile, resultEntry)
+      const zipLookup = buildLookupMap(
+        zipEntries.map((entry) => ({ relativePath: entry.name, value: entry }))
+      )
+      resolveMediaFile = async (rawRel) => {
+        const norm = normalizeRelPath(rawRel)
+        const base = norm.split("/").pop() || norm
+        const entry = zipLookup.get(norm) || zipLookup.get(base)
+        return entry ? extractZipEntryAsFile(input.archiveFile, entry) : null
+      }
+    } else {
+      totalBytes = Math.max(1, input.resultFile.size)
+      resultStream = input.resultFile.stream()
+      const fileLookup = buildLookupMap(
+        input.mediaFiles.map((m) => ({ relativePath: m.relativePath, value: m.file }))
+      )
+      resolveMediaFile = async (rawRel) => {
+        const norm = normalizeRelPath(rawRel)
+        const base = norm.split("/").pop() || norm
+        return fileLookup.get(norm) || fileLookup.get(base) || null
+      }
+    }
 
     let metaName = ""
     let metaId = ""
@@ -279,7 +330,7 @@ self.onmessage = async (event: MessageEvent<WorkerInputMessage>): Promise<void> 
       }
     }
 
-    const reader = resultFile.stream().getReader()
+    const reader = resultStream.getReader()
     const decoder = new TextDecoder("utf-8")
 
     while (true) {
@@ -315,15 +366,12 @@ self.onmessage = async (event: MessageEvent<WorkerInputMessage>): Promise<void> 
       collectStickerPathsFromSlice(yrSlice, neededStickerPaths)
     }
 
-    const fileLookup = buildFileLookup(mediaFiles)
     const assets: Record<string, EmbeddedStickerAsset> = {}
 
     const pathsList = [...neededStickerPaths].slice(0, MAX_EMBEDDED_ASSETS)
     for (let i = 0; i < pathsList.length; i += 1) {
       const rawRel = pathsList[i]
-      const norm = normalizeRelPath(rawRel)
-      const base = norm.split("/").pop() || norm
-      const file = fileLookup.get(norm) || fileLookup.get(base)
+      const file = await resolveMediaFile(rawRel)
       if (!file) continue
 
       const decoded = await decodeStickerAsset(rawRel, file)

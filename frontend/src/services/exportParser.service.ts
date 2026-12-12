@@ -1,4 +1,23 @@
-import type { ChatRecapSnapshot, ExportParseProgress, MediaFileEntry } from "@/types"
+import type {
+  ChatRecapSnapshot,
+  ExportParseInput,
+  ExportParseProgress,
+  MediaFileEntry
+} from "@/types"
+
+export const isArchiveFileName = (fileName: string): boolean =>
+  fileName.trim().toLowerCase().endsWith(".zip")
+
+export const isUnsupportedArchiveFileName = (fileName: string): boolean => {
+  const lower = fileName.trim().toLowerCase()
+  return (
+    lower.endsWith(".rar") ||
+    lower.endsWith(".7z") ||
+    lower.endsWith(".tar") ||
+    lower.endsWith(".gz") ||
+    lower.endsWith(".tgz")
+  )
+}
 
 export const extractFilesFromSelection = (
   fileList: FileList | File[]
@@ -42,8 +61,7 @@ export const normalizeExportChatId = (
 }
 
 export const parseExportInWorker = (
-  resultFile: File,
-  mediaFiles: MediaFileEntry[],
+  input: ExportParseInput,
   onProgress?: (progress: ExportParseProgress) => void
 ): Promise<ChatRecapSnapshot> => {
   return new Promise((resolve, reject) => {
@@ -75,6 +93,6 @@ export const parseExportInWorker = (
       reject(new Error(err.message || "Ошибка фонового парсера"))
     }
 
-    worker.postMessage({ resultFile, mediaFiles })
+    worker.postMessage(input)
   })
 }

@@ -224,6 +224,10 @@ export interface MediaFileEntry {
   file: File
 }
 
+export type ExportParseInput =
+  | { kind: "folder"; resultFile: File; mediaFiles: MediaFileEntry[] }
+  | { kind: "zip"; archiveFile: File }
+
 export interface EncryptedSnapshotPayload {
   v: number
   iv: string

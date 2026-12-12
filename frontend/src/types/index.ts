@@ -4,6 +4,7 @@ export type {
   DailyActivityPoint,
   EmbeddedStickerAsset,
   EncryptedSnapshotPayload,
+  ExportParseInput,
   ExportParseProgress,
   FetchedEncryptedSnapshotResponse,
   GroupDuetStat,
