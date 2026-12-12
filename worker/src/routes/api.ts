@@ -1,13 +1,12 @@
 import { Hono } from "hono"
+import { getEdgeCachedAvatar, putEdgeCachedAvatar } from "../services/edgeCache.service"
 import {
   addAdminChatId,
   deleteEncryptedSnapshot,
   getAdminChatIds,
-  getCachedAvatar,
   getChatMeta,
   getEncryptedSnapshot,
-  putCachedAvatar,
-  putChatMeta,
+  putChatMetaIfChanged,
   putEncryptedSnapshot,
   removeAdminChatId
 } from "../services/kvStore.service"
@@ -27,6 +26,14 @@ interface Variables {
 }
 
 const MAX_CIPHERTEXT_CHARS = 12_000_000
+
+const avatarResponse = (bytes: ArrayBuffer): Response =>
+  new Response(bytes, {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "private, max-age=86400"
+    }
+  })
 
 export const apiRouter = new Hono<{ Bindings: Env; Variables: Variables }>()
 
@@ -54,9 +61,13 @@ apiRouter.use("*", async (c, next) => {
   }
 })
 
-const refreshChatMetaFromTelegram = async (env: Env, chatId: string): Promise<ChatMeta | null> => {
+const refreshChatMetaFromTelegram = async (
+  env: Env,
+  chatId: string,
+  options?: { skipCache?: boolean }
+): Promise<ChatMeta | null> => {
   const [info, snapshot, existing] = await Promise.all([
-    getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId),
+    getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId, options),
     getEncryptedSnapshot(env.RECHAT_KV, chatId),
     getChatMeta(env.RECHAT_KV, chatId)
   ])
@@ -71,7 +82,7 @@ const refreshChatMetaFromTelegram = async (env: Env, chatId: string): Promise<Ch
     has_snapshot: Boolean(snapshot),
     updated_at: snapshot?.updated_at
   }
-  await putChatMeta(env.RECHAT_KV, meta)
+  await putChatMetaIfChanged(env.RECHAT_KV, meta, existing)
   return meta
 }
 
@@ -88,13 +99,14 @@ apiRouter.get("/chats/admin", async (c) => {
   const results: ChatMeta[] = []
   await Promise.all(
     Array.from(candidateIds).map(async (chatId) => {
-      const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
+      const skipCache = Boolean(checkChatId && chatId === checkChatId)
+      const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id, { skipCache })
       if (!isAdminRole(role)) {
         await removeAdminChatId(env.RECHAT_KV, user.id, chatId)
         return
       }
       await addAdminChatId(env.RECHAT_KV, user.id, chatId)
-      const meta = await refreshChatMetaFromTelegram(env, chatId)
+      const meta = await refreshChatMetaFromTelegram(env, chatId, { skipCache })
       if (meta) {
         results.push(meta)
       }
@@ -130,7 +142,7 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
   const user = c.get("tgUser")
   const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id, { skipCache: true })
   if (!isAdminRole(role)) {
     return c.json({ detail: "Only chat administrators can upload statistics" }, 403)
   }
@@ -171,9 +183,9 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
   )
 
   await addAdminChatId(env.RECHAT_KV, user.id, chatId)
-  const existing = await refreshChatMetaFromTelegram(env, chatId)
+  const existing = await refreshChatMetaFromTelegram(env, chatId, { skipCache: true })
   if (!existing) {
-    await putChatMeta(env.RECHAT_KV, {
+    await putChatMetaIfChanged(env.RECHAT_KV, {
       id: chatId,
       title: body.chat_title || "Групповой чат",
       type: "supergroup",
@@ -217,13 +229,13 @@ apiRouter.delete("/chats/:chatId/snapshot", async (c) => {
   const user = c.get("tgUser")
   const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id, { skipCache: true })
   if (!isAdminRole(role)) {
     return c.json({ detail: "Only chat administrators can delete statistics" }, 403)
   }
 
   await deleteEncryptedSnapshot(env.RECHAT_KV, chatId)
-  await refreshChatMetaFromTelegram(env, chatId)
+  await refreshChatMetaFromTelegram(env, chatId, { skipCache: true })
   return c.json({ ok: true })
 })
 
@@ -237,14 +249,9 @@ apiRouter.get("/chats/:chatId/avatar", async (c) => {
     return c.json({ detail: "Forbidden" }, 403)
   }
 
-  const cached = await getCachedAvatar(env.RECHAT_KV, "chat", chatId)
+  const cached = await getEdgeCachedAvatar("chat", chatId)
   if (cached) {
-    return new Response(cached, {
-      headers: {
-        "Content-Type": "image/jpeg",
-        "Cache-Control": "private, max-age=86400"
-      }
-    })
+    return avatarResponse(cached)
   }
 
   const info = await getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId)
@@ -258,13 +265,8 @@ apiRouter.get("/chats/:chatId/avatar", async (c) => {
     return c.json({ detail: "Avatar unavailable" }, 404)
   }
 
-  await putCachedAvatar(env.RECHAT_KV, "chat", chatId, bytes)
-  return new Response(bytes, {
-    headers: {
-      "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400"
-    }
-  })
+  await putEdgeCachedAvatar("chat", chatId, bytes)
+  return avatarResponse(bytes)
 })
 
 apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
@@ -283,14 +285,9 @@ apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
     return c.json({ detail: "Forbidden" }, 403)
   }
 
-  const cached = await getCachedAvatar(env.RECHAT_KV, "user", digits)
+  const cached = await getEdgeCachedAvatar("user", digits)
   if (cached) {
-    return new Response(cached, {
-      headers: {
-        "Content-Type": "image/jpeg",
-        "Cache-Control": "private, max-age=86400"
-      }
-    })
+    return avatarResponse(cached)
   }
 
   // Ensure target user is actually a member of this chat before serving their avatar
@@ -305,11 +302,6 @@ apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
     return c.json({ detail: "No profile photo" }, 404)
   }
 
-  await putCachedAvatar(env.RECHAT_KV, "user", digits, bytes)
-  return new Response(bytes, {
-    headers: {
-      "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400"
-    }
-  })
+  await putEdgeCachedAvatar("user", digits, bytes)
+  return avatarResponse(bytes)
 })

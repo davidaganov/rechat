@@ -1,3 +1,10 @@
+import {
+  getEdgeCachedChatInfo,
+  getEdgeCachedRole,
+  putEdgeCachedChatInfo,
+  putEdgeCachedRole
+} from "./edgeCache.service"
+
 const tgApiUrl = (token: string, method: string): string =>
   `https://api.telegram.org/bot${token}/${method}`
 
@@ -10,31 +17,62 @@ export interface TgChatInfo {
   photo?: { small_file_id: string; big_file_id: string }
 }
 
+interface TgApiErrorResponse {
+  ok?: boolean
+  error_code?: number
+  parameters?: { retry_after?: number }
+  result?: unknown
+}
+
+const fetchTelegramJson = async (url: string): Promise<TgApiErrorResponse | null> => {
+  const resp = await fetch(url)
+  if (resp.status === 429) {
+    const errData = (await resp.json().catch(() => null)) as TgApiErrorResponse | null
+    const retryAfterSec = errData?.parameters?.retry_after ?? 1
+    if (retryAfterSec > 0 && retryAfterSec <= 2) {
+      await new Promise((r) => setTimeout(r, retryAfterSec * 1000))
+      const retryResp = await fetch(url)
+      return (await retryResp.json().catch(() => null)) as TgApiErrorResponse | null
+    }
+    return errData
+  }
+  return (await resp.json().catch(() => null)) as TgApiErrorResponse | null
+}
+
 export const getChatMemberRole = async (
   token: string,
   chatId: string | number,
-  userId: number
+  userId: number,
+  options?: { skipCache?: boolean }
 ): Promise<MemberRole> => {
+  if (!options?.skipCache) {
+    const cached = await getEdgeCachedRole(chatId, userId)
+    if (cached) return cached
+  }
+
   try {
     const url = new URL(tgApiUrl(token, "getChatMember"))
     url.searchParams.set("chat_id", String(chatId))
     url.searchParams.set("user_id", String(userId))
-    const resp = await fetch(url.toString())
-    const data = (await resp.json()) as {
-      ok?: boolean
-      result?: { status?: string }
-    }
-    if (!data.ok || !data.result?.status) return "none"
-    const status = data.result.status
+    const data = await fetchTelegramJson(url.toString())
+    const result =
+      data?.ok && typeof data.result === "object" && data.result !== null
+        ? (data.result as { status?: string })
+        : null
+    const status = result?.status
+
+    let role: MemberRole = "none"
     if (
       status === "creator" ||
       status === "administrator" ||
       status === "member" ||
       status === "restricted"
     ) {
-      return status
+      role = status
     }
-    return "none"
+
+    await putEdgeCachedRole(chatId, userId, role)
+    return role
   } catch {
     return "none"
   }
@@ -47,14 +85,26 @@ export const isMemberRole = (role: MemberRole): boolean => role !== "none"
 
 export const getChatInfo = async (
   token: string,
-  chatId: string | number
+  chatId: string | number,
+  options?: { skipCache?: boolean }
 ): Promise<TgChatInfo | null> => {
+  if (!options?.skipCache) {
+    const cached = await getEdgeCachedChatInfo(chatId)
+    if (cached) return cached
+  }
+
   try {
     const url = new URL(tgApiUrl(token, "getChat"))
     url.searchParams.set("chat_id", String(chatId))
-    const resp = await fetch(url.toString())
-    const data = (await resp.json()) as { ok?: boolean; result?: TgChatInfo }
-    return data.ok && data.result ? data.result : null
+    const data = await fetchTelegramJson(url.toString())
+    const info =
+      data?.ok && typeof data.result === "object" && data.result !== null
+        ? (data.result as TgChatInfo)
+        : null
+    if (info) {
+      await putEdgeCachedChatInfo(chatId, info)
+    }
+    return info
   } catch {
     return null
   }
@@ -63,7 +113,7 @@ export const getChatInfo = async (
 export const sendTelegramMessage = async (
   token: string,
   payload: Record<string, unknown>
-): Promise<boolean> => {
+): Promise<void> => {
   const resp = await fetch(tgApiUrl(token, "sendMessage"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -72,58 +122,48 @@ export const sendTelegramMessage = async (
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "")
     console.error(`[ReChat] sendMessage failed (${resp.status}): ${errText}`)
-    return false
   }
-  return true
 }
 
 export const sendTelegramPhoto = async (
   token: string,
   assets: Fetcher,
   assetPath: string,
-  requestUrl: string,
-  options: {
-    chat_id: number | string
-    caption: string
-    parse_mode?: "HTML"
-    reply_markup?: Record<string, unknown>
-  }
+  reqUrl: string,
+  payload: Record<string, unknown>
 ): Promise<void> => {
   try {
-    const assetUrl = new URL(assetPath, requestUrl).toString()
-    const assetResp = await assets.fetch(new Request(assetUrl))
-    if (assetResp.ok) {
-      const imageBlob = await assetResp.blob()
-      const form = new FormData()
-      form.append("chat_id", String(options.chat_id))
-      form.append("photo", imageBlob, "banner.png")
-      form.append("caption", options.caption)
-      if (options.parse_mode) {
-        form.append("parse_mode", options.parse_mode)
-      }
-      if (options.reply_markup) {
-        form.append("reply_markup", JSON.stringify(options.reply_markup))
-      }
-
-      const resp = await fetch(tgApiUrl(token, "sendPhoto"), {
-        method: "POST",
-        body: form
+    const assetReq = new Request(new URL(assetPath, reqUrl).toString())
+    const assetResp = await assets.fetch(assetReq)
+    if (!assetResp.ok) {
+      await sendTelegramMessage(token, {
+        chat_id: payload.chat_id,
+        text: payload.caption,
+        parse_mode: payload.parse_mode,
+        reply_markup: payload.reply_markup
       })
-      if (resp.ok) return
+      return
+    }
 
+    const imgBytes = await assetResp.arrayBuffer()
+    const form = new FormData()
+    form.append("photo", new Blob([imgBytes], { type: "image/png" }), "rechat.png")
+    for (const [key, val] of Object.entries(payload)) {
+      if (val === undefined) continue
+      form.append(key, typeof val === "object" ? JSON.stringify(val) : String(val))
+    }
+
+    const resp = await fetch(tgApiUrl(token, "sendPhoto"), {
+      method: "POST",
+      body: form
+    })
+    if (!resp.ok) {
       const errText = await resp.text().catch(() => "")
       console.error(`[ReChat] sendPhoto failed (${resp.status}): ${errText}`)
     }
   } catch (err) {
     console.error("[ReChat] sendPhoto error:", err)
   }
-
-  await sendTelegramMessage(token, {
-    chat_id: options.chat_id,
-    text: options.caption,
-    parse_mode: options.parse_mode,
-    reply_markup: options.reply_markup
-  })
 }
 
 export const downloadTelegramFileById = async (
@@ -133,12 +173,12 @@ export const downloadTelegramFileById = async (
   try {
     const fileUrl = new URL(tgApiUrl(token, "getFile"))
     fileUrl.searchParams.set("file_id", fileId)
-    const fileResp = await fetch(fileUrl.toString())
-    const fileData = (await fileResp.json()) as {
-      ok?: boolean
-      result?: { file_path?: string }
-    }
-    const filePath = fileData.ok ? fileData.result?.file_path : undefined
+    const fileData = await fetchTelegramJson(fileUrl.toString())
+    const result =
+      fileData?.ok && typeof fileData.result === "object" && fileData.result !== null
+        ? (fileData.result as { file_path?: string })
+        : null
+    const filePath = result?.file_path
     if (!filePath) return null
 
     const imgResp = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`)
@@ -157,12 +197,12 @@ export const fetchUserProfilePhotoBytes = async (
     const url = new URL(tgApiUrl(token, "getUserProfilePhotos"))
     url.searchParams.set("user_id", String(userId))
     url.searchParams.set("limit", "1")
-    const resp = await fetch(url.toString())
-    const data = (await resp.json()) as {
-      ok?: boolean
-      result?: { photos?: Array<Array<{ file_id: string }>> }
-    }
-    const fileId = data.ok ? data.result?.photos?.[0]?.[0]?.file_id : undefined
+    const data = await fetchTelegramJson(url.toString())
+    const result =
+      data?.ok && typeof data.result === "object" && data.result !== null
+        ? (data.result as { photos?: Array<Array<{ file_id: string }>> })
+        : null
+    const fileId = result?.photos?.[0]?.[0]?.file_id
     if (!fileId) return null
     return await downloadTelegramFileById(token, fileId)
   } catch {

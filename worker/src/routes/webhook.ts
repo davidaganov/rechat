@@ -4,7 +4,7 @@ import {
   deleteChatMeta,
   deleteEncryptedSnapshot,
   getChatMeta,
-  putChatMeta
+  putChatMetaIfChanged
 } from "../services/kvStore.service"
 import { getChatMemberRole, isAdminRole, sendTelegramPhoto } from "../services/telegramApi.service"
 import type { Env } from "../types"
@@ -75,16 +75,20 @@ webhookRouter.post("/", async (c) => {
         ])
       } else if (status === "member" || status === "administrator") {
         const existing = await getChatMeta(env.RECHAT_KV, chatId)
-        await putChatMeta(env.RECHAT_KV, {
-          id: chatId,
-          title: chat.title || existing?.title || "Групповой чат",
-          type: chat.type,
-          has_photo: existing?.has_photo ?? false,
-          has_snapshot: existing?.has_snapshot ?? false,
-          updated_at: existing?.updated_at
-        })
+        await putChatMetaIfChanged(
+          env.RECHAT_KV,
+          {
+            id: chatId,
+            title: chat.title || existing?.title || "Групповой чат",
+            type: chat.type,
+            has_photo: existing?.has_photo ?? false,
+            has_snapshot: existing?.has_snapshot ?? false,
+            updated_at: existing?.updated_at
+          },
+          existing
+        )
 
-        const actorRole = await getChatMemberRole(token, chatId, from.id)
+        const actorRole = await getChatMemberRole(token, chatId, from.id, { skipCache: true })
         if (isAdminRole(actorRole)) {
           await addAdminChatId(env.RECHAT_KV, from.id, chatId)
         }

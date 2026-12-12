@@ -3,9 +3,14 @@ import type { ChatMeta, EncryptedSnapshotRecord } from "../types"
 const META_PREFIX = "chat_meta:"
 const ADMIN_CHATS_PREFIX = "admin_chats:"
 const SNAPSHOT_PREFIX = "snapshot:"
-const AVATAR_USER_PREFIX = "avatar_user:"
-const AVATAR_CHAT_PREFIX = "avatar_chat:"
-const AVATAR_TTL_SECONDS = 86400
+
+const isSameChatMeta = (a: ChatMeta, b: ChatMeta): boolean =>
+  a.id === b.id &&
+  a.title === b.title &&
+  a.type === b.type &&
+  a.has_photo === b.has_photo &&
+  a.has_snapshot === b.has_snapshot &&
+  a.updated_at === b.updated_at
 
 export const getChatMeta = async (kv: KVNamespace, chatId: string): Promise<ChatMeta | null> => {
   return await kv.get<ChatMeta>(`${META_PREFIX}${chatId}`, "json")
@@ -13,6 +18,18 @@ export const getChatMeta = async (kv: KVNamespace, chatId: string): Promise<Chat
 
 export const putChatMeta = async (kv: KVNamespace, meta: ChatMeta): Promise<void> => {
   await kv.put(`${META_PREFIX}${meta.id}`, JSON.stringify(meta))
+}
+
+export const putChatMetaIfChanged = async (
+  kv: KVNamespace,
+  next: ChatMeta,
+  existing?: ChatMeta | null
+): Promise<boolean> => {
+  if (existing && isSameChatMeta(existing, next)) {
+    return false
+  }
+  await putChatMeta(kv, next)
+  return true
 }
 
 export const deleteChatMeta = async (kv: KVNamespace, chatId: string): Promise<void> => {
@@ -65,23 +82,4 @@ export const putEncryptedSnapshot = async (
 
 export const deleteEncryptedSnapshot = async (kv: KVNamespace, chatId: string): Promise<void> => {
   await kv.delete(`${SNAPSHOT_PREFIX}${chatId}`)
-}
-
-export const getCachedAvatar = async (
-  kv: KVNamespace,
-  kind: "user" | "chat",
-  id: string
-): Promise<ArrayBuffer | null> => {
-  const prefix = kind === "user" ? AVATAR_USER_PREFIX : AVATAR_CHAT_PREFIX
-  return await kv.get(`${prefix}${id}`, "arrayBuffer")
-}
-
-export const putCachedAvatar = async (
-  kv: KVNamespace,
-  kind: "user" | "chat",
-  id: string,
-  bytes: ArrayBuffer
-): Promise<void> => {
-  const prefix = kind === "user" ? AVATAR_USER_PREFIX : AVATAR_CHAT_PREFIX
-  await kv.put(`${prefix}${id}`, bytes, { expirationTtl: AVATAR_TTL_SECONDS })
 }
