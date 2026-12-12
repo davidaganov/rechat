@@ -212,9 +212,28 @@ export const fetchUserProfilePhotoBytes = async (
 
 export const savePreparedSharePhoto = async (
   token: string,
-  params: { userId: number; photoUrl: string; id: string; caption: string }
+  params: {
+    userId: number
+    photoUrl: string
+    id: string
+    caption: string
+    width?: number
+    height?: number
+  }
 ): Promise<{ id: string } | null> => {
   try {
+    const resultPayload: Record<string, unknown> = {
+      type: "photo",
+      id: params.id,
+      photo_url: params.photoUrl,
+      thumbnail_url: params.photoUrl,
+      caption: params.caption
+    }
+    if (params.width && params.height) {
+      resultPayload.photo_width = params.width
+      resultPayload.photo_height = params.height
+    }
+
     const resp = await fetch(tgApiUrl(token, "savePreparedInlineMessage"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -222,13 +241,7 @@ export const savePreparedSharePhoto = async (
         user_id: params.userId,
         allow_user_chats: true,
         allow_group_chats: true,
-        result: {
-          type: "photo",
-          id: params.id,
-          photo_url: params.photoUrl,
-          thumbnail_url: params.photoUrl,
-          caption: params.caption
-        }
+        result: resultPayload
       })
     })
     const data = (await resp.json().catch(() => null)) as {

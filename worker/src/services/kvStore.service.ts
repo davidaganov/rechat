@@ -3,6 +3,8 @@ import type { ChatMeta, EncryptedSnapshotRecord } from "../types"
 const META_PREFIX = "chat_meta:"
 const ADMIN_CHATS_PREFIX = "admin_chats:"
 const SNAPSHOT_PREFIX = "snapshot:"
+const SHARE_IMG_PREFIX = "share_img:"
+const SHARE_IMG_TTL_SECONDS = 600
 
 const isSameChatMeta = (a: ChatMeta, b: ChatMeta): boolean =>
   a.id === b.id &&
@@ -82,4 +84,21 @@ export const putEncryptedSnapshot = async (
 
 export const deleteEncryptedSnapshot = async (kv: KVNamespace, chatId: string): Promise<void> => {
   await kv.delete(`${SNAPSHOT_PREFIX}${chatId}`)
+}
+
+export const putTempShareImage = async (
+  kv: KVNamespace,
+  shareId: string,
+  bytes: ArrayBuffer
+): Promise<void> => {
+  await kv.put(`${SHARE_IMG_PREFIX}${shareId}`, bytes, {
+    expirationTtl: SHARE_IMG_TTL_SECONDS
+  })
+}
+
+export const getTempShareImage = async (
+  kv: KVNamespace,
+  shareId: string
+): Promise<ArrayBuffer | null> => {
+  return await kv.get(`${SHARE_IMG_PREFIX}${shareId}`, "arrayBuffer")
 }

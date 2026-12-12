@@ -27,8 +27,7 @@ const topWords = computed(() => getCleanTopWords(props.stats.top_words, 3).map((
 const handleShare = () => {
   void sharePoster(posterRef.value, {
     filename: "rechat-recap.jpg",
-    caption: "📊 Мои итоги в чате · @tg_rechat_bot",
-    backgroundColor: "#0d1829"
+    caption: "📊 Мои итоги в чате · @tg_rechat_bot"
   })
 }
 
@@ -58,7 +57,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="px-5 pt-5 pb-4">
+      <div class="bg-[#f5f3ee] px-5 pt-5 pb-4">
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-xs font-semibold text-[#0b1220]/55">Участник</span>
           <span class="font-display max-w-[190px] truncate text-sm font-bold">
@@ -83,13 +82,13 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="relative my-1 flex items-center">
+      <div class="relative flex items-center bg-[#f5f3ee] py-1">
         <div class="-ml-1 h-7 w-4 shrink-0 rounded-r-full bg-[#0d1829]" />
         <div class="mx-2 flex-1 border-t-2 border-dashed border-[#0b1220]/20" />
         <div class="-mr-1 h-7 w-4 shrink-0 rounded-l-full bg-[#0d1829]" />
       </div>
 
-      <div class="grid grid-cols-3 gap-2 px-5 pt-3 pb-4">
+      <div class="grid grid-cols-3 gap-2 bg-[#f5f3ee] px-5 pt-3 pb-4">
         <div>
           <div class="font-display text-lg font-extrabold text-[#1772e8]">
             {{ props.stats.longest_streak }}д

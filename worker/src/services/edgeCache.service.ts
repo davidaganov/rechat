@@ -7,7 +7,6 @@ const ROLE_NONE_TTL_SECONDS = 20
 const CHAT_INFO_TTL_SECONDS = 300
 const UPLOAD_RATE_WINDOW_SECONDS = 600
 const MAX_UPLOADS_PER_WINDOW = 6
-const SHARE_IMAGE_TTL_SECONDS = 600
 
 const getEdgeCache = (): Cache | null => {
   try {
@@ -165,40 +164,5 @@ export const consumeUploadRateLimit = async (userId: number): Promise<boolean> =
     return true
   } catch {
     return true
-  }
-}
-
-export const getEdgeCachedShareImage = async (shareId: string): Promise<ArrayBuffer | null> => {
-  const cache = getEdgeCache()
-  if (!cache) return null
-  try {
-    const url = `${CACHE_ORIGIN}/share/${encodeURIComponent(shareId)}`
-    const hit = await cache.match(url)
-    if (!hit) return null
-    return await hit.arrayBuffer()
-  } catch {
-    return null
-  }
-}
-
-export const putEdgeCachedShareImage = async (
-  shareId: string,
-  bytes: ArrayBuffer
-): Promise<void> => {
-  const cache = getEdgeCache()
-  if (!cache) return
-  try {
-    const url = `${CACHE_ORIGIN}/share/${encodeURIComponent(shareId)}`
-    await cache.put(
-      url,
-      new Response(bytes, {
-        headers: {
-          "Content-Type": "image/jpeg",
-          "Cache-Control": `public, max-age=${SHARE_IMAGE_TTL_SECONDS}`
-        }
-      })
-    )
-  } catch {
-    // Ignore Cache API errors
   }
 }

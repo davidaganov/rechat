@@ -1,5 +1,5 @@
 import { Hono } from "hono"
-import { getEdgeCachedShareImage, putEdgeCachedShareImage } from "../services/edgeCache.service"
+import { getTempShareImage, putTempShareImage } from "../services/kvStore.service"
 import { savePreparedSharePhoto, sendPhotoBufferToUser } from "../services/telegramApi.service"
 import type { Env, TelegramInitUser } from "../types"
 
@@ -40,7 +40,7 @@ shareRouter.get("/img/:filename", async (c) => {
     return c.json({ detail: "Invalid image id" }, 400)
   }
 
-  const bytes = await getEdgeCachedShareImage(shareId)
+  const bytes = await getTempShareImage(c.env.RECHAT_KV, shareId)
   if (!bytes) {
     return c.json({ detail: "Expired or not found" }, 404)
   }
@@ -57,7 +57,7 @@ shareRouter.post("/prepare", async (c) => {
   const user = c.get("tgUser")
   const env = c.env
 
-  let body: { image_base64?: string; caption?: string }
+  let body: { image_base64?: string; caption?: string; width?: number; height?: number }
   try {
     body = await c.req.json()
   } catch {
@@ -74,7 +74,7 @@ shareRouter.post("/prepare", async (c) => {
   }
 
   const shareId = generateShareId()
-  await putEdgeCachedShareImage(shareId, jpegBytes)
+  await putTempShareImage(env.RECHAT_KV, shareId, jpegBytes)
 
   const reqHost =
     c.req.header("x-forwarded-host") || c.req.header("host") || new URL(c.req.url).host
@@ -85,11 +85,22 @@ shareRouter.post("/prepare", async (c) => {
       ? body.caption.trim().slice(0, 200)
       : "📊 Итоги в @tg_rechat_bot"
 
+  const width =
+    typeof body.width === "number" && body.width >= 100 && body.width <= 4096
+      ? Math.round(body.width)
+      : undefined
+  const height =
+    typeof body.height === "number" && body.height >= 100 && body.height <= 4096
+      ? Math.round(body.height)
+      : undefined
+
   const prepared = await savePreparedSharePhoto(env.TELEGRAM_BOT_TOKEN, {
     userId: user.id,
     photoUrl,
     id: shareId.slice(0, 32),
-    caption
+    caption,
+    width,
+    height
   })
 
   if (!prepared) {
@@ -103,7 +114,7 @@ shareRouter.post("/send-dm", async (c) => {
   const user = c.get("tgUser")
   const env = c.env
 
-  let body: { image_base64?: string; caption?: string }
+  let body: { image_base64?: string; caption?: string; width?: number; height?: number }
   try {
     body = await c.req.json()
   } catch {

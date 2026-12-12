@@ -27,8 +27,7 @@ const handleShare = () => {
   const label = props.chatTitle ? `«${props.chatTitle}»` : "чата"
   void sharePoster(posterRef.value, {
     filename: "rechat-group.jpg",
-    caption: `📊 Итоги ${label} · @tg_rechat_bot`,
-    backgroundColor: "#11152b"
+    caption: `📊 Итоги ${label} · @tg_rechat_bot`
   })
 }
 
@@ -60,7 +59,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="px-5 pt-5 pb-4">
+      <div class="bg-[#f5f3ee] px-5 pt-5 pb-4">
         <div
           class="font-display text-[40px] leading-none font-black tracking-tight text-[#0b1220] sm:text-[48px]"
         >
@@ -76,7 +75,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="relative my-1 flex items-center">
+      <div class="relative flex items-center bg-[#f5f3ee] py-1">
         <div class="-ml-1 h-7 w-4 shrink-0 rounded-r-full bg-[#11152b]" />
         <div class="mx-2 flex-1 border-t-2 border-dashed border-[#0b1220]/20" />
         <div class="-mr-1 h-7 w-4 shrink-0 rounded-l-full bg-[#11152b]" />
@@ -84,7 +83,7 @@ onMounted(() => {
 
       <div
         v-if="topThree.length"
-        class="flex flex-col gap-2 px-5 pt-3 pb-4"
+        class="flex flex-col gap-2 bg-[#f5f3ee] px-5 pt-3 pb-4"
       >
         <div class="text-[11px] font-semibold text-[#0b1220]/55">Главные голоса</div>
         <div

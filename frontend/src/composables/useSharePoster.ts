@@ -38,7 +38,7 @@ export const useSharePoster = () => {
 
   const sharePoster = async (
     el: HTMLElement | null,
-    options: { filename: string; caption: string; backgroundColor: string }
+    options: { filename: string; caption: string }
   ): Promise<void> => {
     if (!el || isExporting.value) return
     isExporting.value = true
@@ -46,17 +46,23 @@ export const useSharePoster = () => {
     vibration.light()
 
     try {
+      const width = Math.max(200, Math.round(el.offsetWidth * 2))
+      const height = Math.max(200, Math.round(el.offsetHeight * 2))
       const dataUrl = await toJpeg(el, {
         pixelRatio: 2,
         cacheBust: true,
         quality: 0.92,
-        backgroundColor: options.backgroundColor
+        backgroundColor: "#f5f3ee",
+        style: { borderRadius: "0px" }
       })
 
       if (WebApp.initData) {
         if (typeof WebApp.shareMessage === "function" && WebApp.isVersionAtLeast("8.0")) {
           try {
-            const prepared = await recapService.prepareShareCard(dataUrl, options.caption)
+            const prepared = await recapService.prepareShareCard(dataUrl, options.caption, {
+              width,
+              height
+            })
             const sent = await shareMessageAsync(prepared.prepared_message_id)
             if (sent) {
               vibration.success()

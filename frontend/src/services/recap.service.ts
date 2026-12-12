@@ -79,11 +79,17 @@ export const recapService = {
 
   prepareShareCard: (
     imageBase64: string,
-    caption?: string
+    caption?: string,
+    dimensions?: { width: number; height: number }
   ): Promise<{ ok: boolean; prepared_message_id: string }> =>
     fetchJson<{ ok: boolean; prepared_message_id: string }>("/api/share-card/prepare", {
       method: "POST",
-      body: { image_base64: imageBase64, caption }
+      body: {
+        image_base64: imageBase64,
+        caption,
+        width: dimensions?.width,
+        height: dimensions?.height
+      }
     }),
 
   sendShareCardToDm: (imageBase64: string, caption?: string): Promise<{ ok: boolean }> =>
