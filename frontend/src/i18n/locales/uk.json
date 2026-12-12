@@ -27,6 +27,7 @@
     "timePlural": "раз | рази | разів",
     "participantGenitivePlural": "учасника | учасників | учасників",
     "dayStreakPlural": "день поспіль | дні поспіль | днів поспіль",
+    "dayWordPlural": "день | дні | днів",
     "reactionPlural": "реакція | реакції | реакцій"
   },
   "hub": {
@@ -227,7 +228,11 @@
     "groupOverview": {
       "subtitle": "Історія чату · {period}",
       "fromMembers": "{msgWord} від {count} {usersWord}",
-      "peakDay": "Піковий день"
+      "peakDay": "Піковий день",
+      "chatCoreLabel": "Ядро чату (80% повід.)",
+      "chatCoreWithMembers": "{core} з {total} ос.",
+      "chatCoreActiveOnly": "{core} з {active} активних",
+      "pollsLabel": "Опитування"
     },
     "groupLeaders": {
       "title": "Головні голоси",
@@ -334,7 +339,8 @@
   "dmSlides": {
     "intro": {
       "topLine": "Особистий діалог",
-      "bottomLine": "у цифрах"
+      "bottomLine": "у цифрах",
+      "togetherDays": "Разом у чаті · {count} {dayWord}"
     },
     "balance": {
       "charsUnit": "симв. у середньому",
@@ -357,7 +363,10 @@
       "title": "Емоції та медіа",
       "subtitle": "Чим ви ділилися крім тексту",
       "topSticker": "Найпопулярніший стікер",
-      "voiceTotal": "Голосові та кружечки"
+      "voiceTotal": "Голосові та кружечки",
+      "voiceSolo": "Голос діалогу — {name}",
+      "callsLabel": "Дзвінки",
+      "longestCall": "Найдовший"
     },
     "finale": {
       "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"

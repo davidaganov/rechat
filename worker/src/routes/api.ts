@@ -18,6 +18,7 @@ import {
 import {
   downloadTelegramFileById,
   getChatInfo,
+  getChatMemberCount,
   getChatMemberRole,
   isAdminRole,
   isMemberRole
@@ -117,8 +118,9 @@ const refreshChatMetaFromTelegram = async (
   chatId: string,
   options?: { skipCache?: boolean }
 ): Promise<ChatMeta | null> => {
-  const [info, snapshot, existing] = await Promise.all([
+  const [info, memberCount, snapshot, existing] = await Promise.all([
     getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId, options),
+    getChatMemberCount(env.TELEGRAM_BOT_TOKEN, chatId),
     getEncryptedSnapshot(env.RECHAT_KV, chatId),
     getChatMeta(env.RECHAT_KV, chatId)
   ])
@@ -131,7 +133,8 @@ const refreshChatMetaFromTelegram = async (
     type: info?.type || existing?.type || "supergroup",
     has_photo: Boolean(info?.photo?.small_file_id) || existing?.has_photo || false,
     has_snapshot: Boolean(snapshot),
-    updated_at: snapshot?.updated_at
+    updated_at: snapshot?.updated_at,
+    member_count: memberCount ?? existing?.member_count
   }
   await putChatMetaIfChanged(env.RECHAT_KV, meta, existing)
   return meta

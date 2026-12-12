@@ -11,6 +11,7 @@ export interface ChatMeta {
   has_snapshot: boolean
   updated_at?: string
   is_admin?: boolean
+  member_count?: number
 }
 
 export interface SavedChatVaultItem {
@@ -34,6 +35,9 @@ export interface DmPairMetrics {
   nightMessagesByUser: Record<string, number>
   hourlyDistribution: number[]
   signatureWordsByUser: Record<string, Array<{ word: string; count: number }>>
+  callsCount?: number
+  callsTotalSeconds?: number
+  callsLongestSeconds?: number
 }
 
 export interface PeriodDataSlice {
@@ -179,6 +183,9 @@ export interface GroupSummary {
   total_links: number
   total_edited: number
   total_reactions: number
+  total_polls?: number
+  top_poll_creator?: { user_id: string; name: string; count: number }
+  core_80_writers?: number
   first_message_date: string
   last_message_date: string
 }
@@ -289,6 +296,7 @@ export type ParsedStartParam =
 export interface RawTelegramMessage {
   id?: number | string
   type?: string
+  action?: string
   date?: string
   edited?: string
   edited_unixtime?: string
@@ -303,6 +311,7 @@ export interface RawTelegramMessage {
   media_type?: string
   sticker_emoji?: string
   duration_seconds?: number
+  poll?: { question?: string; total_voters?: number }
   text?: string | Array<string | { type?: string; text?: string; href?: string }>
   text_entities?: Array<{ type?: string; text?: string; href?: string }>
   reactions?: Array<{

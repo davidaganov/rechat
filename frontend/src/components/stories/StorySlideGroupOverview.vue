@@ -14,10 +14,12 @@ const props = withDefaults(
     periodLabel: string
     chatTitle?: string
     chatId?: string
+    memberCount?: number
   }>(),
   {
     chatTitle: "",
-    chatId: ""
+    chatId: "",
+    memberCount: 0
   }
 )
 
@@ -31,6 +33,8 @@ const usersWord = computed(() =>
 )
 
 const showYearly = computed(() => (props.group.yearly_breakdown || []).length >= 2)
+const coreWriters = computed(() => props.group.summary.core_80_writers || 0)
+const totalPolls = computed(() => props.group.summary.total_polls || 0)
 
 onMounted(() => {
   if (!rootEl.value) return
@@ -92,7 +96,43 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="flex w-full flex-col items-center gap-3 pb-1">
+    <div class="flex w-full flex-col items-center gap-2.5 pb-1">
+      <div
+        v-if="coreWriters >= 1"
+        class="anim-up flex w-full items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-2.5 text-xs font-bold"
+      >
+        <span class="text-white/75">{{ t("slides.groupOverview.chatCoreLabel") }}</span>
+        <span class="text-right text-[#a7f3d0]">
+          {{
+            props.memberCount > props.group.summary.active_users
+              ? t("slides.groupOverview.chatCoreWithMembers", {
+                  core: coreWriters,
+                  total: formatNumber(props.memberCount)
+                })
+              : t("slides.groupOverview.chatCoreActiveOnly", {
+                  core: coreWriters,
+                  active: formatNumber(props.group.summary.active_users)
+                })
+          }}
+        </span>
+      </div>
+
+      <div
+        v-if="totalPolls >= 1"
+        class="anim-up flex w-full items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-2.5 text-xs font-bold"
+      >
+        <span class="text-white/75">{{ t("slides.groupOverview.pollsLabel") }}</span>
+        <span class="text-right text-white">
+          {{ formatNumber(totalPolls) }}
+          <span
+            v-if="props.group.summary.top_poll_creator"
+            class="text-white/70"
+          >
+            · {{ props.group.summary.top_poll_creator.name }}
+          </span>
+        </span>
+      </div>
+
       <div
         v-if="props.group.peak_day"
         class="anim-up flex w-full items-center justify-between rounded-2xl bg-black/25 px-4 py-3 text-sm font-bold"

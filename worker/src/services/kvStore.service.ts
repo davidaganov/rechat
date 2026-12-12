@@ -15,7 +15,8 @@ const isSameChatMeta = (a: ChatMeta, b: ChatMeta): boolean =>
   a.type === b.type &&
   a.has_photo === b.has_photo &&
   a.has_snapshot === b.has_snapshot &&
-  a.updated_at === b.updated_at
+  a.updated_at === b.updated_at &&
+  a.member_count === b.member_count
 
 export const getChatMeta = async (kv: KVNamespace, chatId: string): Promise<ChatMeta | null> => {
   return await kv.get<ChatMeta>(`${META_PREFIX}${chatId}`, "json")

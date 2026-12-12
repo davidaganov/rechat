@@ -20,10 +20,12 @@ const props = withDefaults(
     periodLabel: string
     chatTitle?: string
     chatId?: string
+    memberCount?: number
   }>(),
   {
     chatTitle: "",
-    chatId: ""
+    chatId: "",
+    memberCount: 0
   }
 )
 
@@ -46,6 +48,8 @@ const topForwards = computed(() =>
   (props.group.top_forwarded_from || []).filter((f) => f.count >= 3).slice(0, 3)
 )
 const topStickers = computed(() => (props.group.top_stickers || []).slice(0, 4))
+const coreWriters = computed(() => props.group.summary.core_80_writers || 0)
+const totalPolls = computed(() => props.group.summary.total_polls || 0)
 
 const totalAudioSec = computed(
   () =>
@@ -130,6 +134,51 @@ const mediaStats = computed(() =>
           {{ formatLocalizedDate(props.group.peak_day.date) }} ·
           {{ formatNumber(props.group.peak_day.count) }}
         </span>
+      </div>
+
+      <div
+        v-if="coreWriters >= 1 || totalPolls >= 1"
+        class="mt-2.5 grid gap-2"
+        :class="coreWriters >= 1 && totalPolls >= 1 ? 'grid-cols-2' : 'grid-cols-1'"
+      >
+        <div
+          v-if="coreWriters >= 1"
+          class="rounded-2xl bg-black/25 px-3.5 py-2.5 text-xs"
+        >
+          <div class="text-[11px] font-semibold text-white/70">
+            {{ t("slides.groupOverview.chatCoreLabel") }}
+          </div>
+          <div class="font-display mt-0.5 font-extrabold text-[#a7f3d0]">
+            {{
+              props.memberCount > props.group.summary.active_users
+                ? t("slides.groupOverview.chatCoreWithMembers", {
+                    core: coreWriters,
+                    total: formatNumber(props.memberCount)
+                  })
+                : t("slides.groupOverview.chatCoreActiveOnly", {
+                    core: coreWriters,
+                    active: formatNumber(props.group.summary.active_users)
+                  })
+            }}
+          </div>
+        </div>
+        <div
+          v-if="totalPolls >= 1"
+          class="rounded-2xl bg-black/25 px-3.5 py-2.5 text-xs"
+        >
+          <div class="text-[11px] font-semibold text-white/70">
+            {{ t("slides.groupOverview.pollsLabel") }}
+          </div>
+          <div class="font-display mt-0.5 font-extrabold text-white">
+            {{ formatNumber(totalPolls) }}
+            <span
+              v-if="props.group.summary.top_poll_creator"
+              class="text-[11px] font-semibold text-white/70"
+            >
+              · {{ props.group.summary.top_poll_creator.name }}
+            </span>
+          </div>
+        </div>
       </div>
     </section>
 

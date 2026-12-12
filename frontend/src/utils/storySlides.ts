@@ -171,7 +171,10 @@ export const getVisibleDmSlides = (slice: PeriodDataSlice): SLIDE_ID[] => {
   const totalAudioSec =
     (g.summary.total_voice_seconds || 0) + (g.summary.total_video_message_seconds || 0)
   const hasDmMedia =
-    g.summary.total_photos >= 3 || g.summary.total_reactions >= 3 || totalAudioSec >= 30
+    g.summary.total_photos >= 3 ||
+    g.summary.total_reactions >= 3 ||
+    totalAudioSec >= 30 ||
+    (slice.dmMetrics?.callsCount ?? 0) > 0
   if (hasDmMedia) list.push("dm-media")
   list.push("dm-finale")
   return list

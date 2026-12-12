@@ -27,6 +27,7 @@
     "timePlural": "marta",
     "participantGenitivePlural": "ishtirokchi",
     "dayStreakPlural": "kun ketma-ket",
+    "dayWordPlural": "kun",
     "reactionPlural": "reaksiya"
   },
   "hub": {
@@ -227,7 +228,11 @@
     "groupOverview": {
       "subtitle": "Chat tarixi · {period}",
       "fromMembers": "{count} ta {usersWord}dan {msgWord}",
-      "peakDay": "Eng faol kun"
+      "peakDay": "Eng faol kun",
+      "chatCoreLabel": "Chat oʻzagi (80% xabar)",
+      "chatCoreWithMembers": "{total} dan {core} kishi",
+      "chatCoreActiveOnly": "{active} faoldan {core} kishi",
+      "pollsLabel": "Soʻrovnomalar"
     },
     "groupLeaders": {
       "title": "Asosiy ovozlar",
@@ -334,7 +339,8 @@
   "dmSlides": {
     "intro": {
       "topLine": "Shaxsiy suhbat",
-      "bottomLine": "raqamlarda"
+      "bottomLine": "raqamlarda",
+      "togetherDays": "Suhbatda birga · {count} {dayWord}"
     },
     "balance": {
       "charsUnit": "oʻrtacha belgi",
@@ -357,7 +363,10 @@
       "title": "His-tuygʻu va media",
       "subtitle": "Matndan tashqari ulashilganlar",
       "topSticker": "Eng ommabop stiker",
-      "voiceTotal": "Ovozli va doirachalar"
+      "voiceTotal": "Ovozli va doirachalar",
+      "voiceSolo": "Suhbat ovozi — {name}",
+      "callsLabel": "Qoʻngʻiroqlar",
+      "longestCall": "Eng uzuni"
     },
     "finale": {
       "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"

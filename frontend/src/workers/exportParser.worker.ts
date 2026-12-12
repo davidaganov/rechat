@@ -221,6 +221,7 @@ const parseReactions = (val: unknown): RawTelegramMessage["reactions"] => {
 const toRawMessage = (obj: Record<string, unknown>): RawTelegramMessage => ({
   id: typeof obj.id === "number" || typeof obj.id === "string" ? obj.id : undefined,
   type: typeof obj.type === "string" ? obj.type : undefined,
+  action: typeof obj.action === "string" ? obj.action : undefined,
   date: typeof obj.date === "string" ? obj.date : undefined,
   edited: typeof obj.edited === "string" ? obj.edited : undefined,
   edited_unixtime: typeof obj.edited_unixtime === "string" ? obj.edited_unixtime : undefined,
@@ -238,6 +239,12 @@ const toRawMessage = (obj: Record<string, unknown>): RawTelegramMessage => ({
   media_type: typeof obj.media_type === "string" ? obj.media_type : undefined,
   sticker_emoji: typeof obj.sticker_emoji === "string" ? obj.sticker_emoji : undefined,
   duration_seconds: typeof obj.duration_seconds === "number" ? obj.duration_seconds : undefined,
+  poll: isRecord(obj.poll)
+    ? {
+        question: typeof obj.poll.question === "string" ? obj.poll.question : undefined,
+        total_voters: typeof obj.poll.total_voters === "number" ? obj.poll.total_voters : undefined
+      }
+    : undefined,
   text: parseTextField(obj.text),
   text_entities: parseEntities(obj.text_entities),
   reactions: parseReactions(obj.reactions)

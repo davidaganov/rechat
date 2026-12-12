@@ -46,6 +46,18 @@ export class DmPeriodTracker {
   private hourly = new Array<number>(24).fill(0)
   private prevUserId: string | null = null
   private prevTimeMs: number | null = null
+  private callsCount = 0
+  private callsTotalSeconds = 0
+  private callsLongestSeconds = 0
+
+  recordCall = (durationSeconds: number): void => {
+    this.callsCount += 1
+    if (durationSeconds > 0) {
+      const sec = Math.round(durationSeconds)
+      this.callsTotalSeconds += sec
+      if (sec > this.callsLongestSeconds) this.callsLongestSeconds = sec
+    }
+  }
 
   record = (userId: string, dateStr: string): void => {
     if (dateStr.length >= 13) {
@@ -107,7 +119,10 @@ export class DmPeriodTracker {
       medianReplySecondsByUser,
       nightMessagesByUser,
       hourlyDistribution: [...this.hourly],
-      signatureWordsByUser: computeSignatureWords(users)
+      signatureWordsByUser: computeSignatureWords(users),
+      callsCount: this.callsCount,
+      callsTotalSeconds: this.callsTotalSeconds,
+      callsLongestSeconds: this.callsLongestSeconds
     }
   }
 }

@@ -6,7 +6,12 @@ import { useVibration } from "@/composables/useVibration"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { ChatRecapSnapshot, PeriodDataSlice, TelegramUserInfo } from "@/types"
 import { resolveDmViewData } from "@/utils/dmPair.utils"
-import { formatLocalizedDate, formatYearBadge } from "@/utils/recap.utils"
+import {
+  formatLocalizedDate,
+  formatNumber,
+  formatYearBadge,
+  getChatAgeDays
+} from "@/utils/recap.utils"
 
 const props = defineProps<{
   snapshot: ChatRecapSnapshot
@@ -31,6 +36,12 @@ const dm = computed(() =>
 )
 
 const yearBadge = computed(() => formatYearBadge(props.periodLabel))
+const chatAgeDays = computed(() =>
+  getChatAgeDays(
+    props.slice.group.summary.first_message_date,
+    props.slice.group.summary.last_message_date
+  )
+)
 
 const handleStart = () => {
   vibration.light()
@@ -112,6 +123,17 @@ onMounted(() => {
           <div class="mt-0.5 text-xs text-white/80">
             {{ formatLocalizedDate(props.slice.group.summary.first_message_date) }} —
             {{ formatLocalizedDate(props.slice.group.summary.last_message_date) }}
+          </div>
+          <div
+            v-if="chatAgeDays >= 2"
+            class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#ffeb3b]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#ffeb3b]"
+          >
+            {{
+              t("dmSlides.intro.togetherDays", {
+                count: formatNumber(chatAgeDays),
+                dayWord: t("units.dayWordPlural", chatAgeDays)
+              })
+            }}
           </div>
         </div>
       </div>

@@ -23,6 +23,7 @@ export interface ChatMeta {
   has_photo: boolean
   has_snapshot: boolean
   updated_at?: string
+  member_count?: number
 }
 
 export interface EncryptedSnapshotRecord {

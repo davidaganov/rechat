@@ -332,3 +332,17 @@ export const sendPhotoBufferToUser = async (
     }
   }
 }
+
+export const getChatMemberCount = async (
+  token: string,
+  chatId: string | number
+): Promise<number | null> => {
+  try {
+    const url = new URL(tgApiUrl(token, "getChatMemberCount"))
+    url.searchParams.set("chat_id", String(chatId))
+    const data = await fetchTelegramJson(url.toString())
+    return data?.ok && typeof data.result === "number" ? data.result : null
+  } catch {
+    return null
+  }
+}

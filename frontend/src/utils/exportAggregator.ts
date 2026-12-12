@@ -229,13 +229,25 @@ export class ExportAggregator {
   }
 
   processMessage = (msg: RawTelegramMessage): void => {
+    const dateStr = msg.date || ""
+    const year = dateStr.length >= 4 ? Number(dateStr.slice(0, 4)) : 0
+
+    if (msg.type === "service") {
+      if (msg.action === "phone_call" && this.chatKind === "dm" && this.dmLifetime) {
+        const dur = typeof msg.duration_seconds === "number" ? msg.duration_seconds : 0
+        this.dmLifetime.recordCall(dur)
+        if (year > 1990) {
+          this.getDmYearTracker(year).recordCall(dur)
+        }
+      }
+      return
+    }
+
     if (msg.type !== "message") return
     const userId = this.registerSender(msg)
     const lifeUser = this.getOrCreateUser(this.lifetime, userId)
 
-    const dateStr = msg.date || ""
     const day = dateStr.length >= 10 ? dateStr.slice(0, 10) : ""
-    const year = dateStr.length >= 4 ? Number(dateStr.slice(0, 4)) : 0
     const yearPeriod = year > 1990 ? this.getYearPeriod(year) : null
     const yearUser = yearPeriod ? this.getOrCreateUser(yearPeriod, userId) : null
     const targets = yearUser ? [lifeUser, yearUser] : [lifeUser]
@@ -264,6 +276,14 @@ export class ExportAggregator {
     }
     if (msg.edited || msg.edited_unixtime) {
       for (const u of targets) u.editedCount += 1
+    }
+    if (msg.poll) {
+      this.lifetime.pollCount += 1
+      incMap(this.lifetime.pollCreators, userId)
+      if (yearPeriod) {
+        yearPeriod.pollCount += 1
+        incMap(yearPeriod.pollCreators, userId)
+      }
     }
 
     this.recordMedia(msg, targets)

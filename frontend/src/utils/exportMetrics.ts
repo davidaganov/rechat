@@ -52,6 +52,8 @@ export interface PeriodAccumulator {
   users: Map<string, UserAccumulator>
   duets: Map<string, number>
   reactionPairs: Map<string, Map<string, number>>
+  pollCount: number
+  pollCreators: Map<string, number>
 }
 
 export const incMap = (map: Map<string, number>, key: string, delta = 1): void => {
@@ -105,7 +107,9 @@ export const createUserAcc = (userId: string): UserAccumulator => ({
 export const createPeriodAcc = (): PeriodAccumulator => ({
   users: new Map(),
   duets: new Map(),
-  reactionPairs: new Map()
+  reactionPairs: new Map(),
+  pollCount: 0,
+  pollCreators: new Map()
 })
 
 const computeLongestStreak = (sortedDates: string[]): number => {
@@ -374,6 +378,24 @@ export const serializePeriodSlice = (params: {
     .sort((a, b) => b.count - a.count)
     .slice(0, 6)
 
+  const sortedUsersByMsg = [...tempUsers].sort((a, b) => b.total_messages - a.total_messages)
+  const target80 = totalMessages * 0.8
+  let cumMsgs = 0
+  let core80Writers = 0
+  for (const u of sortedUsersByMsg) {
+    if (u.total_messages <= 0) break
+    core80Writers += 1
+    cumMsgs += u.total_messages
+    if (cumMsgs >= target80) break
+  }
+
+  let topPollCreator: { user_id: string; name: string; count: number } | undefined
+  for (const [uid, cnt] of period.pollCreators.entries()) {
+    if (!topPollCreator || cnt > topPollCreator.count) {
+      topPollCreator = { user_id: uid, name: resolveName(uid), count: cnt }
+    }
+  }
+
   const group: GroupRecapResponse = {
     year: yearValue,
     available_years: availableYears,
@@ -393,6 +415,9 @@ export const serializePeriodSlice = (params: {
       total_links: totalLinks,
       total_edited: totalEdited,
       total_reactions: totalReactions,
+      total_polls: period.pollCount,
+      top_poll_creator: topPollCreator,
+      core_80_writers: core80Writers,
       first_message_date: minDate,
       last_message_date: maxDate
     },

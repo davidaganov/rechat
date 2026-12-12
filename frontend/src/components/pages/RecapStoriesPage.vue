@@ -505,6 +505,7 @@ onMounted(() => {
           :period-label="periodLabel"
           :chat-title="chatTitle"
           :chat-id="chatId"
+          :member-count="props.chatMeta?.member_count"
         />
       </template>
 
@@ -579,6 +580,7 @@ onMounted(() => {
           :period-label="periodLabel"
           :chat-title="chatTitle"
           :chat-id="chatId"
+          :member-count="props.chatMeta?.member_count"
         />
         <StorySlideGroupLeaders
           v-else-if="activeSlide === 'group-leaders' && groupData"

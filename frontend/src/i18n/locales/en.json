@@ -27,6 +27,7 @@
     "timePlural": "time | times",
     "participantGenitivePlural": "member | members",
     "dayStreakPlural": "day in a row | days in a row",
+    "dayWordPlural": "day | days",
     "reactionPlural": "reaction | reactions"
   },
   "hub": {
@@ -227,7 +228,11 @@
     "groupOverview": {
       "subtitle": "Chat history · {period}",
       "fromMembers": "{msgWord} from {count} {usersWord}",
-      "peakDay": "Peak day"
+      "peakDay": "Peak day",
+      "chatCoreLabel": "Chat core (80% msgs)",
+      "chatCoreWithMembers": "{core} of {total} members",
+      "chatCoreActiveOnly": "{core} of {active} active",
+      "pollsLabel": "Polls"
     },
     "groupLeaders": {
       "title": "Main voices",
@@ -334,7 +339,8 @@
   "dmSlides": {
     "intro": {
       "topLine": "Your dialog",
-      "bottomLine": "in numbers"
+      "bottomLine": "in numbers",
+      "togetherDays": "Chatting together · {count} {dayWord}"
     },
     "balance": {
       "charsUnit": "chars avg",
@@ -357,7 +363,10 @@
       "title": "Emotions & media",
       "subtitle": "What you shared beyond text",
       "topSticker": "Most popular sticker",
-      "voiceTotal": "Voice & video notes"
+      "voiceTotal": "Voice & video notes",
+      "voiceSolo": "Voice of the chat — {name}",
+      "callsLabel": "Calls",
+      "longestCall": "Longest"
     },
     "finale": {
       "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"

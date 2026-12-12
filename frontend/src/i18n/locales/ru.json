@@ -27,6 +27,7 @@
     "timePlural": "раз | раза | раз",
     "participantGenitivePlural": "участника | участников | участников",
     "dayStreakPlural": "день подряд | дня подряд | дней подряд",
+    "dayWordPlural": "день | дня | дней",
     "reactionPlural": "реакция | реакции | реакций"
   },
   "hub": {
@@ -227,7 +228,11 @@
     "groupOverview": {
       "subtitle": "История чата · {period}",
       "fromMembers": "{msgWord} от {count} {usersWord}",
-      "peakDay": "Пиковый день"
+      "peakDay": "Пиковый день",
+      "chatCoreLabel": "Ядро чата (80% сообщ.)",
+      "chatCoreWithMembers": "{core} из {total} чел.",
+      "chatCoreActiveOnly": "{core} из {active} активных",
+      "pollsLabel": "Опросы"
     },
     "groupLeaders": {
       "title": "Главные голоса",
@@ -334,7 +339,8 @@
   "dmSlides": {
     "intro": {
       "topLine": "Личный диалог",
-      "bottomLine": "в цифрах"
+      "bottomLine": "в цифрах",
+      "togetherDays": "Вместе в чате · {count} {dayWord}"
     },
     "balance": {
       "charsUnit": "симв. в среднем",
@@ -357,7 +363,10 @@
       "title": "Эмоции и медиа",
       "subtitle": "Чем вы обменивались кроме текста",
       "topSticker": "Самый популярный стикер",
-      "voiceTotal": "Голосовые и кружки"
+      "voiceTotal": "Голосовые и кружки",
+      "voiceSolo": "Голос диалога — {name}",
+      "callsLabel": "Звонки",
+      "longestCall": "Самый долгий"
     },
     "finale": {
       "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"
