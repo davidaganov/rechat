@@ -67,6 +67,9 @@ apiRouter.use("*", async (c, next) => {
 })
 
 apiRouter.use("/chats/:chatId/*", async (c, next) => {
+  if (c.req.path === "/api/chats/admin") {
+    return await next()
+  }
   const chatId = c.req.param("chatId")
   if (!chatId || !VALID_CHAT_ID_REGEX.test(chatId)) {
     return c.json({ detail: "Invalid chatId format" }, 400)
