@@ -24,6 +24,7 @@ import {
 } from "../services/telegramApi.service"
 import type { ChatMeta, Env, TelegramInitUser } from "../types"
 import { verifyTelegramInitData } from "../utils/telegramAuth"
+import { shareRouter } from "./share"
 
 interface Variables {
   tgUser: TelegramInitUser
@@ -52,7 +53,7 @@ apiRouter.get("/health", (c) => {
 
 // All routes below require valid Telegram initData
 apiRouter.use("*", async (c, next) => {
-  if (c.req.path === "/api/health") {
+  if (c.req.path === "/api/health" || c.req.path.startsWith("/api/share-card/img/")) {
     return await next()
   }
   const initData = c.req.header("X-Telegram-Init-Data") || ""
@@ -65,6 +66,8 @@ apiRouter.use("*", async (c, next) => {
     return c.json({ detail: msg }, 401)
   }
 })
+
+apiRouter.route("/share-card", shareRouter)
 
 apiRouter.use("/chats/:chatId/*", async (c, next) => {
   if (c.req.path === "/api/chats/admin") {

@@ -69,7 +69,7 @@ onMounted(() => {
 
     <div class="my-auto py-4">
       <div
-        class="anim-slam font-display text-[68px] leading-none font-black tracking-tight text-[#ffeb3b] sm:text-[76px]"
+        class="anim-slam font-display text-[clamp(44px,14vw,76px)] leading-none font-black tracking-tight text-[#ffeb3b]"
       >
         <AnimatedCounter :value="props.stats.total_messages" />
       </div>

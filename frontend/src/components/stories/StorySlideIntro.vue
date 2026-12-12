@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useVibration } from "@/composables/useVibration"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { TelegramUserInfo, UserStats } from "@/types"
 import { formatRussianDate } from "@/utils/recap.utils"
@@ -15,6 +16,7 @@ const emit = defineEmits<{
   next: []
 }>()
 
+const vibration = useVibration()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const displayName = computed(() => {
@@ -26,6 +28,7 @@ const displayName = computed(() => {
 const yearBadge = computed(() => props.periodLabel.replace(" год", ""))
 
 const handleStart = () => {
+  vibration.light()
   emit("next")
 }
 
@@ -69,12 +72,12 @@ onMounted(() => {
 
     <div class="my-auto py-4">
       <div
-        class="anim-title font-display text-[52px] leading-[0.98] font-black tracking-tight text-white"
+        class="anim-title font-display text-[clamp(32px,9.8vw,52px)] leading-[1.02] font-black tracking-tight text-white"
       >
         Твой чат
       </div>
       <div
-        class="anim-title font-display mt-1 text-[52px] leading-[0.98] font-black tracking-tight text-[#ffeb3b]"
+        class="anim-title font-display mt-1 text-[clamp(32px,9.8vw,52px)] leading-[1.02] font-black tracking-tight text-[#ffeb3b]"
       >
         в цифрах
       </div>

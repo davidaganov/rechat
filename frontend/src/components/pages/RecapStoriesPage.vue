@@ -24,6 +24,7 @@ import SummaryGroupSection from "@/components/summary/SummaryGroupSection.vue"
 import SummaryPersonalSection from "@/components/summary/SummaryPersonalSection.vue"
 import StoryBackdrop from "@/components/ui/StoryBackdrop.vue"
 import { useStoriesPlayer } from "@/composables/useStoriesPlayer"
+import { useVibration } from "@/composables/useVibration"
 import type {
   ChatMeta,
   ChatRecapSnapshot,
@@ -61,6 +62,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   back: []
 }>()
+
+const vibration = useVibration()
 
 const mode = ref<RECAP_MODE>("me")
 const viewMode = ref<VIEW_MODE>(props.initialViewMode)
@@ -145,6 +148,7 @@ const syncModeForAvailability = () => {
 
 const switchMode = (nextMode: RECAP_MODE) => {
   if (mode.value === nextMode) return
+  vibration.selection()
   mode.value = nextMode
   player.goTo(0)
   if (!isManuallyPaused.value) {
@@ -153,6 +157,7 @@ const switchMode = (nextMode: RECAP_MODE) => {
 }
 
 const handleTogglePause = () => {
+  vibration.light()
   isManuallyPaused.value = !isManuallyPaused.value
   if (isManuallyPaused.value) {
     player.pause()
@@ -162,6 +167,7 @@ const handleTogglePause = () => {
 }
 
 const handleToggleViewMode = () => {
+  vibration.selection()
   if (viewMode.value === "stories") {
     viewMode.value = "summary"
     player.pause()
@@ -174,6 +180,7 @@ const handleToggleViewMode = () => {
 }
 
 const handleBackToHub = () => {
+  vibration.light()
   player.pause()
   emit("back")
 }
@@ -201,6 +208,7 @@ const handlePointerUp = (event: PointerEvent) => {
   }
   if (heldMs > 260) return
 
+  vibration.light()
   const width = window.innerWidth || 360
   if (event.clientX < width * 0.35) {
     player.prev()
@@ -213,8 +221,14 @@ usePointerSwipe(stageRef, {
   threshold: 45,
   onSwipeEnd: (_e, direction) => {
     if (viewMode.value !== "stories") return
-    if (direction === "left") player.next()
-    if (direction === "right") player.prev()
+    if (direction === "left") {
+      vibration.light()
+      player.next()
+    }
+    if (direction === "right") {
+      vibration.light()
+      player.prev()
+    }
   }
 })
 
@@ -227,6 +241,7 @@ watch(
 )
 
 watch(selectedYear, () => {
+  vibration.selection()
   syncModeForAvailability()
 })
 

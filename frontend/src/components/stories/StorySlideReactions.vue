@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import WebApp from "@twa-dev/sdk"
 import gsap from "gsap"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useVibration } from "@/composables/useVibration"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import type { UserStats } from "@/types"
@@ -13,6 +13,7 @@ const props = defineProps<{
   stats: UserStats
 }>()
 
+const vibration = useVibration()
 const rootEl = ref<HTMLDivElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const receivedButtons = ref<HTMLButtonElement[]>([])
@@ -26,14 +27,6 @@ const reactWord = computed(() =>
   pluralize(props.stats.reactions_received, "реакция", "реакции", "реакций")
 )
 
-const triggerHaptic = () => {
-  try {
-    WebApp.HapticFeedback.impactOccurred("medium")
-  } catch {
-    // Ignore outside Telegram
-  }
-}
-
 const pulseElement = (el: HTMLElement | null | undefined) => {
   if (!el) return
   gsap.fromTo(el, { scale: 0.84 }, { scale: 1, duration: 0.5, ease: "elastic.out(1.2, 0.45)" })
@@ -45,7 +38,7 @@ const burstFromElement = (emoji: string, el: HTMLElement | null | undefined, int
   const cx = rect.left + rect.width / 2
   const cy = rect.top + rect.height / 2
   pulseElement(el)
-  triggerHaptic()
+  vibration.medium()
   engine.burst(emoji || "✨", cx, cy, intensity)
 }
 
@@ -109,7 +102,9 @@ onBeforeUnmount(() => {
 
     <div class="pt-1">
       <p class="text-base font-bold text-white/85">Реакции на ваши сообщения</p>
-      <div class="anim-slam font-display mt-3 text-[76px] leading-none font-black tracking-tight">
+      <div
+        class="anim-slam font-display mt-3 text-[clamp(48px,15vw,76px)] leading-none font-black tracking-tight"
+      >
         <AnimatedCounter :value="props.stats.reactions_received" />
       </div>
       <div class="font-display mt-1.5 text-2xl font-bold text-[#ffd1dc]">

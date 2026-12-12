@@ -209,3 +209,74 @@ export const fetchUserProfilePhotoBytes = async (
     return null
   }
 }
+
+export const savePreparedSharePhoto = async (
+  token: string,
+  params: { userId: number; photoUrl: string; id: string; caption: string }
+): Promise<{ id: string } | null> => {
+  try {
+    const resp = await fetch(tgApiUrl(token, "savePreparedInlineMessage"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: params.userId,
+        allow_user_chats: true,
+        allow_group_chats: true,
+        result: {
+          type: "photo",
+          id: params.id,
+          photo_url: params.photoUrl,
+          thumbnail_url: params.photoUrl,
+          caption: params.caption
+        }
+      })
+    })
+    const data = (await resp.json().catch(() => null)) as {
+      ok?: boolean
+      result?: { id?: string }
+      description?: string
+    } | null
+    if (!data?.ok || !data.result?.id) {
+      console.error("[ReChat] savePreparedInlineMessage failed:", data)
+      return null
+    }
+    return { id: data.result.id }
+  } catch (err) {
+    console.error("[ReChat] savePreparedInlineMessage error:", err)
+    return null
+  }
+}
+
+export const sendPhotoBufferToUser = async (
+  token: string,
+  params: { userId: number; bytes: ArrayBuffer; caption: string }
+): Promise<{ ok: boolean; errorCode?: number; description?: string }> => {
+  try {
+    const form = new FormData()
+    form.append("chat_id", String(params.userId))
+    form.append("photo", new Blob([params.bytes], { type: "image/jpeg" }), "rechat.jpg")
+    if (params.caption) {
+      form.append("caption", params.caption)
+    }
+
+    const resp = await fetch(tgApiUrl(token, "sendPhoto"), {
+      method: "POST",
+      body: form
+    })
+    const data = (await resp.json().catch(() => null)) as {
+      ok?: boolean
+      error_code?: number
+      description?: string
+    } | null
+    return {
+      ok: Boolean(data?.ok),
+      errorCode: data?.error_code,
+      description: data?.description
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      description: err instanceof Error ? err.message : "Failed to send photo"
+    }
+  }
+}

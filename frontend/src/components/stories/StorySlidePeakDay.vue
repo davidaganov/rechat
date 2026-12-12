@@ -73,7 +73,7 @@ onMounted(() => {
     <p class="anim-up text-base font-bold text-white/90">Самый громкий день</p>
 
     <div
-      class="anim-up font-display mt-3 text-[76px] leading-none font-black tracking-tight text-[#ffeb3b]"
+      class="anim-up font-display mt-3 text-[clamp(48px,15vw,76px)] leading-none font-black tracking-tight text-[#ffeb3b]"
     >
       <AnimatedCounter :value="props.stats.max_messages_single_day" />
     </div>

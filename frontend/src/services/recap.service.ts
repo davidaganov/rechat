@@ -77,6 +77,21 @@ export const recapService = {
       method: "DELETE"
     }),
 
+  prepareShareCard: (
+    imageBase64: string,
+    caption?: string
+  ): Promise<{ ok: boolean; prepared_message_id: string }> =>
+    fetchJson<{ ok: boolean; prepared_message_id: string }>("/api/share-card/prepare", {
+      method: "POST",
+      body: { image_base64: imageBase64, caption }
+    }),
+
+  sendShareCardToDm: (imageBase64: string, caption?: string): Promise<{ ok: boolean }> =>
+    fetchJson<{ ok: boolean }>("/api/share-card/send-dm", {
+      method: "POST",
+      body: { image_base64: imageBase64, caption }
+    }),
+
   fetchAvatarObjectUrl: (
     kind: "chat" | "member",
     chatId: string,

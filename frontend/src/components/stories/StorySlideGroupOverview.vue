@@ -63,7 +63,9 @@ onMounted(() => {
       </div>
       <p class="anim-up text-sm font-bold text-white/80">История чата · {{ props.periodLabel }}</p>
 
-      <div class="anim-up font-display mt-2 text-[64px] leading-none font-black tracking-tight">
+      <div
+        class="anim-up font-display mt-2 text-[clamp(44px,13.5vw,64px)] leading-none font-black tracking-tight"
+      >
         <AnimatedCounter :value="props.group.summary.total_messages" />
       </div>
       <div class="anim-up font-display mt-1.5 text-xl font-bold text-white/95">

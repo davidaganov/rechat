@@ -39,7 +39,9 @@ onMounted(() => {
   >
     <div class="anim-up pt-1">
       <div class="text-sm font-bold text-white/80">Ваш ритм</div>
-      <div class="font-display mt-2 text-[68px] leading-none font-black text-[#a7f3d0]">
+      <div
+        class="font-display mt-2 text-[clamp(44px,14vw,68px)] leading-none font-black text-[#a7f3d0]"
+      >
         <AnimatedCounter
           :value="
             props.stats.longest_streak >= 2 ? props.stats.longest_streak : props.stats.active_days

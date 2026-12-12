@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
-import { toPng } from "html-to-image"
 import { computed, onMounted, ref } from "vue"
+import { useSharePoster } from "@/composables/useSharePoster"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import type { GroupRecapResponse } from "@/types"
 import { formatMemberName, formatNumber, formatRussianDate } from "@/utils/recap.utils"
@@ -17,38 +17,19 @@ const props = withDefaults(
   }
 )
 
+const { isExporting, shareHint, sharePoster } = useSharePoster()
 const posterRef = ref<HTMLDivElement | null>(null)
-const isExporting = ref(false)
-const shareHint = ref("")
 
 const topThree = computed(() => (props.group.leaderboards?.messages || []).slice(0, 3))
 const yearShort = computed(() => props.periodLabel.replace(" год", ""))
 
-const handleShare = async () => {
-  if (!posterRef.value || isExporting.value) return
-  isExporting.value = true
-  shareHint.value = ""
-
-  try {
-    const dataUrl = await toPng(posterRef.value, { pixelRatio: 2, cacheBust: true })
-    const res = await fetch(dataUrl)
-    const blob = await res.blob()
-    const file = new File([blob], "rechat-group.png", { type: "image/png" })
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "ReChat · Итоги чата" })
-    } else {
-      const link = document.createElement("a")
-      link.download = "rechat-group.png"
-      link.href = dataUrl
-      link.click()
-      shareHint.value = "Картинка сохранена"
-    }
-  } catch {
-    shareHint.value = "Не удалось сохранить картинку"
-  } finally {
-    isExporting.value = false
-  }
+const handleShare = () => {
+  const label = props.chatTitle ? `«${props.chatTitle}»` : "чата"
+  void sharePoster(posterRef.value, {
+    filename: "rechat-group.jpg",
+    caption: `📊 Итоги ${label} · @tg_rechat_bot`,
+    backgroundColor: "#11152b"
+  })
 }
 
 onMounted(() => {
@@ -80,7 +61,9 @@ onMounted(() => {
       </div>
 
       <div class="px-5 pt-5 pb-4">
-        <div class="font-display text-[48px] leading-none font-black tracking-tight text-[#0b1220]">
+        <div
+          class="font-display text-[40px] leading-none font-black tracking-tight text-[#0b1220] sm:text-[48px]"
+        >
           {{ formatNumber(props.group.summary.total_messages) }}
         </div>
         <div class="mt-1.5 flex items-center justify-between">

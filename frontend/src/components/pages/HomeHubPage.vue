@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
+import { useVibration } from "@/composables/useVibration"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
@@ -42,6 +43,8 @@ const emit = defineEmits<{
   deleteChat: [chatId: string, remoteAlso: boolean]
 }>()
 
+const vibration = useVibration()
+
 const isUploadSheetOpen = ref(false)
 const presetUploadChatId = ref("")
 const copiedChatId = ref("")
@@ -65,6 +68,7 @@ const formatUpdatedDate = (iso?: string): string => {
 }
 
 const handleOpenUploadModal = (presetId = "") => {
+  vibration.light()
   presetUploadChatId.value = presetId
   isUploadSheetOpen.value = true
 }
@@ -74,10 +78,12 @@ const handleCloseUploadModal = () => {
 }
 
 const handleOpenStories = (chatId: string) => {
+  vibration.light()
   emit("openChat", chatId, "stories")
 }
 
 const handleOpenSummary = (chatId: string) => {
+  vibration.light()
   emit("openChat", chatId, "summary")
 }
 
@@ -95,6 +101,7 @@ const handleCopyShareLink = async (chatId: string, key: string) => {
   const link = recapService.buildShareLink(chatId, key)
   try {
     await navigator.clipboard.writeText(link)
+    vibration.success()
     copiedChatId.value = chatId
     setTimeout(() => {
       if (copiedChatId.value === chatId) copiedChatId.value = ""
@@ -106,9 +113,11 @@ const handleCopyShareLink = async (chatId: string, key: string) => {
 
 const handleDeleteClick = (entry: HubChatEntry) => {
   if (confirmDeleteChatId.value !== entry.vault.chatId) {
+    vibration.warning()
     confirmDeleteChatId.value = entry.vault.chatId
     return
   }
+  vibration.medium()
   confirmDeleteChatId.value = ""
   const canDeleteRemote = Boolean(entry.meta?.is_admin && entry.meta?.has_snapshot)
   emit("deleteChat", entry.vault.chatId, canDeleteRemote)
@@ -236,7 +245,7 @@ onMounted(() => {
               :disabled="props.openingChatId === entry.vault.chatId"
               @click="() => handleOpenStories(entry.vault.chatId)"
             >
-              {{ props.openingChatId === entry.vault.chatId ? "Расшифровка..." : "Смотреть" }}
+              Смотреть
             </button>
             <button
               type="button"

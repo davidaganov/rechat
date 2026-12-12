@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
-import { toPng } from "html-to-image"
 import { computed, onMounted, ref } from "vue"
+import { useSharePoster } from "@/composables/useSharePoster"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import type { TelegramUserInfo, UserStats } from "@/types"
 import { formatNumber, formatRussianDate, getCleanTopWords } from "@/utils/recap.utils"
@@ -12,9 +12,8 @@ const props = defineProps<{
   periodLabel: string
 }>()
 
+const { isExporting, shareHint, sharePoster } = useSharePoster()
 const posterRef = ref<HTMLDivElement | null>(null)
-const isExporting = ref(false)
-const shareHint = ref("")
 
 const displayName = computed(() => {
   if (props.tgUser.username) return `@${props.tgUser.username}`
@@ -25,31 +24,12 @@ const displayName = computed(() => {
 const yearShort = computed(() => props.periodLabel.replace(" год", ""))
 const topWords = computed(() => getCleanTopWords(props.stats.top_words, 3).map(([w]) => w))
 
-const handleShare = async () => {
-  if (!posterRef.value || isExporting.value) return
-  isExporting.value = true
-  shareHint.value = ""
-
-  try {
-    const dataUrl = await toPng(posterRef.value, { pixelRatio: 2, cacheBust: true })
-    const res = await fetch(dataUrl)
-    const blob = await res.blob()
-    const file = new File([blob], "rechat-recap.png", { type: "image/png" })
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "ReChat Итоги" })
-    } else {
-      const link = document.createElement("a")
-      link.download = "rechat-recap.png"
-      link.href = dataUrl
-      link.click()
-      shareHint.value = "Картинка сохранена"
-    }
-  } catch {
-    shareHint.value = "Не удалось сохранить картинку"
-  } finally {
-    isExporting.value = false
-  }
+const handleShare = () => {
+  void sharePoster(posterRef.value, {
+    filename: "rechat-recap.jpg",
+    caption: "📊 Мои итоги в чате · @tg_rechat_bot",
+    backgroundColor: "#0d1829"
+  })
 }
 
 onMounted(() => {
@@ -88,7 +68,7 @@ onMounted(() => {
 
         <div class="mt-4">
           <div
-            class="font-display text-[52px] leading-none font-black tracking-tight text-[#0b1220]"
+            class="font-display text-[42px] leading-none font-black tracking-tight text-[#0b1220] sm:text-[52px]"
           >
             {{ formatNumber(props.stats.total_messages) }}
           </div>

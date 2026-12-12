@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
+import { useVibration } from "@/composables/useVibration"
 import {
   extractFilesFromSelection,
   normalizeExportChatId,
@@ -35,6 +36,7 @@ const emit = defineEmits<{
   openChat: [chatId: string]
 }>()
 
+const vibration = useVibration()
 const isLoadingAdminChats = ref(false)
 const adminChats = ref<ChatMeta[]>([])
 const adminChatsError = ref("")
@@ -104,6 +106,7 @@ const handleRefreshChats = () => {
 }
 
 const handleSelectChat = (chatId: string) => {
+  vibration.selection()
   selectedChatId.value = chatId
 }
 
@@ -172,8 +175,10 @@ const runUploadPipeline = async (selection: FileList) => {
       // Clipboard may require explicit click in WebView
     }
 
+    vibration.success()
     emit("uploaded", { chatId: targetChatId, key, title, updatedAt: uploaded.updated_at, snapshot })
   } catch (err) {
+    vibration.error()
     uploadError.value = err instanceof Error ? err.message : "Ошибка обработки экспорта"
   } finally {
     isUploading.value = false
@@ -192,6 +197,7 @@ const handleCopySuccessLink = async () => {
   if (!uploadSuccessLink.value) return
   try {
     await navigator.clipboard.writeText(uploadSuccessLink.value)
+    vibration.success()
     copiedSuccess.value = true
     setTimeout(() => {
       copiedSuccess.value = false

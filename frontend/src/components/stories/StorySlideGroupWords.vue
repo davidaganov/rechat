@@ -68,7 +68,7 @@ onMounted(() => {
         class="relative w-full py-3 text-center"
       >
         <div
-          class="hero-word-layer font-display relative z-10 inline-block -rotate-2 text-[56px] leading-none font-black tracking-tight break-words text-[#ffeb3b] sm:text-[66px]"
+          class="hero-word-layer font-display relative z-10 inline-block -rotate-2 text-[clamp(34px,11vw,66px)] leading-none font-black tracking-tight break-words text-[#ffeb3b]"
           style="
             text-shadow:
               0 4px 0 #7c2d12,

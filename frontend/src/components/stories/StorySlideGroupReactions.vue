@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import WebApp from "@twa-dev/sdk"
 import gsap from "gsap"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useVibration } from "@/composables/useVibration"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
@@ -14,6 +14,7 @@ const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const vibration = useVibration()
 const rootEl = ref<HTMLDivElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const chipButtons = ref<HTMLButtonElement[]>([])
@@ -46,11 +47,7 @@ const burstFromElement = (emoji: string, el: HTMLElement | null | undefined, int
   if (!engine || !el) return
   const rect = el.getBoundingClientRect()
   gsap.fromTo(el, { scale: 0.9 }, { scale: 1, duration: 0.45, ease: "elastic.out(1.2, 0.45)" })
-  try {
-    WebApp.HapticFeedback.impactOccurred("medium")
-  } catch {
-    // Ignore outside Telegram
-  }
+  vibration.medium()
   engine.burst(emoji || "✨", rect.left + rect.width / 2, rect.top + rect.height / 2, intensity)
 }
 
