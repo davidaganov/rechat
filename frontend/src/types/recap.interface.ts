@@ -21,6 +21,8 @@ export interface SavedChatVaultItem {
   updatedAt?: string
   kind?: "group" | "dm"
   origin?: "uploaded" | "invited"
+  peerUserId?: string
+  peerName?: string
 }
 
 export interface DmParticipantInfo {

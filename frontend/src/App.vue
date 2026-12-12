@@ -165,6 +165,11 @@ const openChatWithKey = async (
 
     const detectedKind = snapshot.chatKind === "dm" || isDm ? "dm" : "group"
     const title = meta?.title || snapshot.chatName || t("common.groupChat")
+    const selfDbId = currentUser.value.id ? `user${currentUser.value.id}` : ""
+    const dmPeer =
+      detectedKind === "dm"
+        ? (snapshot.dmParticipants || []).find((p) => p.userId !== selfDbId)
+        : undefined
     if (meta) {
       chatMetaMap.value = { ...chatMetaMap.value, [chatId]: meta }
     }
@@ -175,7 +180,9 @@ const openChatWithKey = async (
       title,
       kind: detectedKind,
       origin: meta?.is_admin ? "uploaded" : "invited",
-      updatedAt: updatedAt || meta?.updated_at
+      updatedAt: updatedAt || meta?.updated_at,
+      peerUserId: dmPeer?.userId,
+      peerName: dmPeer?.name
     })
 
     setActiveChatContext(chatId, snapshot.assets || {})
@@ -250,13 +257,20 @@ const handleUploadedChat = async (payload: {
   kind: "group" | "dm"
 }) => {
   decryptedCache.set(payload.chatId, payload.snapshot)
+  const selfDbId = currentUser.value.id ? `user${currentUser.value.id}` : ""
+  const dmPeer =
+    payload.kind === "dm"
+      ? (payload.snapshot.dmParticipants || []).find((p) => p.userId !== selfDbId)
+      : undefined
   vaultItems.value = await chatVaultService.upsertItem({
     chatId: payload.chatId,
     key: payload.key,
     title: payload.title,
     kind: payload.kind,
     origin: "uploaded",
-    updatedAt: payload.updatedAt
+    updatedAt: payload.updatedAt,
+    peerUserId: dmPeer?.userId,
+    peerName: dmPeer?.name
   })
   if (payload.kind === "dm") {
     chatMetaMap.value = {

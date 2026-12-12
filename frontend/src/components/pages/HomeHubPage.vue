@@ -8,6 +8,7 @@ import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
 import InfoPrivacySheet from "@/components/pages/hub/InfoPrivacySheet.vue"
 import SupportSheet from "@/components/pages/hub/SupportSheet.vue"
+import DmSplitAvatar from "@/components/ui/DmSplitAvatar.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import {
@@ -85,6 +86,21 @@ const hubEntries = computed<HubChatEntry[]>(() => {
 
 const isDmEntry = (entry: HubChatEntry): boolean =>
   entry.vault.kind === "dm" || entry.vault.chatId.startsWith("dm_")
+
+const resolveDmPeerName = (entry: HubChatEntry): string => {
+  if (entry.vault.peerName) return entry.vault.peerName
+  const rawTitle = entry.meta?.title || entry.vault.title || ""
+  const parts = rawTitle
+    .split("×")
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length >= 2) {
+    const selfFirst = (props.currentUser.first_name || "").trim().toLowerCase()
+    const other = parts.find((p) => p.toLowerCase() !== selfFirst)
+    return other || parts[1]
+  }
+  return rawTitle || t("common.member")
+}
 
 const filterTabs = computed(() => {
   const entries = hubEntries.value
@@ -402,12 +418,17 @@ onMounted(() => {
                 size-class="w-13 h-13 rounded-2xl ring-2 ring-white/25"
                 text-class="text-base"
               />
-              <UserAvatar
+              <DmSplitAvatar
                 v-else
-                :user-id="props.currentUser.id"
-                :name="entry.meta?.title || entry.vault.title"
-                size-class="w-13 h-13 rounded-2xl ring-2 ring-white/25"
-                text-class="text-base"
+                :chat-id="entry.vault.chatId"
+                :self-user-id="props.currentUser.id"
+                :self-name="
+                  props.currentUser.first_name || props.currentUser.username || t('common.you')
+                "
+                :self-photo-url="props.currentUser.photo_url"
+                :peer-user-id="entry.vault.peerUserId"
+                :peer-name="resolveDmPeerName(entry)"
+                size-class="w-13 h-13"
               />
               <div class="min-w-0">
                 <div class="font-display truncate text-lg leading-snug font-black">

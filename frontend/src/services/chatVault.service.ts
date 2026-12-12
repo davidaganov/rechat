@@ -25,7 +25,9 @@ const isSavedChatVaultItem = (val: unknown): val is SavedChatVaultItem => {
     typeof rec.title === "string" &&
     (rec.updatedAt === undefined || typeof rec.updatedAt === "string") &&
     (rec.kind === undefined || rec.kind === "group" || rec.kind === "dm") &&
-    (rec.origin === undefined || rec.origin === "uploaded" || rec.origin === "invited")
+    (rec.origin === undefined || rec.origin === "uploaded" || rec.origin === "invited") &&
+    (rec.peerUserId === undefined || typeof rec.peerUserId === "string") &&
+    (rec.peerName === undefined || typeof rec.peerName === "string")
   )
 }
 
@@ -121,7 +123,9 @@ export const chatVaultService = {
     const nextItem: SavedChatVaultItem = {
       ...prev,
       ...item,
-      origin: prev?.origin === "uploaded" ? "uploaded" : (item.origin ?? prev?.origin)
+      origin: prev?.origin === "uploaded" ? "uploaded" : (item.origin ?? prev?.origin),
+      peerUserId: item.peerUserId ?? prev?.peerUserId,
+      peerName: item.peerName ?? prev?.peerName
     }
     const filtered = current.filter((x) => x.chatId !== item.chatId)
     const next = [nextItem, ...filtered].slice(0, MAX_VAULT_ITEMS)

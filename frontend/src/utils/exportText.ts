@@ -1,7 +1,9 @@
 import { eng, rus, ukr } from "stopword"
 import type { RawTelegramMessage } from "@/types"
 
-const STOP_WORDS = new Set<string>([...eng, ...rus, ...ukr])
+const EXTRA_STOP_WORDS = ["ибо", "чет", "чёт", "ещё", "еще"]
+
+const STOP_WORDS = new Set<string>([...eng, ...rus, ...ukr, ...EXTRA_STOP_WORDS])
 
 export const isStopWord = (rawWord: string): boolean => STOP_WORDS.has(rawWord.trim().toLowerCase())
 
