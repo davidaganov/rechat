@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePointerSwipe } from "@vueuse/core"
 import { computed, onMounted, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
 import StorySlideDomains from "@/components/stories/StorySlideDomains.vue"
 import StorySlideDuets from "@/components/stories/StorySlideDuets.vue"
 import StorySlideFinale from "@/components/stories/StorySlideFinale.vue"
@@ -63,6 +64,7 @@ const emit = defineEmits<{
   back: []
 }>()
 
+const { t } = useI18n()
 const vibration = useVibration()
 
 const mode = ref<RECAP_MODE>("me")
@@ -73,7 +75,9 @@ const stageRef = ref<HTMLDivElement | null>(null)
 
 let pointerDownAt = 0
 
-const chatTitle = computed(() => props.chatMeta?.title || props.snapshot.chatName || "Чат")
+const chatTitle = computed(
+  () => props.chatMeta?.title || props.snapshot.chatName || t("common.chat")
+)
 const chatId = computed(() => props.chatMeta?.id || "")
 
 const activeSlice = computed<PeriodDataSlice>(() => {
@@ -118,9 +122,11 @@ const player = useStoriesPlayer(totalSlides, 8500)
 const activeSlide = computed<SLIDE_ID | null>(() => slides.value[player.currentIndex.value] ?? null)
 
 const periodLabel = computed(() => {
-  if (selectedYear.value !== "lifetime") return `${selectedYear.value} год`
-  if (availableYears.value.length === 1) return `${availableYears.value[0]} год`
-  return "За всё время"
+  if (selectedYear.value !== "lifetime") return t("common.yearLabel", { year: selectedYear.value })
+  if (availableYears.value.length === 1) {
+    return t("common.yearLabel", { year: availableYears.value[0] })
+  }
+  return t("common.allTime")
 })
 
 const activeThemeConfig = computed<SlideThemeConfig>(() => {
@@ -290,7 +296,7 @@ onMounted(() => {
           <button
             type="button"
             class="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-md transition-transform active:scale-95"
-            aria-label="К списку чатов"
+            :aria-label="t('common.back')"
             @click.stop="handleBackToHub"
           >
             <svg
@@ -315,7 +321,7 @@ onMounted(() => {
               :class="mode === 'me' ? 'bg-white text-slate-900' : 'text-white/80'"
               @click.stop="() => switchMode('me')"
             >
-              Личный
+              {{ t("stories.personalTab") }}
             </button>
             <button
               type="button"
@@ -323,7 +329,7 @@ onMounted(() => {
               :class="mode === 'group' ? 'bg-white text-slate-900' : 'text-white/80'"
               @click.stop="() => switchMode('group')"
             >
-              Весь чат
+              {{ t("stories.groupTab") }}
             </button>
           </div>
         </div>
@@ -332,14 +338,14 @@ onMounted(() => {
           <select
             v-if="availableYears.length >= 2"
             v-model="selectedYear"
-            aria-label="Период"
+            :aria-label="t('common.period')"
             class="rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md outline-none"
           >
             <option
               value="lifetime"
               class="bg-[#0f172a]"
             >
-              За всё время
+              {{ t("common.allTime") }}
             </option>
             <option
               v-for="yr in availableYears"
@@ -355,7 +361,7 @@ onMounted(() => {
             type="button"
             class="inline-flex h-7 items-center gap-1.5 rounded-full bg-black/25 px-2.5 text-xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
             :aria-label="
-              viewMode === 'stories' ? 'Открыть все итоги на одной странице' : 'Вернуться к сторис'
+              viewMode === 'stories' ? t('stories.openSummaryAria') : t('stories.openStoriesAria')
             "
             @click.stop="handleToggleViewMode"
           >
@@ -402,14 +408,16 @@ onMounted(() => {
                 rx="3"
               />
             </svg>
-            <span>{{ viewMode === "stories" ? "Всё" : "Сторис" }}</span>
+            <span>
+              {{ viewMode === "stories" ? t("stories.allButton") : t("stories.storiesButton") }}
+            </span>
           </button>
 
           <button
             v-if="viewMode === 'stories'"
             type="button"
             class="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-md transition-transform active:scale-95"
-            :aria-label="isManuallyPaused ? 'Продолжить' : 'Пауза'"
+            :aria-label="isManuallyPaused ? t('stories.resumeAria') : t('stories.pauseAria')"
             @click.stop="handleTogglePause"
           >
             <svg
@@ -442,16 +450,18 @@ onMounted(() => {
         class="flex h-full flex-col items-center justify-center px-6 text-center"
       >
         <div class="max-w-sm rounded-3xl bg-black/25 p-6 backdrop-blur-md">
-          <div class="font-display mb-1.5 text-lg font-bold">Нет личной статистики</div>
+          <div class="font-display mb-1.5 text-lg font-bold">
+            {{ t("stories.noPersonalTitle") }}
+          </div>
           <div class="mb-4 text-xs leading-relaxed text-white/80">
-            Твой Telegram ID не найден в этом экспорте. Посмотри общую историю чата.
+            {{ t("stories.noPersonalDesc") }}
           </div>
           <button
             type="button"
             class="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-slate-900"
             @click.stop="() => switchMode('group')"
           >
-            Открыть историю чата
+            {{ t("stories.openGroupButton") }}
           </button>
         </div>
       </div>

@@ -1,7 +1,8 @@
 import "@fontsource-variable/onest"
 import "@fontsource-variable/unbounded"
 import { createApp } from "vue"
+import { i18n } from "@/i18n"
 import App from "./App.vue"
 import "./style.css"
 
-createApp(App).mount("#app")
+createApp(App).use(i18n).mount("#app")

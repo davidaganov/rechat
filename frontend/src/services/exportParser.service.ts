@@ -90,7 +90,7 @@ export const parseExportInWorker = (
 
     worker.onerror = (err) => {
       worker.terminate()
-      reject(new Error(err.message || "Ошибка фонового парсера"))
+      reject(new Error(err.message || "errors.parserWorker"))
     }
 
     worker.postMessage(input)

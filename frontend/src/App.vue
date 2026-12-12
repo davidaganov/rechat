@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import WebApp from "@twa-dev/sdk"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
+import { translateError } from "@/i18n"
 import HomeHubPage from "@/components/pages/HomeHubPage.vue"
 import RecapStoriesPage from "@/components/pages/RecapStoriesPage.vue"
 import AppSplashLoader from "@/components/ui/AppSplashLoader.vue"
@@ -11,6 +13,7 @@ import { decryptSnapshot } from "@/utils/crypto"
 
 type APP_SCREEN = "hub" | "recap"
 
+const { t } = useI18n()
 const isBooting = ref(true)
 const activeScreen = ref<APP_SCREEN>("hub")
 const recapInitialView = ref<"stories" | "summary">("stories")
@@ -30,7 +33,7 @@ const bannerInfo = ref("")
 const currentUser = computed<TelegramUserInfo>(() => {
   const u = WebApp.initDataUnsafe?.user
   if (!u?.id) {
-    return { id: 0, first_name: "Гость" }
+    return { id: 0, first_name: t("common.guest") }
   }
   return {
     id: u.id,
@@ -112,7 +115,7 @@ const openChatWithKey = async (
       const fetched = await recapService.fetchEncryptedSnapshot(chatId)
       const decrypted = await decryptSnapshot<unknown>(fetched.snapshot, key)
       if (!isValidSnapshot(decrypted)) {
-        throw new Error("Повреждённый формат снимка")
+        throw new Error("errors.corruptedSnapshot")
       }
       snapshot = decrypted
       updatedAt = fetched.snapshot.updated_at
@@ -122,7 +125,7 @@ const openChatWithKey = async (
       decryptedCache.set(chatId, snapshot)
     }
 
-    const title = meta?.title || snapshot.chatName || "Групповой чат"
+    const title = meta?.title || snapshot.chatName || t("common.groupChat")
     if (meta) {
       chatMetaMap.value = { ...chatMetaMap.value, [chatId]: meta }
     }
@@ -146,8 +149,7 @@ const openChatWithKey = async (
       // Ignore outside Telegram
     }
   } catch (err) {
-    bannerError.value =
-      err instanceof Error ? err.message : "Не удалось открыть или расшифровать чат"
+    bannerError.value = translateError(err, "errors.openDecryptFailed")
     activeScreen.value = "hub"
   } finally {
     openingChatId.value = ""
@@ -173,15 +175,14 @@ const bootstrap = async () => {
         void refreshAllMetas(vaultItems.value)
         return
       }
-      bannerInfo.value =
-        "Ключ шифрования этого чата ещё не сохранён в вашем профиле. Попросите администратора отправить ссылку-приглашение."
+      bannerInfo.value = t("errors.keyMissingSave")
     } else if (startParam?.action === "upload") {
       initialUploadChatId.value = startParam.chatId
     }
 
     await refreshAllMetas(loadedVault)
   } catch (err) {
-    bannerError.value = err instanceof Error ? err.message : "Ошибка инициализации"
+    bannerError.value = translateError(err, "errors.initFailed")
   } finally {
     isBooting.value = false
   }
@@ -190,7 +191,7 @@ const bootstrap = async () => {
 const handleOpenFromHub = (chatId: string, view: "stories" | "summary") => {
   const item = vaultItems.value.find((v) => v.chatId === chatId)
   if (!item) {
-    bannerError.value = "Ключ для этого чата не найден"
+    bannerError.value = t("errors.keyNotFound")
     return
   }
   void openChatWithKey(chatId, item.key, view)
@@ -230,7 +231,7 @@ const handleDeleteChat = async (chatId: string, remoteAlso: boolean) => {
     delete nextMap[chatId]
     chatMetaMap.value = nextMap
   } catch (err) {
-    bannerError.value = err instanceof Error ? err.message : "Не удалось удалить чат"
+    bannerError.value = translateError(err, "errors.deleteChatFailed")
   }
 }
 

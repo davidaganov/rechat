@@ -64,7 +64,7 @@ const parseZip64ExtraField = (
 
 export const readZipEntries = async (zipFile: Blob): Promise<ZipEntry[]> => {
   if (zipFile.size < 22) {
-    throw new Error("Файл не является корректным .zip-архивом")
+    throw new Error("errors.zipInvalid")
   }
 
   const tailStart = Math.max(0, zipFile.size - MAX_EOCD_SEARCH_BYTES)
@@ -83,7 +83,7 @@ export const readZipEntries = async (zipFile: Blob): Promise<ZipEntry[]> => {
   }
 
   if (eocdLocalPos === -1) {
-    throw new Error("Не удалось прочитать оглавление .zip-архива")
+    throw new Error("errors.zipToc")
   }
 
   const eocdAbsPos = tailStart + eocdLocalPos
@@ -93,18 +93,18 @@ export const readZipEntries = async (zipFile: Blob): Promise<ZipEntry[]> => {
 
   if (totalEntries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
     if (eocdAbsPos < 20) {
-      throw new Error("Повреждённый ZIP64-архив")
+      throw new Error("errors.zip64Damaged")
     }
     const locBuf = await zipFile.slice(eocdAbsPos - 20, eocdAbsPos).arrayBuffer()
     const locView = new DataView(locBuf)
     if (locView.getUint32(0, true) !== SIG_ZIP64_LOCATOR) {
-      throw new Error("Не найден заголовок ZIP64-архива")
+      throw new Error("errors.zip64Missing")
     }
     const zip64EocdOffset = Number(locView.getBigUint64(8, true))
     const z64Buf = await zipFile.slice(zip64EocdOffset, zip64EocdOffset + 56).arrayBuffer()
     const z64View = new DataView(z64Buf)
     if (z64Buf.byteLength < 56 || z64View.getUint32(0, true) !== SIG_ZIP64_EOCD) {
-      throw new Error("Повреждён заголовок ZIP64-архива")
+      throw new Error("errors.zip64Header")
     }
     totalEntries = Number(z64View.getBigUint64(32, true))
     cdSize = Number(z64View.getBigUint64(40, true))
@@ -112,7 +112,7 @@ export const readZipEntries = async (zipFile: Blob): Promise<ZipEntry[]> => {
   }
 
   if (cdOffset + cdSize > zipFile.size) {
-    throw new Error("Повреждена структура .zip-архива")
+    throw new Error("errors.zipStructure")
   }
 
   const cdBuf = await zipFile.slice(cdOffset, cdOffset + cdSize).arrayBuffer()
@@ -123,7 +123,7 @@ export const readZipEntries = async (zipFile: Blob): Promise<ZipEntry[]> => {
   let cursor = 0
   for (let i = 0; i < totalEntries && cursor + 46 <= cdBuf.byteLength; i += 1) {
     if (cdView.getUint32(cursor, true) !== SIG_CD_HEADER) {
-      throw new Error("Некорректная запись в оглавлении .zip-архива")
+      throw new Error("errors.zipEntryInvalid")
     }
 
     const flags = cdView.getUint16(cursor + 8, true)
@@ -180,17 +180,17 @@ export const openZipEntryStream = async (
   entry: ZipEntry
 ): Promise<ReadableStream<Uint8Array>> => {
   if (entry.isEncrypted) {
-    throw new Error("Зашифрованные (с паролем) .zip-архивы не поддерживаются")
+    throw new Error("errors.zipEncrypted")
   }
   const lfhBuf = await zipFile
     .slice(entry.localHeaderOffset, entry.localHeaderOffset + 30)
     .arrayBuffer()
   if (lfhBuf.byteLength < 30) {
-    throw new Error("Не удалось прочитать файл внутри .zip-архива")
+    throw new Error("errors.zipReadEntry")
   }
   const lfhView = new DataView(lfhBuf)
   if (lfhView.getUint32(0, true) !== SIG_LOCAL_HEADER) {
-    throw new Error("Некорректный заголовок файла в .zip-архиве")
+    throw new Error("errors.zipHeaderInvalid")
   }
   const nameLen = lfhView.getUint16(26, true)
   const extraLen = lfhView.getUint16(28, true)
@@ -204,9 +204,7 @@ export const openZipEntryStream = async (
     const ds = new DecompressionStream("deflate-raw")
     return compressedSlice.stream().pipeThrough(ds)
   }
-  throw new Error(
-    `Метод сжатия ZIP (${entry.compressionMethod}) не поддерживается. Используйте стандартный .zip.`
-  )
+  throw new Error(`errors.zipCompression:${entry.compressionMethod}`)
 }
 
 export const extractZipEntryAsFile = async (zipFile: Blob, entry: ZipEntry): Promise<File> => {

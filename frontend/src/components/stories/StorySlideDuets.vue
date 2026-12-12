@@ -1,28 +1,29 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { TelegramUserInfo, UserStats } from "@/types"
-import { formatNumber, pluralize } from "@/utils/recap.utils"
+import { formatNumber } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
   tgUser: TelegramUserInfo
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const selfName = computed(
-  () => props.tgUser.first_name || props.tgUser.username || props.stats.first_name || "Вы"
+  () =>
+    props.tgUser.first_name || props.tgUser.username || props.stats.first_name || t("common.you")
 )
 
 const topDuet = computed(() => props.stats.top_duets?.[0] ?? null)
 const otherDuets = computed(() => (props.stats.top_duets || []).slice(1, 4))
 
-const replyWord = computed(() =>
-  topDuet.value ? pluralize(topDuet.value.total, "ответ", "ответа", "ответов") : "ответов"
-)
+const replyWord = computed(() => t("units.replyPlural", topDuet.value?.total ?? 0))
 
 const toPct = computed(() => {
   if (!topDuet.value || !topDuet.value.total) return 50
@@ -51,8 +52,10 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="anim-up pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Главный дуэт</h2>
-      <p class="mt-1 text-base text-white/85">С кем вы чаще всего переписывались</p>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+        {{ t("slides.duets.title") }}
+      </h2>
+      <p class="mt-1 text-base text-white/85">{{ t("slides.duets.subtitle") }}</p>
     </div>
 
     <div
@@ -62,7 +65,9 @@ onMounted(() => {
       <div class="anim-hero rounded-3xl bg-[#ffeb3b] p-6 text-[#3b0764] shadow-2xl">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-xs font-bold tracking-wider uppercase opacity-70">Собеседник #1</div>
+            <div class="text-xs font-bold tracking-wider uppercase opacity-70">
+              {{ t("slides.duets.topCompanion") }}
+            </div>
             <div class="font-display mt-1 truncate text-2xl font-black">
               {{ topDuet.name }}
             </div>
@@ -89,13 +94,19 @@ onMounted(() => {
           <span class="font-display text-5xl leading-none font-black">
             <AnimatedCounter :value="topDuet.total" />
           </span>
-          <span class="text-sm font-bold opacity-80">{{ replyWord }} друг другу</span>
+          <span class="text-sm font-bold opacity-80">
+            {{ t("slides.duets.mutualSuffix", { word: replyWord }) }}
+          </span>
         </div>
 
         <div class="mt-5">
           <div class="mb-1.5 flex justify-between text-xs font-bold">
-            <span>Вы → {{ formatNumber(topDuet.replies_to) }}</span>
-            <span>{{ formatNumber(topDuet.replies_from) }} ← Вам</span>
+            <span>
+              {{ t("slides.duets.youArrow", { count: formatNumber(topDuet.replies_to) }) }}
+            </span>
+            <span>
+              {{ t("slides.duets.arrowYou", { count: formatNumber(topDuet.replies_from) }) }}
+            </span>
           </div>
           <div class="flex h-3.5 w-full overflow-hidden rounded-full bg-[#3b0764]/20">
             <div

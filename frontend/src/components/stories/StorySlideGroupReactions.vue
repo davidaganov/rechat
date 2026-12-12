@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
@@ -14,6 +15,7 @@ const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const { t } = useI18n()
 const vibration = useVibration()
 const rootEl = ref<HTMLDivElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
@@ -110,9 +112,9 @@ onBeforeUnmount(() => {
       <div class="flex items-end justify-between gap-2">
         <div>
           <h2 class="font-display text-3xl leading-none font-black tracking-tight text-[#ffd1dc]">
-            Реакции чата
+            {{ t("slides.groupReactions.title") }}
           </h2>
-          <p class="mt-1.5 text-sm text-white/80">Самые популярные эмоции</p>
+          <p class="mt-1.5 text-sm text-white/80">{{ t("slides.groupReactions.subtitle") }}</p>
         </div>
         <span class="font-display text-4xl leading-none font-black text-white tabular-nums">
           <AnimatedCounter :value="props.group.summary.total_reactions" />
@@ -179,7 +181,7 @@ onBeforeUnmount(() => {
               {{ pair.reactor_name }} → {{ pair.author_name }}
             </div>
             <div class="text-[11px] font-semibold opacity-75">
-              {{ formatNumber(pair.count) }} реакций
+              {{ t("slides.groupReactions.pairCount", { count: formatNumber(pair.count) }) }}
             </div>
           </div>
         </div>
@@ -216,7 +218,7 @@ onBeforeUnmount(() => {
           text-class="text-[11px]"
         />
         <div class="min-w-0">
-          <div class="text-[10px] text-white/70">Собрал больше всех</div>
+          <div class="text-[10px] text-white/70">{{ t("slides.groupReactions.mostReceived") }}</div>
           <div class="truncate text-xs font-bold">{{ formatMemberName(topReceiver) }}</div>
           <div class="font-display text-xs font-extrabold text-[#ffeb3b]">
             {{ formatNumber(topReceiver.value) }}
@@ -235,7 +237,7 @@ onBeforeUnmount(() => {
           text-class="text-[11px]"
         />
         <div class="min-w-0">
-          <div class="text-[10px] text-white/70">Самый щедрый</div>
+          <div class="text-[10px] text-white/70">{{ t("slides.groupReactions.mostGenerous") }}</div>
           <div class="truncate text-xs font-bold">{{ formatMemberName(topGiver) }}</div>
           <div class="font-display text-xs font-extrabold text-[#ffd1dc]">
             {{ formatNumber(topGiver.value) }}

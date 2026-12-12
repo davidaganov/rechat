@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatNumber, pluralize } from "@/utils/recap.utils"
+import { formatNumber } from "@/utils/recap.utils"
 
 const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const BUBBLE_PRESETS = [
@@ -51,7 +53,7 @@ const bubbles = computed(() =>
     .map((item, idx) => ({
       ...item,
       rank: idx + 1,
-      word: pluralize(item.count, "репост", "репоста", "репостов"),
+      word: t("units.repostPlural", item.count),
       preset: BUBBLE_PRESETS[idx] || BUBBLE_PRESETS[2]
     }))
 )
@@ -79,9 +81,9 @@ onMounted(() => {
   >
     <div class="anim-head px-1 pt-1">
       <h2 class="font-display text-3xl font-black tracking-tight text-[#a7f3d0]">
-        Переслано в чат
+        {{ t("slides.groupForwards.title") }}
       </h2>
-      <p class="mt-1 text-base text-white/85">Главные каналы-поставщики новостей и мемов</p>
+      <p class="mt-1 text-base text-white/85">{{ t("slides.groupForwards.subtitle") }}</p>
     </div>
 
     <div class="my-auto flex flex-col gap-5 py-4">
@@ -113,7 +115,7 @@ onMounted(() => {
               d="M20 5H9a6 6 0 00-6 6v9"
             />
           </svg>
-          <span>Переслано из канала · #{{ item.rank }}</span>
+          <span>{{ t("slides.groupForwards.forwardedFromRank", { rank: item.rank }) }}</span>
         </div>
 
         <div class="flex items-end justify-between gap-3">

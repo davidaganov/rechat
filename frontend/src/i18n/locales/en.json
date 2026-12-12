@@ -1,0 +1,320 @@
+{
+  "common": {
+    "close": "Close",
+    "back": "Back to chat list",
+    "guest": "Guest",
+    "member": "Member",
+    "you": "You",
+    "groupChat": "Group chat",
+    "chat": "Chat",
+    "allTime": "All time",
+    "yearLabel": "{year}",
+    "period": "Period",
+    "share": "Share",
+    "preparingImage": "Preparing image...",
+    "copiedCheck": "Copied ✓",
+    "copyLink": "Copy link:"
+  },
+  "units": {
+    "secShort": "s",
+    "minShort": "m",
+    "minFull": "min",
+    "hourShort": "h",
+    "daysShort": "d",
+    "messagePlural": "message | messages",
+    "replyPlural": "reply | replies",
+    "repostPlural": "forward | forwards",
+    "timePlural": "time | times",
+    "participantGenitivePlural": "member | members",
+    "dayStreakPlural": "day in a row | days in a row",
+    "reactionPlural": "reaction | reactions"
+  },
+  "hub": {
+    "title": "Recap",
+    "add": "Add",
+    "snapshotMissing": "Snapshot deleted or expired",
+    "updatedAt": "Updated {date}",
+    "readyToView": "Ready to view",
+    "adminBadge": "Admin",
+    "watch": "Watch",
+    "list": "List",
+    "shareLink": "Share link",
+    "linkCopied": "Link copied ✓",
+    "update": "Update",
+    "delete": "Delete",
+    "deleteFromServerConfirm": "Delete from server?",
+    "removeConfirm": "Remove?",
+    "emptyState": "No open chats yet. Add the bot to your chat or open an invite link from a chat administrator.",
+    "copyLinkPrompt": "Copy the link for chat members:"
+  },
+  "upload": {
+    "title": "Add chat",
+    "addedTitle": "Chat added",
+    "addedDesc": "Send this link to chat members so they can view their recap",
+    "copy": "Copy",
+    "openRecap": "Open recap",
+    "step1": "1. Select a chat",
+    "refreshList": "Refresh list",
+    "checking": "Checking...",
+    "hasSnapshotUpdate": "Snapshot exists (can update)",
+    "readyToUpload": "Ready to upload",
+    "noOtherChatHint": "Missing another chat? Send",
+    "orInline": "there or",
+    "addBotInline": "add the bot",
+    "emptyHintLead": "To show a chat here: add",
+    "emptyHintMid": "to the chat or send",
+    "emptyHintTail": "there.",
+    "supergroupHint": "In supergroups, grant the bot Admin status (all permissions can be off) so members can open recaps.",
+    "addBotButton": "+ Add bot to chat",
+    "step2": "2. Export from Telegram Desktop",
+    "formatLabel": "Format:",
+    "formatHint": "(export folder or .zip archive)",
+    "stickersHintLead": "Check",
+    "stickersHintAccent": "«Stickers»",
+    "stickersHintTail": ", nothing else is needed",
+    "chooseFolder": "Choose folder",
+    "archive": "Archive",
+    "selectChatFirst": "Select a chat from the list first",
+    "onlyZipError": "Only an export folder or .zip archive is supported",
+    "noResultJsonError": "result.json not found. Select a Telegram export folder or .zip archive.",
+    "wrongChatError": "This export belongs to «{name}», another chat is selected.",
+    "parseFailed": "Failed to process export",
+    "loadAdminChatsFailed": "Failed to load admin chats list",
+    "progressPreparing": "Preparing...",
+    "progressParsing": "Reading messages locally: {count}...",
+    "progressStickers": "Packing stickers into encrypted snapshot...",
+    "progressEncrypting": "Encrypting data (AES-256-GCM)...",
+    "progressUploading": "Uploading encrypted snapshot...",
+    "copyPrompt": "Copy link:"
+  },
+  "errors": {
+    "parserWorker": "Background parser error",
+    "corruptedSnapshot": "Corrupted snapshot format",
+    "openDecryptFailed": "Failed to open or decrypt chat",
+    "keyMissingSave": "This chat's encryption key is not saved in your profile yet. Ask an admin to send the invite link.",
+    "initFailed": "Initialization error",
+    "keyNotFound": "Key for this chat not found",
+    "deleteChatFailed": "Failed to delete chat",
+    "zipInvalid": "File is not a valid .zip archive",
+    "zipToc": "Failed to read .zip archive directory",
+    "zip64Damaged": "Corrupted ZIP64 archive",
+    "zip64Missing": "ZIP64 archive header not found",
+    "zip64Header": "Corrupted ZIP64 header",
+    "zipStructure": "Corrupted .zip archive structure",
+    "zipEntryInvalid": "Invalid entry in .zip archive directory",
+    "zipEncrypted": "Password-protected .zip archives are not supported",
+    "zipReadEntry": "Failed to read file inside .zip archive",
+    "zipHeaderInvalid": "Invalid file header inside .zip archive",
+    "zipCompression": "ZIP compression method ({method}) is not supported. Use a standard .zip.",
+    "zipNoResult": "result.json not found in archive. Make sure the export format is JSON.",
+    "noMessages": "No chat messages found in file. Make sure you picked a chat result.json in JSON format.",
+    "parseGeneric": "Failed to parse chat export"
+  },
+  "share": {
+    "sentToChat": "Sent to chat ✓",
+    "sentToBotDm": "Image sent to @tg_rechat_bot chat ✓",
+    "savedLocally": "Image saved",
+    "failed": "Failed to send image",
+    "personalCaption": "📊 My chat recap · @tg_rechat_bot",
+    "groupCaption": "📊 {target} recap · @tg_rechat_bot",
+    "groupCaptionDefault": "chat"
+  },
+  "chart": {
+    "byMonths": "By month",
+    "recentDays": "Recent active days"
+  },
+  "stories": {
+    "personalTab": "Personal",
+    "groupTab": "All chat",
+    "allButton": "All",
+    "storiesButton": "Stories",
+    "openSummaryAria": "Open full recap on one page",
+    "openStoriesAria": "Back to stories",
+    "pauseAria": "Pause",
+    "resumeAria": "Resume",
+    "noPersonalTitle": "No personal stats",
+    "noPersonalDesc": "Your Telegram ID wasn't found in this export. Check out the full chat history instead.",
+    "openGroupButton": "Open chat history"
+  },
+  "slides": {
+    "intro": {
+      "topLine": "Your chat",
+      "bottomLine": "in numbers",
+      "cta": "Let's go →"
+    },
+    "volume": {
+      "leaderBadge": "Chat leader · #1 rank",
+      "rankBadge": "#{rank} rank in chat",
+      "heading": "You kept talking",
+      "chatShare": "Share of all chat messages",
+      "perDay": "messages per day",
+      "avgChars": "chars on average"
+    },
+    "peakDay": {
+      "title": "Loudest day",
+      "perSingleDay": "{word} in a single day"
+    },
+    "rhythm": {
+      "title": "Your rhythm",
+      "activeDaysFallback": "active days",
+      "consistency": "Consistency"
+    },
+    "stickers": {
+      "title": "Top sticker",
+      "totalSent": "Total sent: {count}"
+    },
+    "words": {
+      "title": "Word of the year",
+      "uniqueCount": "{count} unique words",
+      "frequentEmojis": "Frequent emojis in text"
+    },
+    "reactions": {
+      "title": "Reactions to your messages",
+      "receivedSuffix": "{word} received",
+      "tapHint": "Tap reactions",
+      "givenTotal": "You left {count} reactions"
+    },
+    "duets": {
+      "title": "Main duet",
+      "subtitle": "Who you texted with most",
+      "topCompanion": "Companion #1",
+      "mutualSuffix": "{word} back and forth",
+      "youArrow": "You → {count}",
+      "arrowYou": "{count} ← To you"
+    },
+    "habits": {
+      "title": "Chat signature",
+      "subtitle": "What makes your style yours",
+      "streakLabel": "messages in a row non-stop",
+      "editedLabel": "times messages were edited",
+      "voiceLabel": "in voice & video notes",
+      "photosLabel": "photos sent",
+      "questionsLabel": "questions asked",
+      "capsLabel": "ALL-CAPS messages",
+      "topForwards": "Top forwards"
+    },
+    "domains": {
+      "title": "Top links",
+      "totalSent": "Total sent",
+      "linksWord": "links",
+      "topSource": "Top #1 source",
+      "times": "time(s)"
+    },
+    "finale": {
+      "member": "Member",
+      "messagesPeriod": "messages in period",
+      "rankBadge": "#{rank} rank",
+      "streak": "Streak",
+      "reactions": "Reactions",
+      "words": "Words",
+      "topWords": "Top words",
+      "peakActivity": "Peak activity"
+    },
+    "groupOverview": {
+      "subtitle": "Chat history · {period}",
+      "fromMembers": "{msgWord} from {count} {usersWord}",
+      "peakDay": "Peak day"
+    },
+    "groupLeaders": {
+      "title": "Main voices",
+      "subtitle": "Who wrote the most messages"
+    },
+    "groupDuets": {
+      "title": "Chat duets",
+      "subtitle": "Pairs who replied to each other most",
+      "topBadge": "Duet #1"
+    },
+    "groupReactions": {
+      "title": "Chat reactions",
+      "subtitle": "Most popular emojis",
+      "pairCount": "{count} reactions",
+      "mostReceived": "Collected the most",
+      "mostGenerous": "Most generous"
+    },
+    "groupWords": {
+      "title": "Chat dictionary",
+      "subtitle": "Most used words here",
+      "inChatSuffix": "{word} in chat",
+      "topEmojis": "Top chat emojis"
+    },
+    "groupForwards": {
+      "title": "Forwarded to chat",
+      "subtitle": "Main sources of news & memes",
+      "forwardedFromRank": "Forwarded from channel · #{rank}"
+    },
+    "groupMedia": {
+      "stickerTitle": "Sticker of the year",
+      "stickerSubtitle": "Main visual meme of the chat",
+      "stickerTimes": "times",
+      "mediaTitle": "Chat media",
+      "mediaSubtitle": "What was shared beyond text",
+      "photosChip": "Photos",
+      "stickersChip": "Stickers",
+      "voiceChip": "Voice & video notes",
+      "editedChip": "Edits",
+      "photosStat": "Photos",
+      "stickersStat": "Stickers",
+      "voiceStat": "Voice & video notes",
+      "videoStat": "Videos",
+      "editedStat": "Messages edited"
+    },
+    "groupFinale": {
+      "chatPrefix": "RECHAT · {title}",
+      "defaultChat": "CHAT",
+      "messagesInChat": "messages in chat",
+      "membersCount": "{count} ppl.",
+      "topVoices": "Main voices",
+      "peakDay": "Peak day",
+      "media": "Media",
+      "mediaCounts": "{photos} photos · {stickers} stickers"
+    }
+  },
+  "summary": {
+    "personal": {
+      "rankBadge": "#{rank} rank",
+      "chatShare": "Chat share",
+      "bestStreak": "Best streak",
+      "streakDays": "{count} d.",
+      "activeDaysPct": "{pct}% active days",
+      "reactions": "Reactions",
+      "givenCount": "Given: {count}",
+      "loudestDay": "Loudest day",
+      "activityDynamics": "Activity timeline",
+      "topDuet": "Main duet",
+      "mutualReplies": "mutual replies",
+      "favoriteStickers": "Favorite stickers",
+      "totalCount": "Total: {count}",
+      "topWords": "Top words",
+      "uniqueShort": "{count} uniq.",
+      "receivedReactions": "Reactions received",
+      "habits": "Chat signature",
+      "streakChipLabel": "In a row",
+      "streakChipValue": "{count} msgs",
+      "editedChipLabel": "Edits",
+      "voiceChipLabel": "Voice/notes",
+      "photosChipLabel": "Photos",
+      "questionsChipLabel": "Questions",
+      "capsChipLabel": "Caps",
+      "topLinks": "Top links ({count})",
+      "topForwards": "Top forwards"
+    },
+    "group": {
+      "chatHistoryTitle": "Chat history",
+      "membersCountLine": "{msgWord} from {count} members",
+      "peakDay": "Peak day",
+      "chatActivity": "Chat activity",
+      "topVoices": "Main voices",
+      "chatDuets": "Chat duets",
+      "reactionsAndFans": "Reactions & fans",
+      "chatVocab": "Chat dictionary",
+      "forwardedFromChannels": "Forwarded from channels",
+      "topChatStickers": "Top chat stickers",
+      "mediaPhotos": "Photos",
+      "mediaStickers": "Stickers",
+      "mediaVoice": "Voice/notes",
+      "mediaReactions": "Reactions",
+      "mediaEdited": "Edits",
+      "mediaLinks": "Links"
+    }
+  }
+}

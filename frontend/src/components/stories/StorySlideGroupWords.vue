@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatNumber, getCleanTopWords, pluralize } from "@/utils/recap.utils"
+import { formatNumber, getCleanTopWords } from "@/utils/recap.utils"
 
 const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const cleanWords = computed(() => getCleanTopWords(props.group.top_words, 7))
 const topWord = computed(() => cleanWords.value[0] ?? null)
 const cloudWords = computed(() => cleanWords.value.slice(1, 7))
-const timesWord = computed(() =>
-  topWord.value ? pluralize(topWord.value[1], "раз", "раза", "раз") : "раз"
-)
+const timesWord = computed(() => t("units.timePlural", topWord.value?.[1] ?? 0))
 
 const topEmojis = computed(() => {
   const seen = new Map<string, number>()
@@ -58,8 +58,10 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Словарь чата</h2>
-      <p class="mt-1 text-base text-white/85">Что здесь пишут чаще всего</p>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+        {{ t("slides.groupWords.title") }}
+      </h2>
+      <p class="mt-1 text-base text-white/85">{{ t("slides.groupWords.subtitle") }}</p>
     </div>
 
     <div class="my-auto flex flex-col items-center gap-7 py-4">
@@ -83,7 +85,9 @@ onMounted(() => {
           class="hero-word-layer font-display mt-5 flex items-baseline justify-center gap-1.5 text-lg font-bold text-white"
         >
           <AnimatedCounter :value="topWord[1]" />
-          <span class="text-sm font-semibold text-white/80">{{ timesWord }} в чате</span>
+          <span class="text-sm font-semibold text-white/80">
+            {{ t("slides.groupWords.inChatSuffix", { word: timesWord }) }}
+          </span>
         </div>
       </div>
 
@@ -107,15 +111,17 @@ onMounted(() => {
       v-if="topEmojis.length"
       class="rounded-3xl bg-black/25 px-5 py-4"
     >
-      <div class="mb-2.5 text-xs font-semibold text-white/75">Топ эмодзи всего чата</div>
-      <div class="flex items-center justify-between gap-2">
+      <div class="mb-2.5 text-xs font-semibold text-white/75">
+        {{ t("slides.groupWords.topEmojis") }}
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div
           v-for="[emoji, count] in topEmojis"
           :key="emoji"
-          class="flex items-center gap-1.5"
+          class="flex items-center gap-1"
         >
-          <span class="text-2xl leading-none">{{ emoji }}</span>
-          <span class="text-sm font-bold text-white/90 tabular-nums">
+          <span class="text-xl leading-none">{{ emoji }}</span>
+          <span class="text-xs font-bold text-white/90 tabular-nums">
             {{ formatNumber(count) }}
           </span>
         </div>

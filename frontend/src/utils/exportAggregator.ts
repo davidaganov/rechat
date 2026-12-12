@@ -20,7 +20,7 @@ import type {
 } from "@/types"
 
 export class ExportAggregator {
-  private chatName = "Групповой чат"
+  private chatName = ""
   private exportChatId = ""
   private lifetime = createPeriodAcc()
   private yearly = new Map<number, PeriodAccumulator>()

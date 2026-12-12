@@ -1,6 +1,7 @@
 import { ref } from "vue"
 import WebApp from "@twa-dev/sdk"
 import { toJpeg } from "html-to-image"
+import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
 import { recapService } from "@/services/recap.service"
 
@@ -32,6 +33,7 @@ const triggerFileDownload = (dataUrl: string, filename: string): void => {
 }
 
 export const useSharePoster = () => {
+  const { t } = useI18n()
   const vibration = useVibration()
   const isExporting = ref(false)
   const shareHint = ref("")
@@ -66,7 +68,7 @@ export const useSharePoster = () => {
             const sent = await shareMessageAsync(prepared.prepared_message_id)
             if (sent) {
               vibration.success()
-              shareHint.value = "Отправлено в чат ✓"
+              shareHint.value = t("share.sentToChat")
             }
             return
           } catch {
@@ -77,7 +79,7 @@ export const useSharePoster = () => {
         try {
           await recapService.sendShareCardToDm(dataUrl, options.caption)
           vibration.success()
-          shareHint.value = "Картинка отправлена в чат с @tg_rechat_bot ✓"
+          shareHint.value = t("share.sentToBotDm")
           return
         } catch (dmErr) {
           const msg = dmErr instanceof Error ? dmErr.message.toLowerCase() : ""
@@ -86,7 +88,7 @@ export const useSharePoster = () => {
             if (granted) {
               await recapService.sendShareCardToDm(dataUrl, options.caption)
               vibration.success()
-              shareHint.value = "Картинка отправлена в чат с @tg_rechat_bot ✓"
+              shareHint.value = t("share.sentToBotDm")
               return
             }
           }
@@ -95,10 +97,10 @@ export const useSharePoster = () => {
 
       triggerFileDownload(dataUrl, options.filename)
       vibration.success()
-      shareHint.value = "Картинка сохранена"
+      shareHint.value = t("share.savedLocally")
     } catch {
       vibration.error()
-      shareHint.value = "Не удалось отправить картинку"
+      shareHint.value = t("share.failed")
     } finally {
       isExporting.value = false
     }

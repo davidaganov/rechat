@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { onMounted, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
+import { getIntlLocale } from "@/i18n"
 
 const props = withDefaults(
   defineProps<{
@@ -14,6 +16,7 @@ const props = withDefaults(
   }
 )
 
+const { locale } = useI18n()
 const displayValue = ref("0")
 
 const animateValue = () => {
@@ -24,7 +27,7 @@ const animateValue = () => {
     duration: props.duration,
     ease: "power3.out",
     onUpdate: () => {
-      displayValue.value = proxy.val.toLocaleString("ru-RU", {
+      displayValue.value = proxy.val.toLocaleString(getIntlLocale(locale.value), {
         minimumFractionDigits: props.decimals,
         maximumFractionDigits: props.decimals
       })

@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { UserStats } from "@/types"
-import { pluralize } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
   groupTotalMessages: number
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
-const msgWord = computed(() =>
-  pluralize(props.stats.total_messages, "сообщение", "сообщения", "сообщений")
-)
+const msgWord = computed(() => t("units.messagePlural", props.stats.total_messages))
 
 const shareOfChat = computed(() => {
   if (!props.groupTotalMessages) return 0
@@ -60,11 +59,13 @@ onMounted(() => {
       >
         {{
           props.stats.message_rank === 1
-            ? "Лидер чата · #1 место"
-            : `#${props.stats.message_rank || "—"} место в чате`
+            ? t("slides.volume.leaderBadge")
+            : t("slides.volume.rankBadge", { rank: props.stats.message_rank || "—" })
         }}
       </div>
-      <h2 class="font-display mt-3 text-3xl leading-tight font-black">Вы не молчали</h2>
+      <h2 class="font-display mt-3 text-3xl leading-tight font-black">
+        {{ t("slides.volume.heading") }}
+      </h2>
     </div>
 
     <div class="my-auto py-4">
@@ -82,7 +83,7 @@ onMounted(() => {
         class="anim-left mt-8"
       >
         <div class="mb-2 flex items-baseline justify-between text-sm font-bold text-white/90">
-          <span>Доля всех сообщений чата</span>
+          <span>{{ t("slides.volume.chatShare") }}</span>
           <span class="font-display text-xl text-[#ffeb3b]">{{ shareOfChat }}%</span>
         </div>
         <div class="h-5 w-full overflow-hidden rounded-full bg-black/30">
@@ -97,13 +98,13 @@ onMounted(() => {
     <div class="anim-left grid grid-cols-2 gap-3.5 pb-1">
       <div class="rounded-3xl bg-black/25 p-5">
         <div class="font-display text-3xl font-black text-white">~{{ dailyAvg }}</div>
-        <div class="mt-1 text-xs font-medium text-white/80">сообщений в день</div>
+        <div class="mt-1 text-xs font-medium text-white/80">{{ t("slides.volume.perDay") }}</div>
       </div>
       <div class="rounded-3xl bg-black/25 p-5">
         <div class="font-display text-3xl font-black text-white">
           {{ Math.round(props.stats.avg_message_length) }}
         </div>
-        <div class="mt-1 text-xs font-medium text-white/80">символов в среднем</div>
+        <div class="mt-1 text-xs font-medium text-white/80">{{ t("slides.volume.avgChars") }}</div>
       </div>
     </div>
   </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { GroupRecapResponse } from "@/types"
 import { formatMemberName, formatNumber } from "@/utils/recap.utils"
@@ -9,6 +10,7 @@ const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const allTop = computed(() => (props.group.leaderboards?.messages || []).slice(0, 6))
@@ -70,9 +72,9 @@ onMounted(() => {
   >
     <div class="pt-1 text-center">
       <h2 class="anim-up font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
-        Главные голоса
+        {{ t("slides.groupLeaders.title") }}
       </h2>
-      <p class="anim-up mt-1 text-sm text-white/85">Кто написал больше всех сообщений</p>
+      <p class="anim-up mt-1 text-sm text-white/85">{{ t("slides.groupLeaders.subtitle") }}</p>
     </div>
 
     <div

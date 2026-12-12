@@ -1,0 +1,320 @@
+{
+  "common": {
+    "close": "Закрыть",
+    "back": "К списку чатов",
+    "guest": "Гость",
+    "member": "Участник",
+    "you": "Вы",
+    "groupChat": "Групповой чат",
+    "chat": "Чат",
+    "allTime": "За всё время",
+    "yearLabel": "{year} год",
+    "period": "Период",
+    "share": "Поделиться",
+    "preparingImage": "Готовим картинку...",
+    "copiedCheck": "Скопировано ✓",
+    "copyLink": "Скопируйте ссылку:"
+  },
+  "units": {
+    "secShort": "с",
+    "minShort": "м",
+    "minFull": "мин",
+    "hourShort": "ч",
+    "daysShort": "д",
+    "messagePlural": "сообщение | сообщения | сообщений",
+    "replyPlural": "ответ | ответа | ответов",
+    "repostPlural": "репост | репоста | репостов",
+    "timePlural": "раз | раза | раз",
+    "participantGenitivePlural": "участника | участников | участников",
+    "dayStreakPlural": "день подряд | дня подряд | дней подряд",
+    "reactionPlural": "реакция | реакции | реакций"
+  },
+  "hub": {
+    "title": "Итоги",
+    "add": "Добавить",
+    "snapshotMissing": "Снимок удалён или истёк",
+    "updatedAt": "Обновлено {date}",
+    "readyToView": "Готов к просмотру",
+    "adminBadge": "Админ",
+    "watch": "Смотреть",
+    "list": "Список",
+    "shareLink": "Поделиться ссылкой",
+    "linkCopied": "Ссылка скопирована ✓",
+    "update": "Обновить",
+    "delete": "Удалить",
+    "deleteFromServerConfirm": "Удалить с сервера?",
+    "removeConfirm": "Убрать?",
+    "emptyState": "У вас пока нет открытых чатов. Добавьте бота в свой чат или откройте ссылку-приглашение от администратора чата.",
+    "copyLinkPrompt": "Скопируйте ссылку для участников чата:"
+  },
+  "upload": {
+    "title": "Добавить чат",
+    "addedTitle": "Чат добавлен",
+    "addedDesc": "Отправьте эту ссылку участникам чата, чтобы они увидели свои итоги",
+    "copy": "Скопировать",
+    "openRecap": "Открыть итоги",
+    "step1": "1. Выберите чат",
+    "refreshList": "Обновить список",
+    "checking": "Проверяем...",
+    "hasSnapshotUpdate": "Уже есть снимок (можно обновить)",
+    "readyToUpload": "Готов к загрузке",
+    "noOtherChatHint": "Нет другого чата? Напишите в нём",
+    "orInline": "или",
+    "addBotInline": "добавьте бота",
+    "emptyHintLead": "Чтобы чат появился здесь: добавьте",
+    "emptyHintMid": "в чат или напишите там",
+    "emptyHintTail": ".",
+    "supergroupHint": "В супергруппах лучше выдать боту статус админа (все права можно отключить), чтобы участники могли открывать итоги.",
+    "addBotButton": "+ Добавить бота в чат",
+    "step2": "2. Экспорт из Telegram Desktop",
+    "formatLabel": "Формат:",
+    "formatHint": "(папка экспорта или .zip-архив)",
+    "stickersHintLead": "Отметьте галочку",
+    "stickersHintAccent": "«Стикеры»",
+    "stickersHintTail": ", остальное не нужно",
+    "chooseFolder": "Выбрать папку",
+    "archive": "Архив",
+    "selectChatFirst": "Сначала выберите чат из списка",
+    "onlyZipError": "Поддерживаются только папка экспорта или .zip-архив",
+    "noResultJsonError": "Не найден файл result.json. Выберите папку экспорта Telegram или .zip-архив.",
+    "wrongChatError": "Экспорт относится к чату «{name}», а выбран другой чат.",
+    "parseFailed": "Ошибка обработки экспорта",
+    "loadAdminChatsFailed": "Не удалось загрузить список админских чатов",
+    "progressPreparing": "Подготовка...",
+    "progressParsing": "Читаем сообщения локально: {count}...",
+    "progressStickers": "Упаковываем стикеры в зашифрованный снимок...",
+    "progressEncrypting": "Шифруем данные (AES-256-GCM)...",
+    "progressUploading": "Загружаем зашифрованный снимок...",
+    "copyPrompt": "Скопируйте ссылку:"
+  },
+  "errors": {
+    "parserWorker": "Ошибка фонового парсера",
+    "corruptedSnapshot": "Повреждённый формат снимка",
+    "openDecryptFailed": "Не удалось открыть или расшифровать чат",
+    "keyMissingSave": "Ключ шифрования этого чата ещё не сохранён в вашем профиле. Попросите администратора отправить ссылку-приглашение.",
+    "initFailed": "Ошибка инициализации",
+    "keyNotFound": "Ключ для этого чата не найден",
+    "deleteChatFailed": "Не удалось удалить чат",
+    "zipInvalid": "Файл не является корректным .zip-архивом",
+    "zipToc": "Не удалось прочитать оглавление .zip-архива",
+    "zip64Damaged": "Повреждённый ZIP64-архив",
+    "zip64Missing": "Не найден заголовок ZIP64-архива",
+    "zip64Header": "Повреждён заголовок ZIP64-архива",
+    "zipStructure": "Повреждена структура .zip-архива",
+    "zipEntryInvalid": "Некорректная запись в оглавлении .zip-архива",
+    "zipEncrypted": "Зашифрованные (с паролем) .zip-архивы не поддерживаются",
+    "zipReadEntry": "Не удалось прочитать файл внутри .zip-архива",
+    "zipHeaderInvalid": "Некорректный заголовок файла в .zip-архиве",
+    "zipCompression": "Метод сжатия ZIP ({method}) не поддерживается. Используйте стандартный .zip.",
+    "zipNoResult": "В архиве не найден файл result.json. Убедитесь, что экспорт сделан в формате JSON.",
+    "noMessages": "В файле не найдены сообщения чата. Убедись, что выбран result.json конкретного чата в формате JSON.",
+    "parseGeneric": "Не удалось разобрать экспорт чата"
+  },
+  "share": {
+    "sentToChat": "Отправлено в чат ✓",
+    "sentToBotDm": "Картинка отправлена в чат с @tg_rechat_bot ✓",
+    "savedLocally": "Картинка сохранена",
+    "failed": "Не удалось отправить картинку",
+    "personalCaption": "📊 Мои итоги в чате · @tg_rechat_bot",
+    "groupCaption": "📊 Итоги {target} · @tg_rechat_bot",
+    "groupCaptionDefault": "чата"
+  },
+  "chart": {
+    "byMonths": "По месяцам",
+    "recentDays": "Последние активные дни"
+  },
+  "stories": {
+    "personalTab": "Личный",
+    "groupTab": "Весь чат",
+    "allButton": "Всё",
+    "storiesButton": "Сторис",
+    "openSummaryAria": "Открыть все итоги на одной странице",
+    "openStoriesAria": "Вернуться к сторис",
+    "pauseAria": "Пауза",
+    "resumeAria": "Продолжить",
+    "noPersonalTitle": "Нет личной статистики",
+    "noPersonalDesc": "Твой Telegram ID не найден в этом экспорте. Посмотри общую историю чата.",
+    "openGroupButton": "Открыть историю чата"
+  },
+  "slides": {
+    "intro": {
+      "topLine": "Твой чат",
+      "bottomLine": "в цифрах",
+      "cta": "Поехали →"
+    },
+    "volume": {
+      "leaderBadge": "Лидер чата · #1 место",
+      "rankBadge": "#{rank} место в чате",
+      "heading": "Вы не молчали",
+      "chatShare": "Доля всех сообщений чата",
+      "perDay": "сообщений в день",
+      "avgChars": "символов в среднем"
+    },
+    "peakDay": {
+      "title": "Самый громкий день",
+      "perSingleDay": "{word} за одни сутки"
+    },
+    "rhythm": {
+      "title": "Ваш ритм",
+      "activeDaysFallback": "активных дней",
+      "consistency": "Регулярность"
+    },
+    "stickers": {
+      "title": "Главный стикер",
+      "totalSent": "Всего отправлено {count}"
+    },
+    "words": {
+      "title": "Словарь года",
+      "uniqueCount": "{count} уникальных слов",
+      "frequentEmojis": "Частые эмодзи в тексте"
+    },
+    "reactions": {
+      "title": "Реакции на ваши сообщения",
+      "receivedSuffix": "{word} получено",
+      "tapHint": "Тапай по реакциям",
+      "givenTotal": "Вы поставили {count} реакций"
+    },
+    "duets": {
+      "title": "Главный дуэт",
+      "subtitle": "С кем вы чаще всего переписывались",
+      "topCompanion": "Собеседник #1",
+      "mutualSuffix": "{word} друг другу",
+      "youArrow": "Вы → {count}",
+      "arrowYou": "{count} ← Вам"
+    },
+    "habits": {
+      "title": "Почерк в чате",
+      "subtitle": "То, что отличает именно вас",
+      "streakLabel": "сообщений подряд без паузы",
+      "editedLabel": "раз отредактировали сообщения",
+      "voiceLabel": "в голосовых и кружках",
+      "photosLabel": "отправленных фото",
+      "questionsLabel": "заданных вопросов",
+      "capsLabel": "сообщений капсом",
+      "topForwards": "Топ репостов"
+    },
+    "domains": {
+      "title": "Главные ссылки",
+      "totalSent": "Всего отправлено",
+      "linksWord": "ссылок",
+      "topSource": "Топ-1 источник",
+      "times": "раз(а)"
+    },
+    "finale": {
+      "member": "Участник",
+      "messagesPeriod": "сообщений за период",
+      "rankBadge": "#{rank} место",
+      "streak": "Стрик",
+      "reactions": "Реакций",
+      "words": "Слов",
+      "topWords": "Топ слов",
+      "peakActivity": "Пик активности"
+    },
+    "groupOverview": {
+      "subtitle": "История чата · {period}",
+      "fromMembers": "{msgWord} от {count} {usersWord}",
+      "peakDay": "Пиковый день"
+    },
+    "groupLeaders": {
+      "title": "Главные голоса",
+      "subtitle": "Кто написал больше всех сообщений"
+    },
+    "groupDuets": {
+      "title": "Дуэты чата",
+      "subtitle": "Пары, которые отвечали друг другу чаще всех",
+      "topBadge": "Дуэт #1"
+    },
+    "groupReactions": {
+      "title": "Реакции чата",
+      "subtitle": "Самые популярные эмоции",
+      "pairCount": "{count} реакций",
+      "mostReceived": "Собрал больше всех",
+      "mostGenerous": "Самый щедрый"
+    },
+    "groupWords": {
+      "title": "Словарь чата",
+      "subtitle": "Что здесь пишут чаще всего",
+      "inChatSuffix": "{word} в чате",
+      "topEmojis": "Топ эмодзи всего чата"
+    },
+    "groupForwards": {
+      "title": "Переслано в чат",
+      "subtitle": "Главные каналы-поставщики новостей и мемов",
+      "forwardedFromRank": "Переслано из канала · #{rank}"
+    },
+    "groupMedia": {
+      "stickerTitle": "Стикер года",
+      "stickerSubtitle": "Главный визуальный мем чата",
+      "stickerTimes": "раз",
+      "mediaTitle": "Медиа чата",
+      "mediaSubtitle": "Чем делились помимо текста",
+      "photosChip": "Фото",
+      "stickersChip": "Стикеров",
+      "voiceChip": "Голос и кружки",
+      "editedChip": "Правок",
+      "photosStat": "Фотографий",
+      "stickersStat": "Стикеров",
+      "voiceStat": "Голос и кружки",
+      "videoStat": "Видео",
+      "editedStat": "Исправлено сообщений"
+    },
+    "groupFinale": {
+      "chatPrefix": "RECHAT · {title}",
+      "defaultChat": "ЧАТ",
+      "messagesInChat": "сообщений в чате",
+      "membersCount": "{count} чел.",
+      "topVoices": "Главные голоса",
+      "peakDay": "Пиковый день",
+      "media": "Медиа",
+      "mediaCounts": "{photos} фото · {stickers} стикеров"
+    }
+  },
+  "summary": {
+    "personal": {
+      "rankBadge": "#{rank} место",
+      "chatShare": "Доля в чате",
+      "bestStreak": "Лучший стрик",
+      "streakDays": "{count} дн.",
+      "activeDaysPct": "{pct}% активных дней",
+      "reactions": "Реакции",
+      "givenCount": "Поставлено: {count}",
+      "loudestDay": "Самый громкий день",
+      "activityDynamics": "Динамика активности",
+      "topDuet": "Главный дуэт",
+      "mutualReplies": "ответов друг другу",
+      "favoriteStickers": "Любимые стикеры",
+      "totalCount": "Всего: {count}",
+      "topWords": "Топ слов",
+      "uniqueShort": "{count} уник.",
+      "receivedReactions": "Полученные реакции",
+      "habits": "Почерк в чате",
+      "streakChipLabel": "Подряд",
+      "streakChipValue": "{count} сообщ.",
+      "editedChipLabel": "Правок",
+      "voiceChipLabel": "Голос/кружки",
+      "photosChipLabel": "Фото",
+      "questionsChipLabel": "Вопросов",
+      "capsChipLabel": "Капсом",
+      "topLinks": "Главные ссылки ({count})",
+      "topForwards": "Топ репостов"
+    },
+    "group": {
+      "chatHistoryTitle": "История чата",
+      "membersCountLine": "{msgWord} от {count} участников",
+      "peakDay": "Пиковый день",
+      "chatActivity": "Активность чата",
+      "topVoices": "Главные голоса",
+      "chatDuets": "Дуэты чата",
+      "reactionsAndFans": "Реакции и фанаты",
+      "chatVocab": "Словарь чата",
+      "forwardedFromChannels": "Переслано из каналов",
+      "topChatStickers": "Топ стикеров чата",
+      "mediaPhotos": "Фото",
+      "mediaStickers": "Стикеров",
+      "mediaVoice": "Голос/кружки",
+      "mediaReactions": "Реакций",
+      "mediaEdited": "Правок",
+      "mediaLinks": "Ссылок"
+    }
+  }
+}

@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import type { UserStats } from "@/types"
-import { pluralize } from "@/utils/recap.utils"
+import { formatNumber } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const topSticker = computed(() => props.stats.top_stickers?.[0] ?? null)
 const runnerUps = computed(() => (props.stats.top_stickers || []).slice(1, 4))
-const timesWord = computed(() =>
-  topSticker.value ? pluralize(topSticker.value.count, "раз", "раза", "раз") : "раз"
-)
+const timesWord = computed(() => t("units.timePlural", topSticker.value?.count ?? 0))
 
 onMounted(() => {
   if (!rootEl.value) return
@@ -47,9 +47,11 @@ onMounted(() => {
     class="flex min-h-full flex-col items-center justify-between overflow-hidden px-6 py-7 text-center"
   >
     <div class="anim-up relative z-10 pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Главный стикер</h2>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+        {{ t("slides.stickers.title") }}
+      </h2>
       <p class="mt-1 text-base text-white/85">
-        Всего отправлено {{ props.stats.sticker_count.toLocaleString("ru-RU") }}
+        {{ t("slides.stickers.totalSent", { count: formatNumber(props.stats.sticker_count) }) }}
       </p>
     </div>
 

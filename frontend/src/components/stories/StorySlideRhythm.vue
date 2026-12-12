@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { DailyActivityPoint, UserStats } from "@/types"
-import { pluralize } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
   dailyActivity: DailyActivityPoint[]
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const consistencyPct = computed(() => {
@@ -18,9 +19,7 @@ const consistencyPct = computed(() => {
   return Math.round(((props.stats.active_days || 0) / total) * 100)
 })
 
-const streakWord = computed(() =>
-  pluralize(props.stats.longest_streak, "день подряд", "дня подряд", "дней подряд")
-)
+const streakWord = computed(() => t("units.dayStreakPlural", props.stats.longest_streak))
 
 onMounted(() => {
   if (!rootEl.value) return
@@ -38,7 +37,7 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="anim-up pt-1">
-      <div class="text-sm font-bold text-white/80">Ваш ритм</div>
+      <div class="text-sm font-bold text-white/80">{{ t("slides.rhythm.title") }}</div>
       <div
         class="font-display mt-2 text-[clamp(44px,14vw,68px)] leading-none font-black text-[#a7f3d0]"
       >
@@ -49,7 +48,7 @@ onMounted(() => {
         />
       </div>
       <div class="font-display mt-1.5 text-2xl font-bold text-white">
-        {{ props.stats.longest_streak >= 2 ? streakWord : "активных дней" }}
+        {{ props.stats.longest_streak >= 2 ? streakWord : t("slides.rhythm.activeDaysFallback") }}
       </div>
     </div>
 
@@ -67,7 +66,7 @@ onMounted(() => {
     <div
       class="anim-up flex items-center justify-between rounded-2xl bg-black/25 px-5 py-4 text-base"
     >
-      <span class="font-semibold text-white/85">Регулярность</span>
+      <span class="font-semibold text-white/85">{{ t("slides.rhythm.consistency") }}</span>
       <span class="font-display text-2xl font-black text-[#a7f3d0]">{{ consistencyPct }}%</span>
     </div>
   </div>

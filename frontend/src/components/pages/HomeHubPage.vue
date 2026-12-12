@@ -1,11 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
+import { getIntlLocale, isLocale, setAppLocale } from "@/i18n"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
-import type { ChatMeta, ChatRecapSnapshot, SavedChatVaultItem } from "@/types"
+import {
+  LOCALES,
+  type ChatMeta,
+  type ChatRecapSnapshot,
+  type Locale,
+  type SavedChatVaultItem
+} from "@/types"
 import { applyTelegramChromeColors } from "@/utils/telegramTheme"
 
 interface HubChatEntry {
@@ -43,6 +51,7 @@ const emit = defineEmits<{
   deleteChat: [chatId: string, remoteAlso: boolean]
 }>()
 
+const { t, locale } = useI18n()
 const vibration = useVibration()
 
 const isUploadSheetOpen = ref(false)
@@ -57,14 +66,33 @@ const hubEntries = computed<HubChatEntry[]>(() => {
   }))
 })
 
+const LOCALE_OPTIONS: Array<{ value: Locale; shortLabel: string; label: string }> = [
+  { value: LOCALES.RU, shortLabel: "RU", label: "Русский" },
+  { value: LOCALES.UK, shortLabel: "UA", label: "Українська" },
+  { value: LOCALES.UZ, shortLabel: "UZ", label: "Oʻzbekcha" },
+  { value: LOCALES.EN, shortLabel: "EN", label: "English" }
+]
+
+const currentShortLocale = computed(
+  () => LOCALE_OPTIONS.find((opt) => opt.value === locale.value)?.shortLabel || "EN"
+)
+
 const formatUpdatedDate = (iso?: string): string => {
   if (!iso) return ""
   try {
     const dt = new Date(iso)
-    return dt.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })
+    return dt.toLocaleDateString(getIntlLocale(locale.value), { day: "numeric", month: "short" })
   } catch {
     return ""
   }
+}
+
+const handleSelectLocale = (event: Event) => {
+  if (!(event.target instanceof HTMLSelectElement)) return
+  const next = event.target.value
+  if (!isLocale(next) || locale.value === next) return
+  vibration.selection()
+  setAppLocale(next)
 }
 
 const handleOpenUploadModal = (presetId = "") => {
@@ -107,7 +135,7 @@ const handleCopyShareLink = async (chatId: string, key: string) => {
       if (copiedChatId.value === chatId) copiedChatId.value = ""
     }, 2200)
   } catch {
-    window.prompt("Скопируйте ссылку для участников чата:", link)
+    window.prompt(t("hub.copyLinkPrompt"), link)
   }
 }
 
@@ -146,34 +174,73 @@ onMounted(() => {
   >
     <div class="mx-auto flex min-h-full max-w-md flex-col gap-5 px-5 pt-5 pb-10">
       <div class="flex items-center justify-between gap-3">
-        <h1 class="font-display text-3xl leading-tight font-black tracking-tight">Итоги</h1>
-        <button
-          type="button"
-          class="font-display inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#2aabee] px-3.5 py-2 text-xs font-bold text-white shadow-lg transition-transform hover:bg-[#229ed9] active:scale-[0.97]"
-          @click="() => handleOpenUploadModal()"
-        >
-          <svg
-            class="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
+        <h1 class="font-display text-3xl leading-tight font-black tracking-tight">
+          {{ t("hub.title") }}
+        </h1>
+        <div class="flex items-center gap-2">
+          <div class="relative inline-flex items-center">
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[11px] font-bold text-white/90"
+            >
+              <span>{{ currentShortLocale }}</span>
+              <svg
+                class="h-3 w-3 opacity-70"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M6 9l6 6 6-6"
+                />
+              </svg>
+            </span>
+            <select
+              :value="locale"
+              aria-label="Language"
+              class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              @change="handleSelectLocale"
+            >
+              <option
+                v-for="opt in LOCALE_OPTIONS"
+                :key="opt.value"
+                :value="opt.value"
+                class="bg-[#0f172a] text-white"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
+          <button
+            type="button"
+            class="font-display inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#2aabee] px-3.5 py-2 text-xs font-bold text-white shadow-lg transition-transform hover:bg-[#229ed9] active:scale-[0.97]"
+            @click="() => handleOpenUploadModal()"
           >
-            <line
-              x1="12"
-              y1="5"
-              x2="12"
-              y2="19"
-            />
-            <line
-              x1="5"
-              y1="12"
-              x2="19"
-              y2="12"
-            />
-          </svg>
-          <span>Добавить</span>
-        </button>
+            <svg
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <line
+                x1="12"
+                y1="5"
+                x2="12"
+                y2="19"
+              />
+              <line
+                x1="5"
+                y1="12"
+                x2="19"
+                y2="12"
+              />
+            </svg>
+            <span>{{ t("hub.add") }}</span>
+          </button>
+        </div>
       </div>
 
       <div
@@ -216,13 +283,16 @@ onMounted(() => {
                     v-if="entry.meta && !entry.meta.has_snapshot"
                     class="font-semibold text-amber-200"
                   >
-                    Снимок удалён или истёк
+                    {{ t("hub.snapshotMissing") }}
                   </span>
                   <span v-else-if="entry.meta?.updated_at || entry.vault.updatedAt">
-                    Обновлено
-                    {{ formatUpdatedDate(entry.meta?.updated_at || entry.vault.updatedAt) }}
+                    {{
+                      t("hub.updatedAt", {
+                        date: formatUpdatedDate(entry.meta?.updated_at || entry.vault.updatedAt)
+                      })
+                    }}
                   </span>
-                  <span v-else>Готов к просмотру</span>
+                  <span v-else>{{ t("hub.readyToView") }}</span>
                 </div>
               </div>
             </div>
@@ -231,7 +301,7 @@ onMounted(() => {
               v-if="entry.meta?.is_admin"
               class="font-display shrink-0 rounded-full bg-[#ffeb3b] px-2.5 py-1 text-[10px] font-black tracking-wide text-[#0b2b5e] uppercase"
             >
-              Админ
+              {{ t("hub.adminBadge") }}
             </span>
           </div>
 
@@ -245,7 +315,7 @@ onMounted(() => {
               :disabled="props.openingChatId === entry.vault.chatId"
               @click="() => handleOpenStories(entry.vault.chatId)"
             >
-              Смотреть
+              {{ t("hub.watch") }}
             </button>
             <button
               type="button"
@@ -253,7 +323,7 @@ onMounted(() => {
               :disabled="props.openingChatId === entry.vault.chatId"
               @click="() => handleOpenSummary(entry.vault.chatId)"
             >
-              Список
+              {{ t("hub.list") }}
             </button>
           </div>
 
@@ -265,9 +335,7 @@ onMounted(() => {
               class="cursor-pointer rounded-full bg-white/12 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
               @click="() => handleCopyShareLink(entry.vault.chatId, entry.vault.key)"
             >
-              {{
-                copiedChatId === entry.vault.chatId ? "Ссылка скопирована ✓" : "Поделиться ссылкой"
-              }}
+              {{ copiedChatId === entry.vault.chatId ? t("hub.linkCopied") : t("hub.shareLink") }}
             </button>
 
             <div class="flex items-center gap-1.5">
@@ -277,7 +345,7 @@ onMounted(() => {
                 class="cursor-pointer rounded-full bg-white/12 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
                 @click="() => handleOpenUploadModal(entry.vault.chatId)"
               >
-                Обновить
+                {{ t("hub.update") }}
               </button>
               <button
                 type="button"
@@ -292,9 +360,9 @@ onMounted(() => {
                 {{
                   confirmDeleteChatId === entry.vault.chatId
                     ? entry.meta?.is_admin && entry.meta?.has_snapshot
-                      ? "Удалить с сервера?"
-                      : "Убрать?"
-                    : "Удалить"
+                      ? t("hub.deleteFromServerConfirm")
+                      : t("hub.removeConfirm")
+                    : t("hub.delete")
                 }}
               </button>
             </div>
@@ -311,10 +379,7 @@ onMounted(() => {
           animation-mode="idle"
           size-class="w-16 h-16 mb-3"
         />
-        <span>
-          У вас пока нет открытых чатов. Добавьте бота в свой чат или откройте ссылку-приглашение от
-          администратора чата.
-        </span>
+        <span>{{ t("hub.emptyState") }}</span>
       </div>
 
       <footer

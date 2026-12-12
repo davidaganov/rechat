@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
 import type { DailyActivityPoint } from "@/types"
 
 const props = withDefaults(
@@ -17,6 +18,7 @@ const props = withDefaults(
   }
 )
 
+const { t } = useI18n()
 const barsContainer = ref<HTMLDivElement | null>(null)
 
 const chartData = computed(() => {
@@ -34,7 +36,7 @@ const chartData = computed(() => {
     const entries = [...byMonth.entries()].slice(-12)
     const maxVal = Math.max(1, ...entries.map(([, v]) => v))
     return {
-      modeLabel: "По месяцам",
+      modeLabel: t("chart.byMonths"),
       bars: entries.map(([key, count]) => ({
         key,
         label: key.slice(5),
@@ -49,7 +51,7 @@ const chartData = computed(() => {
   const recent = valid.slice(-10)
   const maxVal = Math.max(1, ...recent.map((p) => p.count))
   return {
-    modeLabel: "Последние активные дни",
+    modeLabel: t("chart.recentDays"),
     bars: recent.map((p) => ({
       key: p.date,
       label: p.date.slice(8, 10) + "." + p.date.slice(5, 7),

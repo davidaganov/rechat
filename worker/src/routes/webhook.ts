@@ -4,9 +4,18 @@ import {
   deleteChatMeta,
   deleteEncryptedSnapshot,
   getChatMeta,
-  putChatMetaIfChanged
+  getEncryptedSnapshot,
+  putChatMetaIfChanged,
+  putEncryptedSnapshot,
+  removeAdminChatId
 } from "../services/kvStore.service"
-import { getChatMemberRole, isAdminRole, sendTelegramPhoto } from "../services/telegramApi.service"
+import {
+  getChatAdministrators,
+  getChatMemberRole,
+  isAdminRole,
+  sendTelegramMessage,
+  sendTelegramPhoto
+} from "../services/telegramApi.service"
 import type { Env } from "../types"
 import { deriveWebhookSecret, timingSafeEqualStrings } from "../utils/telegramAuth"
 
@@ -27,6 +36,8 @@ interface TgUpdate {
     chat: TgChat
     from?: TgUser
     text?: string
+    migrate_to_chat_id?: number
+    group_chat_created?: boolean
   }
   my_chat_member?: {
     chat: TgChat
@@ -38,12 +49,53 @@ interface TgUpdate {
   }
 }
 
+const isGroupChat = (chat: TgChat): boolean => chat.type === "group" || chat.type === "supergroup"
+
 const extractCommand = (text: string, botUsername: string): string => {
   const firstToken = text.trim().split(/\s+/)[0] || ""
   if (!firstToken.startsWith("/")) return ""
   const [cmd, mention] = firstToken.toLowerCase().split("@")
   if (mention && mention !== botUsername.toLowerCase()) return ""
   return cmd
+}
+
+const registerGroupAndAdmins = async (
+  env: Env,
+  chat: TgChat,
+  actorUserId?: number
+): Promise<boolean> => {
+  const chatId = String(chat.id)
+  const existing = await getChatMeta(env.RECHAT_KV, chatId)
+  await putChatMetaIfChanged(
+    env.RECHAT_KV,
+    {
+      id: chatId,
+      title: chat.title || existing?.title || "Групповой чат",
+      type: chat.type,
+      has_photo: existing?.has_photo ?? false,
+      has_snapshot: existing?.has_snapshot ?? false,
+      updated_at: existing?.updated_at
+    },
+    existing
+  )
+
+  const admins = await getChatAdministrators(env.TELEGRAM_BOT_TOKEN, chatId)
+  const adminIds = new Set<number>(admins?.map((a) => a.userId) ?? [])
+
+  if (actorUserId && !adminIds.has(actorUserId)) {
+    const actorRole = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, actorUserId, {
+      skipCache: true
+    })
+    if (isAdminRole(actorRole)) {
+      adminIds.add(actorUserId)
+    }
+  }
+
+  await Promise.all(
+    Array.from(adminIds).map((adminId) => addAdminChatId(env.RECHAT_KV, adminId, chatId))
+  )
+
+  return actorUserId ? adminIds.has(actorUserId) : adminIds.size > 0
 }
 
 export const webhookRouter = new Hono<{ Bindings: Env }>()
@@ -68,44 +120,68 @@ webhookRouter.post("/", async (c) => {
     return c.json({ ok: false }, 400)
   }
 
-  // Handle bot added or removed from a group
+  // Handle bot added, promoted, demoted, or removed from a group
   if (update.my_chat_member) {
     const { chat, from, new_chat_member } = update.my_chat_member
     const chatId = String(chat.id)
     const status = new_chat_member?.status || ""
 
-    if (chat.type === "group" || chat.type === "supergroup") {
+    if (isGroupChat(chat)) {
       if (status === "left" || status === "kicked") {
         await Promise.all([
           deleteEncryptedSnapshot(env.RECHAT_KV, chatId),
-          deleteChatMeta(env.RECHAT_KV, chatId)
+          deleteChatMeta(env.RECHAT_KV, chatId),
+          removeAdminChatId(env.RECHAT_KV, from.id, chatId)
         ])
       } else if (status === "member" || status === "administrator") {
-        const existing = await getChatMeta(env.RECHAT_KV, chatId)
-        await putChatMetaIfChanged(
-          env.RECHAT_KV,
-          {
-            id: chatId,
-            title: chat.title || existing?.title || "Групповой чат",
-            type: chat.type,
-            has_photo: existing?.has_photo ?? false,
-            has_snapshot: existing?.has_snapshot ?? false,
-            updated_at: existing?.updated_at
-          },
-          existing
-        )
-
-        const actorRole = await getChatMemberRole(token, chatId, from.id, { skipCache: true })
-        if (isAdminRole(actorRole)) {
-          await addAdminChatId(env.RECHAT_KV, from.id, chatId)
-        }
+        await registerGroupAndAdmins(env, chat, from.id)
       }
     }
     return c.json({ ok: true })
   }
 
   const msg = update.message
-  if (!msg || !msg.text || !msg.from) {
+  if (!msg) {
+    return c.json({ ok: true })
+  }
+
+  const chat = msg.chat
+
+  // Handle basic group -> supergroup upgrade seamlessly
+  if (msg.migrate_to_chat_id && isGroupChat(chat)) {
+    const oldChatId = String(chat.id)
+    const newChatId = String(msg.migrate_to_chat_id)
+    const [oldMeta, oldSnapshot] = await Promise.all([
+      getChatMeta(env.RECHAT_KV, oldChatId),
+      getEncryptedSnapshot(env.RECHAT_KV, oldChatId)
+    ])
+    if (oldSnapshot) {
+      const ttl = Number(env.SNAPSHOT_TTL_SECONDS || "2592000") || 2592000
+      await putEncryptedSnapshot(env.RECHAT_KV, newChatId, oldSnapshot, ttl)
+      await deleteEncryptedSnapshot(env.RECHAT_KV, oldChatId)
+    }
+    if (oldMeta) {
+      await putChatMetaIfChanged(env.RECHAT_KV, {
+        ...oldMeta,
+        id: newChatId,
+        type: "supergroup"
+      })
+      await deleteChatMeta(env.RECHAT_KV, oldChatId)
+    }
+    await registerGroupAndAdmins(
+      env,
+      { id: msg.migrate_to_chat_id, title: chat.title, type: "supergroup" },
+      msg.from?.id
+    )
+    return c.json({ ok: true })
+  }
+
+  if (msg.group_chat_created && isGroupChat(chat) && msg.from) {
+    await registerGroupAndAdmins(env, chat, msg.from.id)
+    return c.json({ ok: true })
+  }
+
+  if (!msg.text || !msg.from) {
     return c.json({ ok: true })
   }
 
@@ -114,7 +190,16 @@ webhookRouter.post("/", async (c) => {
     return c.json({ ok: true })
   }
 
-  const chat = msg.chat
+  if (isGroupChat(chat) && (cmd === "/start" || cmd === "/rechat")) {
+    const isActorAdmin = await registerGroupAndAdmins(env, chat, msg.from.id)
+    if (isActorAdmin) {
+      await sendTelegramMessage(token, {
+        chat_id: chat.id,
+        text: "Чат синхронизирован с ReChat — откройте бота и нажмите «Добавить», чтобы загрузить экспорт."
+      })
+    }
+    return c.json({ ok: true })
+  }
 
   if (chat.type === "private" && cmd === "/start") {
     // cloudflared forwards HTTP to local wrangler dev; Telegram requires HTTPS for web_app URLs

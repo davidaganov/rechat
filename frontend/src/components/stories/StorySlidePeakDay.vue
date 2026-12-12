@@ -1,42 +1,26 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { UserStats } from "@/types"
-import { pluralize } from "@/utils/recap.utils"
-
-const MONTHS_SHORT = [
-  "",
-  "ЯНВ",
-  "ФЕВ",
-  "МАР",
-  "АПР",
-  "МАЙ",
-  "ИЮН",
-  "ИЮЛ",
-  "АВГ",
-  "СЕН",
-  "ОКТ",
-  "НОЯ",
-  "ДЕК"
-]
+import { formatShortMonth } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const dayNumber = computed(() => props.stats.most_active_date?.slice(8, 10) || "01")
 const monthShort = computed(() => {
   const m = Number(props.stats.most_active_date?.slice(5, 7) || 0)
-  return MONTHS_SHORT[m] || ""
+  return formatShortMonth(m)
 })
 const yearText = computed(() => props.stats.most_active_date?.slice(0, 4) || "")
 
-const msgWord = computed(() =>
-  pluralize(props.stats.max_messages_single_day, "сообщение", "сообщения", "сообщений")
-)
+const msgWord = computed(() => t("units.messagePlural", props.stats.max_messages_single_day))
 
 onMounted(() => {
   if (!rootEl.value) return
@@ -70,7 +54,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <p class="anim-up text-base font-bold text-white/90">Самый громкий день</p>
+    <p class="anim-up text-base font-bold text-white/90">{{ t("slides.peakDay.title") }}</p>
 
     <div
       class="anim-up font-display mt-3 text-[clamp(48px,15vw,76px)] leading-none font-black tracking-tight text-[#ffeb3b]"
@@ -78,7 +62,7 @@ onMounted(() => {
       <AnimatedCounter :value="props.stats.max_messages_single_day" />
     </div>
     <div class="anim-up font-display mt-2 text-2xl font-bold text-white">
-      {{ msgWord }} за одни сутки
+      {{ t("slides.peakDay.perSingleDay", { word: msgWord }) }}
     </div>
   </div>
 </template>

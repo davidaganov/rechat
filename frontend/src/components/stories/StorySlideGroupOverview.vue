@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatNumber, formatRussianDate, pluralize } from "@/utils/recap.utils"
+import { formatLocalizedDate, formatNumber } from "@/utils/recap.utils"
 
 const props = withDefaults(
   defineProps<{
@@ -20,14 +21,13 @@ const props = withDefaults(
   }
 )
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
-const msgWord = computed(() =>
-  pluralize(props.group.summary.total_messages, "сообщение", "сообщения", "сообщений")
-)
+const msgWord = computed(() => t("units.messagePlural", props.group.summary.total_messages))
 
 const usersWord = computed(() =>
-  pluralize(props.group.summary.active_users, "участника", "участников", "участников")
+  t("units.participantGenitivePlural", props.group.summary.active_users)
 )
 
 const showYearly = computed(() => (props.group.yearly_breakdown || []).length >= 2)
@@ -61,7 +61,9 @@ onMounted(() => {
         />
         <span class="truncate text-xs font-bold text-white">{{ props.chatTitle }}</span>
       </div>
-      <p class="anim-up text-sm font-bold text-white/80">История чата · {{ props.periodLabel }}</p>
+      <p class="anim-up text-sm font-bold text-white/80">
+        {{ t("slides.groupOverview.subtitle", { period: props.periodLabel }) }}
+      </p>
 
       <div
         class="anim-up font-display mt-2 text-[clamp(44px,13.5vw,64px)] leading-none font-black tracking-tight"
@@ -69,7 +71,13 @@ onMounted(() => {
         <AnimatedCounter :value="props.group.summary.total_messages" />
       </div>
       <div class="anim-up font-display mt-1.5 text-xl font-bold text-white/95">
-        {{ msgWord }} от {{ props.group.summary.active_users }} {{ usersWord }}
+        {{
+          t("slides.groupOverview.fromMembers", {
+            msgWord,
+            count: props.group.summary.active_users,
+            usersWord
+          })
+        }}
       </div>
     </div>
 
@@ -89,9 +97,9 @@ onMounted(() => {
         v-if="props.group.peak_day"
         class="anim-up flex w-full items-center justify-between rounded-2xl bg-black/25 px-4 py-3 text-sm font-bold"
       >
-        <span class="text-white/75">Пиковый день</span>
+        <span class="text-white/75">{{ t("slides.groupOverview.peakDay") }}</span>
         <span class="text-[#ffeb3b]">
-          {{ formatRussianDate(props.group.peak_day.date) }} ·
+          {{ formatLocalizedDate(props.group.peak_day.date) }} ·
           {{ formatNumber(props.group.peak_day.count) }}
         </span>
       </div>

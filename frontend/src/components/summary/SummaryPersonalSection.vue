@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { DailyActivityPoint, TelegramUserInfo, UserStats } from "@/types"
 import {
-  formatDurationRu,
+  formatDuration,
+  formatLocalizedDate,
   formatNumber,
-  formatRussianDate,
   getCleanTopWords,
   getNormalizedDomains,
-  mapReactions,
-  pluralize
+  mapReactions
 } from "@/utils/recap.utils"
 
 const props = defineProps<{
@@ -22,8 +22,11 @@ const props = defineProps<{
   periodLabel: string
 }>()
 
+const { t } = useI18n()
+
 const displayName = computed(
-  () => props.tgUser.first_name || props.tgUser.username || props.stats.first_name || "Участник"
+  () =>
+    props.tgUser.first_name || props.tgUser.username || props.stats.first_name || t("common.member")
 )
 
 const shareOfChat = computed(() => {
@@ -56,28 +59,34 @@ const audioSec = computed(
 const habitChips = computed(() =>
   [
     {
-      label: "Подряд",
-      value: `${formatNumber(props.stats.consecutive_message_max)} сообщ.`,
+      label: t("summary.personal.streakChipLabel"),
+      value: t("summary.personal.streakChipValue", {
+        count: formatNumber(props.stats.consecutive_message_max)
+      }),
       show: props.stats.consecutive_message_max >= 5
     },
     {
-      label: "Правок",
+      label: t("summary.personal.editedChipLabel"),
       value: formatNumber(props.stats.edited_count),
       show: props.stats.edited_count >= 5
     },
-    { label: "Голос/кружки", value: formatDurationRu(audioSec.value), show: audioSec.value >= 30 },
     {
-      label: "Фото",
+      label: t("summary.personal.voiceChipLabel"),
+      value: formatDuration(audioSec.value),
+      show: audioSec.value >= 30
+    },
+    {
+      label: t("summary.personal.photosChipLabel"),
       value: formatNumber(props.stats.photo_count),
       show: props.stats.photo_count >= 5
     },
     {
-      label: "Вопросов",
+      label: t("summary.personal.questionsChipLabel"),
       value: formatNumber(props.stats.question_count),
       show: props.stats.question_count >= 10
     },
     {
-      label: "Капсом",
+      label: t("summary.personal.capsChipLabel"),
       value: formatNumber(props.stats.caps_messages),
       show: props.stats.caps_messages >= 5
     }
@@ -107,8 +116,8 @@ const topForward = computed(() => {
         <div class="min-w-0">
           <div class="font-display truncate text-xl font-black">{{ displayName }}</div>
           <div class="text-xs text-white/80">
-            {{ props.periodLabel }} · {{ formatRussianDate(props.stats.first_message_date) }} —
-            {{ formatRussianDate(props.stats.last_message_date) }}
+            {{ props.periodLabel }} · {{ formatLocalizedDate(props.stats.first_message_date) }} —
+            {{ formatLocalizedDate(props.stats.last_message_date) }}
           </div>
         </div>
       </div>
@@ -119,11 +128,11 @@ const topForward = computed(() => {
             {{ formatNumber(props.stats.total_messages) }}
           </div>
           <div class="mt-1 text-sm font-semibold text-white/85">
-            {{ pluralize(props.stats.total_messages, "сообщение", "сообщения", "сообщений") }}
+            {{ t("units.messagePlural", props.stats.total_messages) }}
           </div>
         </div>
         <div class="font-display rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-extrabold">
-          #{{ props.stats.message_rank || "—" }} место
+          {{ t("summary.personal.rankBadge", { rank: props.stats.message_rank || "—" }) }}
         </div>
       </div>
 
@@ -132,7 +141,7 @@ const topForward = computed(() => {
         class="mt-4"
       >
         <div class="mb-1.5 flex justify-between text-xs font-semibold text-white/80">
-          <span>Доля в чате</span>
+          <span>{{ t("summary.personal.chatShare") }}</span>
           <span class="font-display text-[#ffeb3b]">{{ shareOfChat }}%</span>
         </div>
         <div class="h-2.5 overflow-hidden rounded-full bg-black/25">
@@ -146,20 +155,28 @@ const topForward = computed(() => {
 
     <section class="grid grid-cols-2 gap-3">
       <div class="rounded-3xl bg-[#0e7c61] p-4">
-        <div class="text-xs font-semibold text-white/80">Лучший стрик</div>
-        <div class="font-display mt-1 text-3xl font-black text-[#a7f3d0]">
-          {{ props.stats.longest_streak }} дн.
+        <div class="text-xs font-semibold text-white/80">
+          {{ t("summary.personal.bestStreak") }}
         </div>
-        <div class="mt-0.5 text-[11px] text-white/75">{{ consistencyPct }}% активных дней</div>
+        <div class="font-display mt-1 text-3xl font-black text-[#a7f3d0]">
+          {{ t("summary.personal.streakDays", { count: props.stats.longest_streak }) }}
+        </div>
+        <div class="mt-0.5 text-[11px] text-white/75">
+          {{ t("summary.personal.activeDaysPct", { pct: consistencyPct }) }}
+        </div>
       </div>
 
       <div class="rounded-3xl bg-[#c92a54] p-4">
-        <div class="text-xs font-semibold text-white/80">Реакции</div>
+        <div class="text-xs font-semibold text-white/80">
+          {{ t("summary.personal.reactions") }}
+        </div>
         <div class="font-display mt-1 text-3xl font-black text-white">
           {{ formatNumber(props.stats.reactions_received) }}
         </div>
         <div class="mt-0.5 text-[11px] text-white/75">
-          Поставлено: {{ formatNumber(props.stats.reactions_given) }}
+          {{
+            t("summary.personal.givenCount", { count: formatNumber(props.stats.reactions_given) })
+          }}
         </div>
       </div>
 
@@ -168,9 +185,11 @@ const topForward = computed(() => {
         class="col-span-2 flex items-center justify-between gap-3 rounded-3xl bg-[#183eb8] p-4"
       >
         <div>
-          <div class="text-xs font-semibold text-white/75">Самый громкий день</div>
+          <div class="text-xs font-semibold text-white/75">
+            {{ t("summary.personal.loudestDay") }}
+          </div>
           <div class="font-display mt-0.5 text-lg font-extrabold text-white">
-            {{ formatRussianDate(props.stats.most_active_date) }}
+            {{ formatLocalizedDate(props.stats.most_active_date) }}
           </div>
         </div>
         <div class="font-display shrink-0 text-3xl font-black text-[#ffeb3b] tabular-nums">
@@ -183,7 +202,9 @@ const topForward = computed(() => {
       v-if="props.dailyActivity.length >= 2"
       class="rounded-3xl bg-white/[0.07] p-5"
     >
-      <div class="font-display mb-3 text-sm font-bold">Динамика активности</div>
+      <div class="font-display mb-3 text-sm font-bold">
+        {{ t("summary.personal.activityDynamics") }}
+      </div>
       <ActivityChart
         :points="props.dailyActivity"
         bar-color-class="bg-white/30"
@@ -198,7 +219,9 @@ const topForward = computed(() => {
     >
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <div class="text-[11px] font-bold tracking-wider uppercase opacity-70">Главный дуэт</div>
+          <div class="text-[11px] font-bold tracking-wider uppercase opacity-70">
+            {{ t("summary.personal.topDuet") }}
+          </div>
           <div class="font-display mt-0.5 truncate text-xl font-black">{{ topDuet.name }}</div>
         </div>
         <div class="flex shrink-0 items-center -space-x-2.5">
@@ -222,13 +245,17 @@ const topForward = computed(() => {
         <span class="font-display text-4xl leading-none font-black">
           {{ formatNumber(topDuet.total) }}
         </span>
-        <span class="text-xs font-bold opacity-80">ответов друг другу</span>
+        <span class="text-xs font-bold opacity-80">
+          {{ t("summary.personal.mutualReplies") }}
+        </span>
       </div>
 
       <div class="mt-3">
         <div class="mb-1 flex justify-between text-[11px] font-bold">
-          <span>Вы → {{ formatNumber(topDuet.replies_to) }}</span>
-          <span>{{ formatNumber(topDuet.replies_from) }} ← Вам</span>
+          <span>{{ t("slides.duets.youArrow", { count: formatNumber(topDuet.replies_to) }) }}</span>
+          <span>
+            {{ t("slides.duets.arrowYou", { count: formatNumber(topDuet.replies_from) }) }}
+          </span>
         </div>
         <div class="flex h-2.5 overflow-hidden rounded-full bg-[#3b0764]/20">
           <div
@@ -258,9 +285,11 @@ const topForward = computed(() => {
       class="rounded-3xl bg-[#5b21b6] p-5"
     >
       <div class="mb-3.5 flex items-baseline justify-between">
-        <span class="font-display text-base font-black text-[#ffeb3b]">Любимые стикеры</span>
+        <span class="font-display text-base font-black text-[#ffeb3b]">
+          {{ t("summary.personal.favoriteStickers") }}
+        </span>
         <span class="text-xs text-white/75">
-          Всего: {{ formatNumber(props.stats.sticker_count) }}
+          {{ t("summary.personal.totalCount", { count: formatNumber(props.stats.sticker_count) }) }}
         </span>
       </div>
       <div class="grid grid-cols-4 gap-2.5">
@@ -284,9 +313,15 @@ const topForward = computed(() => {
       class="rounded-3xl bg-[#27207a] p-5"
     >
       <div class="mb-3 flex items-baseline justify-between">
-        <span class="font-display text-base font-black text-[#ffeb3b]">Топ слов</span>
+        <span class="font-display text-base font-black text-[#ffeb3b]">
+          {{ t("summary.personal.topWords") }}
+        </span>
         <span class="text-xs text-white/75">
-          {{ formatNumber(props.stats.unique_word_count) }} уник.
+          {{
+            t("summary.personal.uniqueShort", {
+              count: formatNumber(props.stats.unique_word_count)
+            })
+          }}
         </span>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -308,7 +343,9 @@ const topForward = computed(() => {
       v-if="topReceived.length"
       class="rounded-3xl bg-white/[0.07] p-5"
     >
-      <div class="font-display mb-3 text-sm font-bold">Полученные реакции</div>
+      <div class="font-display mb-3 text-sm font-bold">
+        {{ t("summary.personal.receivedReactions") }}
+      </div>
       <div class="flex flex-wrap gap-2.5">
         <div
           v-for="item in topReceived"
@@ -337,7 +374,7 @@ const topForward = computed(() => {
       class="flex flex-col gap-4 rounded-3xl bg-white/[0.07] p-5"
     >
       <div v-if="habitChips.length">
-        <div class="font-display mb-2.5 text-sm font-bold">Почерк в чате</div>
+        <div class="font-display mb-2.5 text-sm font-bold">{{ t("summary.personal.habits") }}</div>
         <div class="grid grid-cols-2 gap-2.5">
           <div
             v-for="h in habitChips"
@@ -354,7 +391,7 @@ const topForward = computed(() => {
 
       <div v-if="topDomains.length">
         <div class="font-display mb-2 text-sm font-bold">
-          Главные ссылки ({{ formatNumber(props.stats.link_count) }})
+          {{ t("summary.personal.topLinks", { count: formatNumber(props.stats.link_count) }) }}
         </div>
         <div class="flex flex-col gap-1.5 text-sm">
           <div
@@ -374,7 +411,7 @@ const topForward = computed(() => {
         v-if="topForward"
         class="flex justify-between gap-2 border-t border-white/10 pt-3 text-xs"
       >
-        <span class="shrink-0 text-white/70">Топ репостов</span>
+        <span class="shrink-0 text-white/70">{{ t("summary.personal.topForwards") }}</span>
         <span class="font-display truncate font-bold text-[#a7f3d0]">
           {{ topForward.name }} · ×{{ formatNumber(topForward.count) }}
         </span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import type { UserStats } from "@/types"
 import { formatNumber, getCleanTopWords } from "@/utils/recap.utils"
 
@@ -8,6 +9,7 @@ const props = defineProps<{
   stats: UserStats
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const topWords = computed(() => getCleanTopWords(props.stats.top_words, 5))
@@ -45,9 +47,11 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="anim-up pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Словарь года</h2>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+        {{ t("slides.words.title") }}
+      </h2>
       <p class="mt-1 text-base text-white/80">
-        {{ formatNumber(props.stats.unique_word_count) }} уникальных слов
+        {{ t("slides.words.uniqueCount", { count: formatNumber(props.stats.unique_word_count) }) }}
       </p>
     </div>
 
@@ -73,15 +77,19 @@ onMounted(() => {
       v-if="topEmojis.length"
       class="anim-up rounded-3xl bg-black/25 px-5 py-4"
     >
-      <div class="mb-2.5 text-xs font-semibold text-white/75">Частые эмодзи в тексте</div>
-      <div class="flex items-center justify-between gap-2">
+      <div class="mb-2.5 text-xs font-semibold text-white/75">
+        {{ t("slides.words.frequentEmojis") }}
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div
           v-for="[emoji, count] in topEmojis"
           :key="emoji"
-          class="flex items-center gap-1.5"
+          class="flex items-center gap-1"
         >
-          <span class="text-2xl">{{ emoji }}</span>
-          <span class="text-sm font-bold text-white/90 tabular-nums">{{ count }}</span>
+          <span class="text-xl leading-none">{{ emoji }}</span>
+          <span class="text-xs font-bold text-white/90 tabular-nums">
+            {{ formatNumber(count) }}
+          </span>
         </div>
       </div>
     </div>

@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import WebApp from "@twa-dev/sdk"
 import { computed, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
+import { translateError } from "@/i18n"
 import {
   extractFilesFromSelection,
   isArchiveFileName,
@@ -18,6 +21,7 @@ import type {
   SavedChatVaultItem
 } from "@/types"
 import { encryptSnapshot, generateChatKey } from "@/utils/crypto"
+import { formatNumber } from "@/utils/recap.utils"
 
 const props = withDefaults(
   defineProps<{
@@ -44,6 +48,7 @@ const emit = defineEmits<{
   openChat: [chatId: string]
 }>()
 
+const { t } = useI18n()
 const vibration = useVibration()
 const isLoadingAdminChats = ref(false)
 const adminChats = ref<ChatMeta[]>([])
@@ -62,18 +67,18 @@ const selectedChatTitle = computed(() => {
   const match = adminChats.value.find((c) => c.id === selectedChatId.value)
   if (match) return match.title
   const fromVault = props.vaultItems.find((v) => v.chatId === selectedChatId.value)
-  return fromVault?.title || "Групповой чат"
+  return fromVault?.title || t("common.groupChat")
 })
 
 const progressLabel = computed(() => {
-  if (!uploadProgress.value) return "Подготовка..."
+  if (!uploadProgress.value) return t("upload.progressPreparing")
   const { phase, messagesProcessed } = uploadProgress.value
   if (phase === "parsing") {
-    return `Читаем сообщения локально: ${messagesProcessed.toLocaleString("ru-RU")}...`
+    return t("upload.progressParsing", { count: formatNumber(messagesProcessed) })
   }
-  if (phase === "stickers") return "Упаковываем стикеры в зашифрованный снимок..."
-  if (phase === "encrypting") return "Шифруем данные (AES-256-GCM)..."
-  return "Загружаем зашифрованный снимок..."
+  if (phase === "stickers") return t("upload.progressStickers")
+  if (phase === "encrypting") return t("upload.progressEncrypting")
+  return t("upload.progressUploading")
 })
 
 const loadAdminChats = async (checkId?: string) => {
@@ -88,8 +93,7 @@ const loadAdminChats = async (checkId?: string) => {
       selectedChatId.value = adminChats.value[0].id
     }
   } catch (err) {
-    adminChatsError.value =
-      err instanceof Error ? err.message : "Не удалось загрузить список админских чатов"
+    adminChatsError.value = translateError(err, "upload.loadAdminChatsFailed")
   } finally {
     isLoadingAdminChats.value = false
   }
@@ -119,6 +123,15 @@ const handleSelectChat = (chatId: string) => {
   selectedChatId.value = chatId
 }
 
+const handleOpenAddBot = () => {
+  const url = "https://t.me/tg_rechat_bot?startgroup=setup"
+  try {
+    WebApp.openTelegramLink(url)
+  } catch {
+    window.open(url, "_blank", "noopener")
+  }
+}
+
 const handleTriggerFolderPicker = () => {
   uploadError.value = ""
   folderInputRef.value?.click()
@@ -136,15 +149,14 @@ const buildExportInput = (selection: FileList): ExportParseInput | null => {
       return { kind: "zip", archiveFile: single }
     }
     if (isUnsupportedArchiveFileName(single.name)) {
-      uploadError.value = "Поддерживаются только папка экспорта или .zip-архив"
+      uploadError.value = t("upload.onlyZipError")
       return null
     }
   }
 
   const { resultFile, mediaFiles } = extractFilesFromSelection(selection)
   if (!resultFile) {
-    uploadError.value =
-      "Не найден файл result.json. Выберите папку экспорта Telegram или .zip-архив."
+    uploadError.value = t("upload.noResultJsonError")
     return null
   }
   return { kind: "folder", resultFile, mediaFiles }
@@ -153,7 +165,7 @@ const buildExportInput = (selection: FileList): ExportParseInput | null => {
 const runUploadPipeline = async (selection: FileList) => {
   const targetChatId = selectedChatId.value
   if (!targetChatId) {
-    uploadError.value = "Сначала выберите чат из списка"
+    uploadError.value = t("upload.selectChatFirst")
     return
   }
 
@@ -171,7 +183,9 @@ const runUploadPipeline = async (selection: FileList) => {
 
     if (snapshot.exportChatId && !normalizeExportChatId(snapshot.exportChatId, targetChatId)) {
       uploadProgress.value = null
-      uploadError.value = `Экспорт относится к чату «${snapshot.chatName || snapshot.exportChatId}», а выбран другой чат.`
+      uploadError.value = t("upload.wrongChatError", {
+        name: snapshot.chatName || snapshot.exportChatId
+      })
       return
     }
 
@@ -211,7 +225,7 @@ const runUploadPipeline = async (selection: FileList) => {
     emit("uploaded", { chatId: targetChatId, key, title, updatedAt: uploaded.updated_at, snapshot })
   } catch (err) {
     vibration.error()
-    uploadError.value = err instanceof Error ? err.message : "Ошибка обработки экспорта"
+    uploadError.value = translateError(err, "upload.parseFailed")
   } finally {
     isUploading.value = false
   }
@@ -235,7 +249,7 @@ const handleCopySuccessLink = async () => {
       copiedSuccess.value = false
     }, 2000)
   } catch {
-    window.prompt("Скопируйте ссылку:", uploadSuccessLink.value)
+    window.prompt(t("upload.copyPrompt"), uploadSuccessLink.value)
   }
 }
 
@@ -284,11 +298,11 @@ watch(
         class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-[#132238] p-6 pb-8 text-white shadow-2xl"
       >
         <div class="mb-4 flex items-center justify-between">
-          <h2 class="font-display text-xl font-black">Добавить чат</h2>
+          <h2 class="font-display text-xl font-black">{{ t("upload.title") }}</h2>
           <button
             type="button"
             class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80"
-            aria-label="Закрыть"
+            :aria-label="t('common.close')"
             @click="handleClose"
           >
             ✕
@@ -299,9 +313,11 @@ watch(
           <div
             class="mb-4 rounded-3xl border border-emerald-400/30 bg-emerald-500/15 p-5 text-center"
           >
-            <div class="font-display mb-1.5 text-lg font-black text-emerald-300">Чат добавлен</div>
+            <div class="font-display mb-1.5 text-lg font-black text-emerald-300">
+              {{ t("upload.addedTitle") }}
+            </div>
             <p class="mb-3 text-xs leading-relaxed text-white/80">
-              Отправьте эту ссылку участникам чата, чтобы они увидели свои итоги
+              {{ t("upload.addedDesc") }}
             </p>
             <div
               class="mb-3 rounded-xl bg-black/35 p-2.5 font-mono text-[11px] break-all text-white/85 select-all"
@@ -313,14 +329,14 @@ watch(
               class="font-display mb-2 w-full cursor-pointer rounded-2xl bg-[#2aabee] py-3 text-xs font-bold text-white"
               @click="handleCopySuccessLink"
             >
-              {{ copiedSuccess ? "Скопировано ✓" : "Скопировать" }}
+              {{ copiedSuccess ? t("common.copiedCheck") : t("upload.copy") }}
             </button>
             <button
               type="button"
               class="font-display w-full cursor-pointer rounded-2xl bg-white py-3 text-xs font-bold text-[#0d192b]"
               @click="handleOpenUploaded"
             >
-              Открыть итоги
+              {{ t("upload.openRecap") }}
             </button>
           </div>
         </template>
@@ -329,49 +345,66 @@ watch(
           <div class="mb-4">
             <div class="mb-2 flex items-center justify-between">
               <span class="text-xs font-bold tracking-wider text-white/60 uppercase">
-                1. Выберите чат
+                {{ t("upload.step1") }}
               </span>
               <button
                 type="button"
                 class="cursor-pointer text-[11px] font-semibold text-[#5cc8ff]"
                 @click="handleRefreshChats"
               >
-                {{ isLoadingAdminChats ? "Проверяем..." : "Обновить список" }}
+                {{ isLoadingAdminChats ? t("upload.checking") : t("upload.refreshList") }}
               </button>
             </div>
 
             <div
               v-if="adminChats.length > 0"
-              class="flex max-h-40 flex-col gap-2 overflow-y-auto pr-1"
+              class="flex flex-col gap-2"
             >
-              <button
-                v-for="chat in adminChats"
-                :key="chat.id"
-                type="button"
-                class="flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors"
-                :class="
-                  selectedChatId === chat.id
-                    ? 'border-[#5cc8ff] bg-[#2aabee]/20'
-                    : 'border-white/10 bg-black/25 hover:bg-black/35'
-                "
-                @click="() => handleSelectChat(chat.id)"
-              >
-                <UserAvatar
-                  kind="chat"
-                  :chat-id="chat.id"
-                  :name="chat.title"
-                  size-class="w-9 h-9 rounded-xl"
-                  text-class="text-xs"
-                />
-                <div class="min-w-0 flex-1">
-                  <div class="font-display truncate text-sm font-bold">{{ chat.title }}</div>
-                  <div class="text-[11px] text-white/55">
-                    {{
-                      chat.has_snapshot ? "Уже есть снимок (можно обновить)" : "Готов к загрузке"
-                    }}
+              <div class="flex max-h-40 flex-col gap-2 overflow-y-auto pr-1">
+                <button
+                  v-for="chat in adminChats"
+                  :key="chat.id"
+                  type="button"
+                  class="flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors"
+                  :class="
+                    selectedChatId === chat.id
+                      ? 'border-[#5cc8ff] bg-[#2aabee]/20'
+                      : 'border-white/10 bg-black/25 hover:bg-black/35'
+                  "
+                  @click="() => handleSelectChat(chat.id)"
+                >
+                  <UserAvatar
+                    kind="chat"
+                    :chat-id="chat.id"
+                    :name="chat.title"
+                    size-class="w-9 h-9 rounded-xl"
+                    text-class="text-xs"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <div class="font-display truncate text-sm font-bold">{{ chat.title }}</div>
+                    <div class="text-[11px] text-white/55">
+                      {{
+                        chat.has_snapshot
+                          ? t("upload.hasSnapshotUpdate")
+                          : t("upload.readyToUpload")
+                      }}
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </div>
+              <div class="text-[11px] leading-snug text-white/50">
+                {{ t("upload.noOtherChatHint") }}
+                <code class="text-white/75">/start@tg_rechat_bot</code>
+                {{ t("upload.orInline") }}
+                <button
+                  type="button"
+                  class="cursor-pointer font-semibold text-[#5cc8ff] underline"
+                  @click="handleOpenAddBot"
+                >
+                  {{ t("upload.addBotInline") }}
+                </button>
+                .
+              </div>
             </div>
 
             <div
@@ -384,10 +417,22 @@ watch(
               class="rounded-2xl bg-black/25 p-3.5 text-xs leading-relaxed text-white/80"
             >
               <div>
-                Чтобы чат появился здесь:
-                <b class="text-white">добавьте @tg_rechat_bot в нужный чат</b>
-                (права админа боту не нужны) — он появится в списке автоматически.
+                {{ t("upload.emptyHintLead") }}
+                <b class="text-white">@tg_rechat_bot</b>
+                {{ t("upload.emptyHintMid") }}
+                <code class="text-white">/start@tg_rechat_bot</code>
+                {{ t("upload.emptyHintTail") }}
               </div>
+              <div class="mt-1 text-[11px] text-white/55">
+                {{ t("upload.supergroupHint") }}
+              </div>
+              <button
+                type="button"
+                class="mt-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-[#5cc8ff] hover:bg-white/15"
+                @click="handleOpenAddBot"
+              >
+                {{ t("upload.addBotButton") }}
+              </button>
               <div
                 v-if="adminChatsError"
                 class="mt-1.5 text-red-300"
@@ -399,18 +444,18 @@ watch(
 
           <div class="mb-4">
             <div class="mb-2 text-xs font-bold tracking-wider text-white/60 uppercase">
-              2. Экспорт из Telegram Desktop
+              {{ t("upload.step2") }}
             </div>
             <div class="flex flex-col gap-2 rounded-2xl bg-black/25 p-3.5 text-xs text-white/80">
               <div>
-                • Формат:
+                • {{ t("upload.formatLabel") }}
                 <b class="text-white">JSON</b>
-                (папка экспорта или .zip-архив)
+                {{ t("upload.formatHint") }}
               </div>
               <div>
-                • Отметьте галочку
-                <b class="text-white">«Стикеры»</b>
-                , остальное не нужно
+                • {{ t("upload.stickersHintLead") }}
+                <b class="text-white">{{ t("upload.stickersHintAccent") }}</b>
+                {{ t("upload.stickersHintTail") }}
               </div>
             </div>
           </div>
@@ -445,7 +490,7 @@ watch(
               :disabled="isUploading || !selectedChatId"
               @click="handleTriggerFolderPicker"
             >
-              Выбрать папку
+              {{ t("upload.chooseFolder") }}
             </button>
             <button
               type="button"
@@ -453,7 +498,7 @@ watch(
               :disabled="isUploading || !selectedChatId"
               @click="handleTriggerArchivePicker"
             >
-              Архив
+              {{ t("upload.archive") }}
             </button>
           </div>
         </template>

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import type { UserStats } from "@/types"
 import { EmojiBurstEngine } from "@/utils/emojiBurst"
 import type { ReactionDisplayItem } from "@/utils/recap.utils"
-import { mapReactions, pluralize } from "@/utils/recap.utils"
+import { formatNumber, mapReactions } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
 }>()
 
+const { t } = useI18n()
 const vibration = useVibration()
 const rootEl = ref<HTMLDivElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
@@ -23,9 +25,7 @@ let autoBurstTimer: ReturnType<typeof setTimeout> | null = null
 
 const topReceived = computed(() => mapReactions(props.stats.top_reactions_received, 5))
 const topGiven = computed(() => mapReactions(props.stats.top_reactions_given, 5))
-const reactWord = computed(() =>
-  pluralize(props.stats.reactions_received, "реакция", "реакции", "реакций")
-)
+const reactWord = computed(() => t("units.reactionPlural", props.stats.reactions_received))
 
 const pulseElement = (el: HTMLElement | null | undefined) => {
   if (!el) return
@@ -101,14 +101,14 @@ onBeforeUnmount(() => {
     />
 
     <div class="pt-1">
-      <p class="text-base font-bold text-white/85">Реакции на ваши сообщения</p>
+      <p class="text-base font-bold text-white/85">{{ t("slides.reactions.title") }}</p>
       <div
         class="anim-slam font-display mt-3 text-[clamp(48px,15vw,76px)] leading-none font-black tracking-tight"
       >
         <AnimatedCounter :value="props.stats.reactions_received" />
       </div>
       <div class="font-display mt-1.5 text-2xl font-bold text-[#ffd1dc]">
-        {{ reactWord }} получено
+        {{ t("slides.reactions.receivedSuffix", { word: reactWord }) }}
       </div>
     </div>
 
@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
           <span class="font-display text-xl font-black tabular-nums">{{ item.count }}</span>
         </button>
       </div>
-      <div class="text-xs text-white/70">Тапай по реакциям</div>
+      <div class="text-xs text-white/70">{{ t("slides.reactions.tapHint") }}</div>
     </div>
 
     <div
@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
       class="w-full rounded-3xl bg-black/25 p-5"
     >
       <div class="mb-3 text-sm font-semibold text-white/85">
-        Вы поставили {{ props.stats.reactions_given.toLocaleString("ru-RU") }} реакций
+        {{ t("slides.reactions.givenTotal", { count: formatNumber(props.stats.reactions_given) }) }}
       </div>
       <div class="flex flex-wrap justify-center gap-2.5">
         <button

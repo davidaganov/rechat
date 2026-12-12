@@ -1,3 +1,5 @@
+export { LOCALES } from "./enums/locales.enum"
+export type { Locale } from "./locales.type"
 export type {
   ChatMeta,
   ChatRecapSnapshot,

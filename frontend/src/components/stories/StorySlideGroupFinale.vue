@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useSharePoster } from "@/composables/useSharePoster"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatMemberName, formatNumber, formatRussianDate } from "@/utils/recap.utils"
+import {
+  formatLocalizedDate,
+  formatMemberName,
+  formatNumber,
+  formatYearBadge
+} from "@/utils/recap.utils"
 
 const props = withDefaults(
   defineProps<{
@@ -17,17 +23,18 @@ const props = withDefaults(
   }
 )
 
+const { t } = useI18n()
 const { isExporting, shareHint, sharePoster } = useSharePoster()
 const posterRef = ref<HTMLDivElement | null>(null)
 
 const topThree = computed(() => (props.group.leaderboards?.messages || []).slice(0, 3))
-const yearShort = computed(() => props.periodLabel.replace(" год", ""))
+const yearShort = computed(() => formatYearBadge(props.periodLabel))
 
 const handleShare = () => {
-  const label = props.chatTitle ? `«${props.chatTitle}»` : "чата"
+  const target = props.chatTitle ? `«${props.chatTitle}»` : t("share.groupCaptionDefault")
   void sharePoster(posterRef.value, {
     filename: "rechat-group.jpg",
-    caption: `📊 Итоги ${label} · @tg_rechat_bot`
+    caption: t("share.groupCaption", { target })
   })
 }
 
@@ -51,7 +58,11 @@ onMounted(() => {
         <div class="flex min-w-0 items-center gap-2">
           <RechatLogo size-class="w-5 h-5" />
           <span class="font-display truncate text-sm font-black tracking-tight text-[#ffeb3b]">
-            RECHAT · {{ props.chatTitle || "ЧАТ" }}
+            {{
+              t("slides.groupFinale.chatPrefix", {
+                title: props.chatTitle || t("slides.groupFinale.defaultChat")
+              })
+            }}
           </span>
         </div>
         <div class="font-display shrink-0 text-xs font-bold tracking-widest opacity-90">
@@ -66,11 +77,13 @@ onMounted(() => {
           {{ formatNumber(props.group.summary.total_messages) }}
         </div>
         <div class="mt-1.5 flex items-center justify-between">
-          <span class="text-xs font-semibold text-[#0b1220]/60">сообщений в чате</span>
+          <span class="text-xs font-semibold text-[#0b1220]/60">
+            {{ t("slides.groupFinale.messagesInChat") }}
+          </span>
           <span
             class="font-display rounded-md bg-[#1772e8] px-2.5 py-0.5 text-[11px] font-bold text-white"
           >
-            {{ props.group.summary.active_users }} чел.
+            {{ t("slides.groupFinale.membersCount", { count: props.group.summary.active_users }) }}
           </span>
         </div>
       </div>
@@ -85,7 +98,9 @@ onMounted(() => {
         v-if="topThree.length"
         class="flex flex-col gap-2 bg-[#f5f3ee] px-5 pt-3 pb-4"
       >
-        <div class="text-[11px] font-semibold text-[#0b1220]/55">Главные голоса</div>
+        <div class="text-[11px] font-semibold text-[#0b1220]/55">
+          {{ t("slides.groupFinale.topVoices") }}
+        </div>
         <div
           v-for="(m, idx) in topThree"
           :key="m.user_id"
@@ -106,9 +121,9 @@ onMounted(() => {
           v-if="props.group.peak_day"
           class="flex items-baseline justify-between gap-2"
         >
-          <span class="text-[#0b1220]/55">Пиковый день</span>
+          <span class="text-[#0b1220]/55">{{ t("slides.groupFinale.peakDay") }}</span>
           <span class="font-semibold text-[#1772e8]">
-            {{ formatRussianDate(props.group.peak_day.date) }} ({{
+            {{ formatLocalizedDate(props.group.peak_day.date) }} ({{
               formatNumber(props.group.peak_day.count)
             }})
           </span>
@@ -117,10 +132,14 @@ onMounted(() => {
           v-if="props.group.summary.total_photos > 0 || props.group.summary.total_stickers > 0"
           class="flex items-baseline justify-between gap-2"
         >
-          <span class="text-[#0b1220]/55">Медиа</span>
+          <span class="text-[#0b1220]/55">{{ t("slides.groupFinale.media") }}</span>
           <span class="font-semibold text-[#0b1220]">
-            {{ formatNumber(props.group.summary.total_photos) }} фото ·
-            {{ formatNumber(props.group.summary.total_stickers) }} стикеров
+            {{
+              t("slides.groupFinale.mediaCounts", {
+                photos: formatNumber(props.group.summary.total_photos),
+                stickers: formatNumber(props.group.summary.total_stickers)
+              })
+            }}
           </span>
         </div>
       </div>
@@ -132,7 +151,7 @@ onMounted(() => {
       :disabled="isExporting"
       @click.stop="handleShare"
     >
-      {{ isExporting ? "Готовим картинку..." : "Поделиться" }}
+      {{ isExporting ? t("common.preparingImage") : t("common.share") }}
     </button>
 
     <div

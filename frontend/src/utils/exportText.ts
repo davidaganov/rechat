@@ -8,6 +8,26 @@ const COMMAND_REGEX = /\/\w+/g
 const MENTION_REGEX = /@[a-zA-Z0-9_]+/g
 const EMOJI_REGEX = /[\p{Extended_Pictographic}\u2600-\u26FF\u2700-\u27BF]/gu
 const PUNCT_REGEX = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~«»—–…“”„‘’]/g
+const REPEATED_CHAR_REGEX = /^([a-zа-яёіїєґ])\1+$/i
+const CYRILLIC_LAUGH_CHARS_REGEX = /^[аеиоуыэюяіїєґпх]{3,}$/i
+const CYRILLIC_Z_LAUGH_REGEX = /^(?:а*за(?:за)+з*|буга(?:га)+|г[ыи](?:г[ыи])+)$/i
+const LATIN_LAUGH_CHARS_REGEX = /^[aeiouypxh]{3,}$/i
+
+export const isLaughterOrNoiseWord = (rawWord: string): boolean => {
+  const w = rawWord.trim().toLowerCase()
+  if (!w) return true
+  if (REPEATED_CHAR_REGEX.test(w)) return true
+  if (CYRILLIC_LAUGH_CHARS_REGEX.test(w)) {
+    const hCount = w.match(/х/g)?.length ?? 0
+    if (hCount >= 2 || /^(?:а+х+а+|х+а+)$/.test(w)) return true
+  }
+  if (CYRILLIC_Z_LAUGH_REGEX.test(w)) return true
+  if (LATIN_LAUGH_CHARS_REGEX.test(w)) {
+    const hxCount = w.match(/[hx]/g)?.length ?? 0
+    if (hxCount >= 2) return true
+  }
+  return false
+}
 
 export interface TextMetricsSummary {
   charCount: number
@@ -81,7 +101,9 @@ export const analyzeMessageText = (text: string): TextMetricsSummary => {
 
   const words = cleanedForWords
     .split(/\s+/)
-    .filter((w) => w.length > 1 && !/^\d+$/.test(w) && !STOP_WORDS.has(w))
+    .filter(
+      (w) => w.length > 1 && !/^\d+$/.test(w) && !STOP_WORDS.has(w) && !isLaughterOrNoiseWord(w)
+    )
 
   return {
     charCount: text.length,

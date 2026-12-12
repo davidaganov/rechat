@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useSharePoster } from "@/composables/useSharePoster"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import type { TelegramUserInfo, UserStats } from "@/types"
-import { formatNumber, formatRussianDate, getCleanTopWords } from "@/utils/recap.utils"
+import {
+  formatLocalizedDate,
+  formatNumber,
+  formatYearBadge,
+  getCleanTopWords
+} from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
@@ -12,22 +18,23 @@ const props = defineProps<{
   periodLabel: string
 }>()
 
+const { t } = useI18n()
 const { isExporting, shareHint, sharePoster } = useSharePoster()
 const posterRef = ref<HTMLDivElement | null>(null)
 
 const displayName = computed(() => {
   if (props.tgUser.username) return `@${props.tgUser.username}`
   if (props.tgUser.first_name) return props.tgUser.first_name
-  return props.stats.first_name || "Участник"
+  return props.stats.first_name || t("common.member")
 })
 
-const yearShort = computed(() => props.periodLabel.replace(" год", ""))
+const yearShort = computed(() => formatYearBadge(props.periodLabel))
 const topWords = computed(() => getCleanTopWords(props.stats.top_words, 3).map(([w]) => w))
 
 const handleShare = () => {
   void sharePoster(posterRef.value, {
     filename: "rechat-recap.jpg",
-    caption: "📊 Мои итоги в чате · @tg_rechat_bot"
+    caption: t("share.personalCaption")
   })
 }
 
@@ -59,7 +66,9 @@ onMounted(() => {
 
       <div class="bg-[#f5f3ee] px-5 pt-5 pb-4">
         <div class="flex items-baseline justify-between gap-2">
-          <span class="text-xs font-semibold text-[#0b1220]/55">Участник</span>
+          <span class="text-xs font-semibold text-[#0b1220]/55">
+            {{ t("slides.finale.member") }}
+          </span>
           <span class="font-display max-w-[190px] truncate text-sm font-bold">
             {{ displayName }}
           </span>
@@ -72,11 +81,13 @@ onMounted(() => {
             {{ formatNumber(props.stats.total_messages) }}
           </div>
           <div class="mt-1.5 flex items-center justify-between">
-            <span class="text-xs font-semibold text-[#0b1220]/60">сообщений за период</span>
+            <span class="text-xs font-semibold text-[#0b1220]/60">
+              {{ t("slides.finale.messagesPeriod") }}
+            </span>
             <span
               class="font-display rounded-md bg-[#0b1220] px-2.5 py-0.5 text-[11px] font-bold text-[#ffeb3b]"
             >
-              #{{ props.stats.message_rank || "—" }} место
+              {{ t("slides.finale.rankBadge", { rank: props.stats.message_rank || "—" }) }}
             </span>
           </div>
         </div>
@@ -91,21 +102,27 @@ onMounted(() => {
       <div class="grid grid-cols-3 gap-2 bg-[#f5f3ee] px-5 pt-3 pb-4">
         <div>
           <div class="font-display text-lg font-extrabold text-[#1772e8]">
-            {{ props.stats.longest_streak }}д
+            {{ props.stats.longest_streak }}{{ t("units.daysShort") }}
           </div>
-          <div class="text-[11px] font-medium text-[#0b1220]/55">Стрик</div>
+          <div class="text-[11px] font-medium text-[#0b1220]/55">
+            {{ t("slides.finale.streak") }}
+          </div>
         </div>
         <div>
           <div class="font-display text-lg font-extrabold text-[#0b1220]">
             {{ formatNumber(props.stats.reactions_received) }}
           </div>
-          <div class="text-[11px] font-medium text-[#0b1220]/55">Реакций</div>
+          <div class="text-[11px] font-medium text-[#0b1220]/55">
+            {{ t("slides.finale.reactions") }}
+          </div>
         </div>
         <div>
           <div class="font-display text-lg font-extrabold text-[#0b1220]">
             {{ formatNumber(props.stats.unique_word_count) }}
           </div>
-          <div class="text-[11px] font-medium text-[#0b1220]/55">Слов</div>
+          <div class="text-[11px] font-medium text-[#0b1220]/55">
+            {{ t("slides.finale.words") }}
+          </div>
         </div>
       </div>
 
@@ -114,7 +131,7 @@ onMounted(() => {
           v-if="topWords.length"
           class="flex items-baseline justify-between gap-2"
         >
-          <span class="shrink-0 text-[#0b1220]/55">Топ слов</span>
+          <span class="shrink-0 text-[#0b1220]/55">{{ t("slides.finale.topWords") }}</span>
           <span class="font-display truncate font-bold text-[#0b1220]">
             {{ topWords.join(" · ") }}
           </span>
@@ -123,9 +140,9 @@ onMounted(() => {
           v-if="props.stats.most_active_date"
           class="flex items-baseline justify-between gap-2"
         >
-          <span class="shrink-0 text-[#0b1220]/55">Пик активности</span>
+          <span class="shrink-0 text-[#0b1220]/55">{{ t("slides.finale.peakActivity") }}</span>
           <span class="truncate font-semibold text-[#1772e8]">
-            {{ formatRussianDate(props.stats.most_active_date) }} ({{
+            {{ formatLocalizedDate(props.stats.most_active_date) }} ({{
               formatNumber(props.stats.max_messages_single_day)
             }})
           </span>
@@ -139,7 +156,7 @@ onMounted(() => {
       :disabled="isExporting"
       @click.stop="handleShare"
     >
-      {{ isExporting ? "Готовим картинку..." : "Поделиться" }}
+      {{ isExporting ? t("common.preparingImage") : t("common.share") }}
     </button>
 
     <div

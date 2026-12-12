@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { GroupRecapResponse } from "@/types"
 import {
-  formatDurationRu,
+  formatDuration,
+  formatLocalizedDate,
   formatMemberName,
   formatNumber,
-  formatRussianDate,
   getCleanTopWords,
-  mapReactions,
-  pluralize
+  mapReactions
 } from "@/utils/recap.utils"
 
 const props = withDefaults(
@@ -26,6 +26,8 @@ const props = withDefaults(
     chatId: ""
   }
 )
+
+const { t } = useI18n()
 
 const topMembers = computed(() => {
   const list = (props.group.leaderboards?.messages || []).slice(0, 7)
@@ -54,32 +56,32 @@ const totalAudioSec = computed(
 const mediaStats = computed(() =>
   [
     {
-      label: "Фото",
+      label: t("summary.group.mediaPhotos"),
       value: formatNumber(props.group.summary.total_photos),
       show: props.group.summary.total_photos > 0
     },
     {
-      label: "Стикеров",
+      label: t("summary.group.mediaStickers"),
       value: formatNumber(props.group.summary.total_stickers),
       show: props.group.summary.total_stickers > 0
     },
     {
-      label: "Голос/кружки",
-      value: formatDurationRu(totalAudioSec.value),
+      label: t("summary.group.mediaVoice"),
+      value: formatDuration(totalAudioSec.value),
       show: totalAudioSec.value >= 60
     },
     {
-      label: "Реакций",
+      label: t("summary.group.mediaReactions"),
       value: formatNumber(props.group.summary.total_reactions),
       show: props.group.summary.total_reactions > 0
     },
     {
-      label: "Правок",
+      label: t("summary.group.mediaEdited"),
       value: formatNumber(props.group.summary.total_edited),
       show: props.group.summary.total_edited > 0
     },
     {
-      label: "Ссылок",
+      label: t("summary.group.mediaLinks"),
       value: formatNumber(props.group.summary.total_links),
       show: props.group.summary.total_links > 0
     }
@@ -100,32 +102,32 @@ const mediaStats = computed(() =>
           text-class="text-[10px]"
         />
         <div class="truncate text-xs font-bold text-white/85">
-          {{
-            props.chatTitle
-              ? `${props.chatTitle} · ${props.periodLabel}`
-              : `История чата · ${props.periodLabel}`
-          }}
+          {{ `${props.chatTitle || t("summary.group.chatHistoryTitle")} · ${props.periodLabel}` }}
         </div>
       </div>
       <div class="font-display text-5xl leading-none font-black text-[#ffeb3b]">
         {{ formatNumber(props.group.summary.total_messages) }}
       </div>
       <div class="mt-1.5 text-sm font-semibold text-white/90">
-        {{ pluralize(props.group.summary.total_messages, "сообщение", "сообщения", "сообщений") }}
-        от {{ props.group.summary.active_users }} участников
+        {{
+          t("summary.group.membersCountLine", {
+            msgWord: t("units.messagePlural", props.group.summary.total_messages),
+            count: props.group.summary.active_users
+          })
+        }}
       </div>
       <div class="mt-1 text-xs text-white/70">
-        {{ formatRussianDate(props.group.summary.first_message_date) }} —
-        {{ formatRussianDate(props.group.summary.last_message_date) }}
+        {{ formatLocalizedDate(props.group.summary.first_message_date) }} —
+        {{ formatLocalizedDate(props.group.summary.last_message_date) }}
       </div>
 
       <div
         v-if="props.group.peak_day"
         class="mt-4 flex items-center justify-between rounded-2xl bg-black/25 px-4 py-2.5 text-xs font-bold"
       >
-        <span class="text-white/75">Пиковый день</span>
+        <span class="text-white/75">{{ t("summary.group.peakDay") }}</span>
         <span class="text-[#ffeb3b]">
-          {{ formatRussianDate(props.group.peak_day.date) }} ·
+          {{ formatLocalizedDate(props.group.peak_day.date) }} ·
           {{ formatNumber(props.group.peak_day.count) }}
         </span>
       </div>
@@ -135,7 +137,7 @@ const mediaStats = computed(() =>
       v-if="props.group.daily_timeline.length >= 2"
       class="rounded-3xl bg-white/[0.07] p-5"
     >
-      <div class="font-display mb-3 text-sm font-bold">Активность чата</div>
+      <div class="font-display mb-3 text-sm font-bold">{{ t("summary.group.chatActivity") }}</div>
       <ActivityChart
         :points="props.group.daily_timeline"
         bar-color-class="bg-white/30"
@@ -148,7 +150,9 @@ const mediaStats = computed(() =>
       v-if="topMembers.length"
       class="rounded-3xl bg-[#1636a8] p-5"
     >
-      <div class="font-display mb-3.5 text-base font-black text-[#ffeb3b]">Главные голоса</div>
+      <div class="font-display mb-3.5 text-base font-black text-[#ffeb3b]">
+        {{ t("summary.group.topVoices") }}
+      </div>
       <div class="flex flex-col gap-3">
         <div
           v-for="(member, idx) in topMembers"
@@ -187,7 +191,9 @@ const mediaStats = computed(() =>
       v-if="topDuets.length"
       class="rounded-3xl bg-[#7e168a] p-5"
     >
-      <div class="font-display mb-3.5 text-base font-black text-[#ffeb3b]">Дуэты чата</div>
+      <div class="font-display mb-3.5 text-base font-black text-[#ffeb3b]">
+        {{ t("summary.group.chatDuets") }}
+      </div>
       <div class="flex flex-col gap-2.5">
         <div
           v-for="(duet, idx) in topDuets"
@@ -224,7 +230,9 @@ const mediaStats = computed(() =>
       class="flex flex-col gap-3.5 rounded-3xl bg-[#b3123b] p-5"
     >
       <div class="flex items-baseline justify-between">
-        <span class="font-display text-base font-black text-[#ffd1dc]">Реакции и фанаты</span>
+        <span class="font-display text-base font-black text-[#ffd1dc]">
+          {{ t("summary.group.reactionsAndFans") }}
+        </span>
         <span class="font-display text-sm font-bold tabular-nums">
           {{ formatNumber(props.group.summary.total_reactions) }}
         </span>
@@ -291,7 +299,9 @@ const mediaStats = computed(() =>
       v-if="topWords.length"
       class="rounded-3xl bg-[#9a3412] p-5"
     >
-      <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">Словарь чата</div>
+      <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">
+        {{ t("summary.group.chatVocab") }}
+      </div>
       <div class="flex flex-wrap gap-2">
         <span
           v-for="([word, count], idx) in topWords"
@@ -311,7 +321,9 @@ const mediaStats = computed(() =>
       v-if="topForwards.length"
       class="rounded-3xl bg-[#0d5953] p-5"
     >
-      <div class="font-display mb-3 text-base font-black text-[#a7f3d0]">Переслано из каналов</div>
+      <div class="font-display mb-3 text-base font-black text-[#a7f3d0]">
+        {{ t("summary.group.forwardedFromChannels") }}
+      </div>
       <div class="flex flex-col gap-2.5">
         <div
           v-for="(fwd, idx) in topForwards"
@@ -334,7 +346,9 @@ const mediaStats = computed(() =>
       class="flex flex-col gap-4 rounded-3xl bg-[#541eb3] p-5"
     >
       <div v-if="topStickers.length">
-        <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">Топ стикеров чата</div>
+        <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">
+          {{ t("summary.group.topChatStickers") }}
+        </div>
         <div class="grid grid-cols-4 gap-2">
           <div
             v-for="st in topStickers"

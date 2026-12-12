@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatNumber, pluralize } from "@/utils/recap.utils"
+import { formatNumber } from "@/utils/recap.utils"
 
 const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const allDuets = computed(() => {
@@ -23,9 +25,7 @@ const allDuets = computed(() => {
 
 const heroDuet = computed(() => allDuets.value[0] ?? null)
 const otherDuets = computed(() => allDuets.value.slice(1, 4))
-const replyWord = computed(() =>
-  heroDuet.value ? pluralize(heroDuet.value.interactions, "ответ", "ответа", "ответов") : "ответов"
-)
+const replyWord = computed(() => t("units.replyPlural", heroDuet.value?.interactions ?? 0))
 
 onMounted(() => {
   if (!rootEl.value) return
@@ -49,8 +49,10 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Дуэты чата</h2>
-      <p class="mt-1 text-base text-white/85">Пары, которые отвечали друг другу чаще всех</p>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+        {{ t("slides.groupDuets.title") }}
+      </h2>
+      <p class="mt-1 text-base text-white/85">{{ t("slides.groupDuets.subtitle") }}</p>
     </div>
 
     <div class="my-auto flex flex-col gap-5 py-4">
@@ -59,7 +61,9 @@ onMounted(() => {
         class="anim-hero rounded-3xl bg-[#ffeb3b] p-6 text-[#3b0764] shadow-2xl"
       >
         <div class="flex items-center justify-between gap-3">
-          <div class="text-xs font-bold tracking-wider uppercase opacity-70">Дуэт #1</div>
+          <div class="text-xs font-bold tracking-wider uppercase opacity-70">
+            {{ t("slides.groupDuets.topBadge") }}
+          </div>
           <div class="flex shrink-0 items-center -space-x-3">
             <UserAvatar
               :user-id="heroDuet.user_a"

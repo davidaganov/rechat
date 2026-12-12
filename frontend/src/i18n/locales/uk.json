@@ -1,0 +1,320 @@
+{
+  "common": {
+    "close": "Закрити",
+    "back": "До списку чатів",
+    "guest": "Гість",
+    "member": "Учасник",
+    "you": "Ви",
+    "groupChat": "Груповий чат",
+    "chat": "Чат",
+    "allTime": "За весь час",
+    "yearLabel": "{year} рік",
+    "period": "Період",
+    "share": "Поділитися",
+    "preparingImage": "Готуємо картинку...",
+    "copiedCheck": "Скопійовано ✓",
+    "copyLink": "Скопіюйте посилання:"
+  },
+  "units": {
+    "secShort": "с",
+    "minShort": "хв",
+    "minFull": "хв",
+    "hourShort": "год",
+    "daysShort": "д",
+    "messagePlural": "повідомлення | повідомлення | повідомлень",
+    "replyPlural": "відповідь | відповіді | відповідей",
+    "repostPlural": "репост | репости | репостів",
+    "timePlural": "раз | рази | разів",
+    "participantGenitivePlural": "учасника | учасників | учасників",
+    "dayStreakPlural": "день поспіль | дні поспіль | днів поспіль",
+    "reactionPlural": "реакція | реакції | реакцій"
+  },
+  "hub": {
+    "title": "Підсумки",
+    "add": "Додати",
+    "snapshotMissing": "Знімок видалено або термін минув",
+    "updatedAt": "Оновлено {date}",
+    "readyToView": "Готово до перегляду",
+    "adminBadge": "Адмін",
+    "watch": "Дивитись",
+    "list": "Список",
+    "shareLink": "Поділитися посиланням",
+    "linkCopied": "Посилання скопійовано ✓",
+    "update": "Оновити",
+    "delete": "Видалити",
+    "deleteFromServerConfirm": "Видалити з сервера?",
+    "removeConfirm": "Прибрати?",
+    "emptyState": "У вас поки немає відкритих чатів. Додайте бота у свій чат або відкрийте посилання-запрошення від адміністратора чату.",
+    "copyLinkPrompt": "Скопіюйте посилання для учасників чату:"
+  },
+  "upload": {
+    "title": "Додати чат",
+    "addedTitle": "Чат додано",
+    "addedDesc": "Надішліть це посилання учасникам чату, щоб вони побачили свої підсумки",
+    "copy": "Скопіювати",
+    "openRecap": "Відкрити підсумки",
+    "step1": "1. Оберіть чат",
+    "refreshList": "Оновити список",
+    "checking": "Перевіряємо...",
+    "hasSnapshotUpdate": "Вже є знімок (можна оновити)",
+    "readyToUpload": "Готовий до завантаження",
+    "noOtherChatHint": "Немає іншого чату? Напишіть у ньому",
+    "orInline": "або",
+    "addBotInline": "додайте бота",
+    "emptyHintLead": "Щоб чат з'явився тут: додайте",
+    "emptyHintMid": "до чату або напишіть там",
+    "emptyHintTail": ".",
+    "supergroupHint": "У супергрупах краще видати боту статус адміна (усі права можна вимкнути), щоб учасники могли відкривати підсумки.",
+    "addBotButton": "+ Додати бота в чат",
+    "step2": "2. Експорт з Telegram Desktop",
+    "formatLabel": "Формат:",
+    "formatHint": "(папка експорту або .zip-архів)",
+    "stickersHintLead": "Позначте галочку",
+    "stickersHintAccent": "«Стікери»",
+    "stickersHintTail": ", інше не потрібне",
+    "chooseFolder": "Обрати папку",
+    "archive": "Архів",
+    "selectChatFirst": "Спочатку оберіть чат зі списку",
+    "onlyZipError": "Підтримуються лише папка експорту або .zip-архів",
+    "noResultJsonError": "Не знайдено файл result.json. Оберіть папку експорту Telegram або .zip-архів.",
+    "wrongChatError": "Експорт стосується чату «{name}», а обрано інший чат.",
+    "parseFailed": "Помилка обробки експорту",
+    "loadAdminChatsFailed": "Не вдалося завантажити список адмінських чатів",
+    "progressPreparing": "Підготовка...",
+    "progressParsing": "Читаємо повідомлення локально: {count}...",
+    "progressStickers": "Пакуємо стікери у зашифрований знімок...",
+    "progressEncrypting": "Шифруємо дані (AES-256-GCM)...",
+    "progressUploading": "Завантажуємо зашифрований знімок...",
+    "copyPrompt": "Скопіюйте посилання:"
+  },
+  "errors": {
+    "parserWorker": "Помилка фонового парсера",
+    "corruptedSnapshot": "Пошкоджений формат знімка",
+    "openDecryptFailed": "Не вдалося відкрити або розшифрувати чат",
+    "keyMissingSave": "Ключ шифрування цього чату ще не збережений у вашому профілі. Попросіть адміністратора надіслати посилання-запрошення.",
+    "initFailed": "Помилка ініціалізації",
+    "keyNotFound": "Ключ для цього чату не знайдено",
+    "deleteChatFailed": "Не вдалося видалити чат",
+    "zipInvalid": "Файл не є коректним .zip-архівом",
+    "zipToc": "Не вдалося прочитати зміст .zip-архіву",
+    "zip64Damaged": "Пошкоджений ZIP64-архів",
+    "zip64Missing": "Не знайдено заголовок ZIP64-архіву",
+    "zip64Header": "Пошкоджений заголовок ZIP64-архіву",
+    "zipStructure": "Пошкоджена структура .zip-архіву",
+    "zipEntryInvalid": "Некоректний запис у змісті .zip-архіву",
+    "zipEncrypted": "Зашифровані (з паролем) .zip-архіви не підтримуються",
+    "zipReadEntry": "Не вдалося прочитати файл усередині .zip-архіву",
+    "zipHeaderInvalid": "Некоректний заголовок файлу в .zip-архіві",
+    "zipCompression": "Метод стиснення ZIP ({method}) не підтримується. Використовуйте стандартний .zip.",
+    "zipNoResult": "В архіві не знайдено файл result.json. Переконайтеся, що експорт зроблено у форматі JSON.",
+    "noMessages": "У файлі не знайдено повідомлень чату. Переконайтеся, що обрано result.json конкретного чату у форматі JSON.",
+    "parseGeneric": "Не вдалося розібрати експорт чату"
+  },
+  "share": {
+    "sentToChat": "Надіслано в чат ✓",
+    "sentToBotDm": "Картинку надіслано в чат із @tg_rechat_bot ✓",
+    "savedLocally": "Картинку збережено",
+    "failed": "Не вдалося надіслати картинку",
+    "personalCaption": "📊 Мої підсумки в чаті · @tg_rechat_bot",
+    "groupCaption": "📊 Підсумки {target} · @tg_rechat_bot",
+    "groupCaptionDefault": "чату"
+  },
+  "chart": {
+    "byMonths": "По місяцях",
+    "recentDays": "Останні активні дні"
+  },
+  "stories": {
+    "personalTab": "Особистий",
+    "groupTab": "Увесь чат",
+    "allButton": "Усе",
+    "storiesButton": "Сторіс",
+    "openSummaryAria": "Відкрити всі підсумки на одній сторінці",
+    "openStoriesAria": "Повернутися до сторіс",
+    "pauseAria": "Пауза",
+    "resumeAria": "Продовжити",
+    "noPersonalTitle": "Немає особистої статистики",
+    "noPersonalDesc": "Ваш Telegram ID не знайдено в цьому експорті. Подивіться загальну історію чату.",
+    "openGroupButton": "Відкрити історію чату"
+  },
+  "slides": {
+    "intro": {
+      "topLine": "Твій чат",
+      "bottomLine": "у цифрах",
+      "cta": "Поїхали →"
+    },
+    "volume": {
+      "leaderBadge": "Лідер чату · #1 місце",
+      "rankBadge": "#{rank} місце в чаті",
+      "heading": "Ви не мовчали",
+      "chatShare": "Частка всіх повідомлень чату",
+      "perDay": "повідомлень на день",
+      "avgChars": "символів у середньому"
+    },
+    "peakDay": {
+      "title": "Найгучніший день",
+      "perSingleDay": "{word} за одну добу"
+    },
+    "rhythm": {
+      "title": "Ваш ритм",
+      "activeDaysFallback": "активних днів",
+      "consistency": "Регулярність"
+    },
+    "stickers": {
+      "title": "Головний стікер",
+      "totalSent": "Всього надіслано {count}"
+    },
+    "words": {
+      "title": "Словник року",
+      "uniqueCount": "{count} унікальних слів",
+      "frequentEmojis": "Часті емодзі в тексті"
+    },
+    "reactions": {
+      "title": "Реакції на ваші повідомлення",
+      "receivedSuffix": "{word} отримано",
+      "tapHint": "Тапай по реакціях",
+      "givenTotal": "Ви поставили {count} реакцій"
+    },
+    "duets": {
+      "title": "Головний дует",
+      "subtitle": "З ким ви найчастіше листувалися",
+      "topCompanion": "Співрозмовник #1",
+      "mutualSuffix": "{word} одне одному",
+      "youArrow": "Ви → {count}",
+      "arrowYou": "{count} ← Вам"
+    },
+    "habits": {
+      "title": "Почерк у чаті",
+      "subtitle": "Те, що вирізняє саме вас",
+      "streakLabel": "повідомлень поспіль без паузи",
+      "editedLabel": "разів відредагували повідомлення",
+      "voiceLabel": "у голосових і кружечках",
+      "photosLabel": "надісланих фото",
+      "questionsLabel": "поставлених запитань",
+      "capsLabel": "повідомлень капсом",
+      "topForwards": "Топ репостів"
+    },
+    "domains": {
+      "title": "Головні посилання",
+      "totalSent": "Всього надіслано",
+      "linksWord": "посилань",
+      "topSource": "Топ-1 джерело",
+      "times": "раз(и)"
+    },
+    "finale": {
+      "member": "Учасник",
+      "messagesPeriod": "повідомлень за період",
+      "rankBadge": "#{rank} місце",
+      "streak": "Стрік",
+      "reactions": "Реакцій",
+      "words": "Слів",
+      "topWords": "Топ слів",
+      "peakActivity": "Пік активності"
+    },
+    "groupOverview": {
+      "subtitle": "Історія чату · {period}",
+      "fromMembers": "{msgWord} від {count} {usersWord}",
+      "peakDay": "Піковий день"
+    },
+    "groupLeaders": {
+      "title": "Головні голоси",
+      "subtitle": "Хто написав найбільше повідомлень"
+    },
+    "groupDuets": {
+      "title": "Дуети чату",
+      "subtitle": "Пари, які відповідали одне одному найчастіше",
+      "topBadge": "Дует #1"
+    },
+    "groupReactions": {
+      "title": "Реакції чату",
+      "subtitle": "Найпопулярніші емоції",
+      "pairCount": "{count} реакцій",
+      "mostReceived": "Зібрав найбільше",
+      "mostGenerous": "Найщедріший"
+    },
+    "groupWords": {
+      "title": "Словник чату",
+      "subtitle": "Що тут пишуть найчастіше",
+      "inChatSuffix": "{word} у чаті",
+      "topEmojis": "Топ емодзі всього чату"
+    },
+    "groupForwards": {
+      "title": "Переслано в чат",
+      "subtitle": "Головні канали-постачальники новин і мемів",
+      "forwardedFromRank": "Переслано з каналу · #{rank}"
+    },
+    "groupMedia": {
+      "stickerTitle": "Стікер року",
+      "stickerSubtitle": "Головний візуальний мем чату",
+      "stickerTimes": "разів",
+      "mediaTitle": "Медіа чату",
+      "mediaSubtitle": "Чим ділилися крім тексту",
+      "photosChip": "Фото",
+      "stickersChip": "Стікерів",
+      "voiceChip": "Голос і кружечки",
+      "editedChip": "Правок",
+      "photosStat": "Фотографій",
+      "stickersStat": "Стікерів",
+      "voiceStat": "Голос і кружечки",
+      "videoStat": "Відео",
+      "editedStat": "Виправлено повідомлень"
+    },
+    "groupFinale": {
+      "chatPrefix": "RECHAT · {title}",
+      "defaultChat": "ЧАТ",
+      "messagesInChat": "повідомлень у чаті",
+      "membersCount": "{count} ос.",
+      "topVoices": "Головні голоси",
+      "peakDay": "Піковий день",
+      "media": "Медіа",
+      "mediaCounts": "{photos} фото · {stickers} стікерів"
+    }
+  },
+  "summary": {
+    "personal": {
+      "rankBadge": "#{rank} місце",
+      "chatShare": "Частка в чаті",
+      "bestStreak": "Найкращий стрік",
+      "streakDays": "{count} дн.",
+      "activeDaysPct": "{pct}% активних днів",
+      "reactions": "Реакції",
+      "givenCount": "Поставлено: {count}",
+      "loudestDay": "Найгучніший день",
+      "activityDynamics": "Динаміка активності",
+      "topDuet": "Головний дует",
+      "mutualReplies": "відповідей одне одному",
+      "favoriteStickers": "Улюблені стікери",
+      "totalCount": "Всього: {count}",
+      "topWords": "Топ слів",
+      "uniqueShort": "{count} унік.",
+      "receivedReactions": "Отримані реакції",
+      "habits": "Почерк у чаті",
+      "streakChipLabel": "Поспіль",
+      "streakChipValue": "{count} повід.",
+      "editedChipLabel": "Правок",
+      "voiceChipLabel": "Голос/круж.",
+      "photosChipLabel": "Фото",
+      "questionsChipLabel": "Запитань",
+      "capsChipLabel": "Капсом",
+      "topLinks": "Головні посилання ({count})",
+      "topForwards": "Топ репостів"
+    },
+    "group": {
+      "chatHistoryTitle": "Історія чату",
+      "membersCountLine": "{msgWord} від {count} учасників",
+      "peakDay": "Піковий день",
+      "chatActivity": "Активність чату",
+      "topVoices": "Головні голоси",
+      "chatDuets": "Дуети чату",
+      "reactionsAndFans": "Реакції та фанати",
+      "chatVocab": "Словник чату",
+      "forwardedFromChannels": "Переслано з каналів",
+      "topChatStickers": "Топ стікерів чату",
+      "mediaPhotos": "Фото",
+      "mediaStickers": "Стікерів",
+      "mediaVoice": "Голос/круж.",
+      "mediaReactions": "Реакцій",
+      "mediaEdited": "Правок",
+      "mediaLinks": "Посилань"
+    }
+  }
+}

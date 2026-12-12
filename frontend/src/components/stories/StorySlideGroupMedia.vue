@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatDurationRu, formatNumber } from "@/utils/recap.utils"
+import { formatDuration, formatNumber } from "@/utils/recap.utils"
 
 const props = defineProps<{
   group: GroupRecapResponse
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const heroSticker = computed(() => props.group.top_stickers?.[0] ?? null)
@@ -24,25 +26,25 @@ const mediaBadges = computed(() =>
   [
     {
       id: "photos",
-      label: "Фото",
+      label: t("slides.groupMedia.photosChip"),
       value: formatNumber(props.group.summary.total_photos),
       show: props.group.summary.total_photos > 0
     },
     {
       id: "stickers",
-      label: "Стикеров",
+      label: t("slides.groupMedia.stickersChip"),
       value: formatNumber(props.group.summary.total_stickers),
       show: props.group.summary.total_stickers > 0
     },
     {
       id: "audio",
-      label: "Голос и кружки",
-      value: formatDurationRu(totalAudioSec.value),
+      label: t("slides.groupMedia.voiceChip"),
+      value: formatDuration(totalAudioSec.value),
       show: totalAudioSec.value >= 60
     },
     {
       id: "edited",
-      label: "Правок",
+      label: t("slides.groupMedia.editedChip"),
       value: formatNumber(props.group.summary.total_edited),
       show: props.group.summary.total_edited > 0
     }
@@ -55,28 +57,28 @@ const mediaOverviewCards = computed(() =>
   [
     {
       id: "photos",
-      label: "Фотографий",
+      label: t("slides.groupMedia.photosStat"),
       value: formatNumber(props.group.summary.total_photos),
       accent: true,
       show: props.group.summary.total_photos > 0
     },
     {
       id: "stickers",
-      label: "Стикеров",
+      label: t("slides.groupMedia.stickersStat"),
       value: formatNumber(props.group.summary.total_stickers),
       accent: false,
       show: props.group.summary.total_stickers > 0
     },
     {
       id: "audio",
-      label: "Голос и кружки",
-      value: formatDurationRu(totalAudioSec.value),
+      label: t("slides.groupMedia.voiceStat"),
+      value: formatDuration(totalAudioSec.value),
       accent: false,
       show: totalAudioSec.value >= 60
     },
     {
       id: "video",
-      label: "Видео",
+      label: t("slides.groupMedia.videoStat"),
       value: formatNumber(props.group.summary.total_video),
       accent: false,
       show: props.group.summary.total_video > 0
@@ -90,7 +92,7 @@ const mediaOverviewCards = computed(() =>
     },
     {
       id: "edited",
-      label: "Исправлено сообщений",
+      label: t("slides.groupMedia.editedStat"),
       value: formatNumber(props.group.summary.total_edited),
       accent: false,
       show: props.group.summary.total_edited > 0
@@ -131,8 +133,10 @@ onMounted(() => {
   >
     <template v-if="heroSticker">
       <div class="anim-up relative z-10 pt-1">
-        <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Стикер года</h2>
-        <p class="mt-1 text-sm text-white/85">Главный визуальный мем чата</p>
+        <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+          {{ t("slides.groupMedia.stickerTitle") }}
+        </h2>
+        <p class="mt-1 text-sm text-white/85">{{ t("slides.groupMedia.stickerSubtitle") }}</p>
       </div>
 
       <div class="relative my-auto flex flex-col items-center">
@@ -158,7 +162,7 @@ onMounted(() => {
           class="anim-up font-display relative z-10 mt-4 rounded-full bg-[#ffeb3b] px-6 py-2 text-xl font-black text-[#2a0e6b] shadow-xl"
         >
           <AnimatedCounter :value="heroSticker.count" />
-          раз
+          {{ t("units.timePlural", heroSticker.count) }}
         </div>
       </div>
 
@@ -203,8 +207,10 @@ onMounted(() => {
 
     <template v-else>
       <div class="anim-up relative z-10 pt-1">
-        <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Медиа чата</h2>
-        <p class="mt-1 text-sm text-white/85">Чем делились помимо текста</p>
+        <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+          {{ t("slides.groupMedia.mediaTitle") }}
+        </h2>
+        <p class="mt-1 text-sm text-white/85">{{ t("slides.groupMedia.mediaSubtitle") }}</p>
       </div>
 
       <div class="relative z-10 my-auto flex w-full max-w-sm flex-col gap-3.5">

@@ -1,0 +1,320 @@
+{
+  "common": {
+    "close": "Yopish",
+    "back": "Chatlar roʻyxatiga",
+    "guest": "Mehmon",
+    "member": "Ishtirokchi",
+    "you": "Siz",
+    "groupChat": "Guruh chati",
+    "chat": "Chat",
+    "allTime": "Barcha vaqt",
+    "yearLabel": "{year}-yil",
+    "period": "Davr",
+    "share": "Ulashish",
+    "preparingImage": "Rasm tayyorlanmoqda...",
+    "copiedCheck": "Nusxalandi ✓",
+    "copyLink": "Havolani nusxalang:"
+  },
+  "units": {
+    "secShort": "s",
+    "minShort": "d",
+    "minFull": "daq",
+    "hourShort": "s",
+    "daysShort": "k",
+    "messagePlural": "xabar",
+    "replyPlural": "javob",
+    "repostPlural": "repost",
+    "timePlural": "marta",
+    "participantGenitivePlural": "ishtirokchi",
+    "dayStreakPlural": "kun ketma-ket",
+    "reactionPlural": "reaksiya"
+  },
+  "hub": {
+    "title": "Yakuni",
+    "add": "Qoʻshish",
+    "snapshotMissing": "Maʼlumot oʻchirilgan yoki muddati tugagan",
+    "updatedAt": "Yangilandi: {date}",
+    "readyToView": "Koʻrishga tayyor",
+    "adminBadge": "Admin",
+    "watch": "Koʻrish",
+    "list": "Roʻyxat",
+    "shareLink": "Havolani ulashish",
+    "linkCopied": "Havola nusxalandi ✓",
+    "update": "Yangilash",
+    "delete": "Oʻchirish",
+    "deleteFromServerConfirm": "Serverdan oʻchirilsinmi?",
+    "removeConfirm": "Olib tashlansinmi?",
+    "emptyState": "Hozircha ochiq chatlaringiz yoʻq. Botni chatingizga qoʻshing yoki chat adminidan taklif havolasini oching.",
+    "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:"
+  },
+  "upload": {
+    "title": "Chat qoʻshish",
+    "addedTitle": "Chat qoʻshildi",
+    "addedDesc": "Chat aʼzolari oʻz yakunlarini koʻrishi uchun ushbu havolani yuboring",
+    "copy": "Nusxalash",
+    "openRecap": "Yakunlarni ochish",
+    "step1": "1. Chatni tanlang",
+    "refreshList": "Roʻyxatni yangilash",
+    "checking": "Tekshirilmoqda...",
+    "hasSnapshotUpdate": "Maʼlumot bor (yangilash mumkin)",
+    "readyToUpload": "Yuklashga tayyor",
+    "noOtherChatHint": "Boshqa chat koʻrinmayaptimi? Unda",
+    "orInline": "yozing yoki",
+    "addBotInline": "botni qoʻshing",
+    "emptyHintLead": "Chat bu yerda chiqishi uchun:",
+    "emptyHintMid": "ni chatga qoʻshing yoki u yerda",
+    "emptyHintTail": "yuboring.",
+    "supergroupHint": "Superguruhlarda aʼzolar natijani ochishi uchun botga admin maqomini bering (barcha huquqlarni oʻchirib qoʻyish mumkin).",
+    "addBotButton": "+ Botni chatga qoʻshish",
+    "step2": "2. Telegram Desktopʼdan eksport",
+    "formatLabel": "Format:",
+    "formatHint": "(eksport papkasi yoki .zip arxiv)",
+    "stickersHintLead": "Faqat",
+    "stickersHintAccent": "«Stikerlar»",
+    "stickersHintTail": "ni belgilang, qolgani shart emas",
+    "chooseFolder": "Papka tanlash",
+    "archive": "Arxiv",
+    "selectChatFirst": "Avval roʻyxatdan chatni tanlang",
+    "onlyZipError": "Faqat eksport papkasi yoki .zip arxiv qoʻllab-quvvatlanadi",
+    "noResultJsonError": "result.json fayli topilmadi. Telegram eksport papkasi yoki .zip arxivni tanlang.",
+    "wrongChatError": "Eksport «{name}» chatiga tegishli, boshqa chat tanlangan.",
+    "parseFailed": "Eksportni qayta ishlashda xatolik",
+    "loadAdminChatsFailed": "Admin chatlari roʻyxatini yuklab boʻlmadi",
+    "progressPreparing": "Tayyorlanmoqda...",
+    "progressParsing": "Xabarlar lokal oʻqilmoqda: {count}...",
+    "progressStickers": "Stikerlar shifrlangan paketga joylanmoqda...",
+    "progressEncrypting": "Maʼlumotlar shifrlanmoqda (AES-256-GCM)...",
+    "progressUploading": "Shifrlangan paket yuklanmoqda...",
+    "copyPrompt": "Havolani nusxalang:"
+  },
+  "errors": {
+    "parserWorker": "Fon parseri xatosi",
+    "corruptedSnapshot": "Maʼlumot formati buzilgan",
+    "openDecryptFailed": "Chatni ochish yoki deshifrlash amalga oshmadi",
+    "keyMissingSave": "Bu chatning shifrlash kaliti hali profilingizda saqlanmagan. Admindan taklif havolasini soʻrang.",
+    "initFailed": "Ishga tushirish xatosi",
+    "keyNotFound": "Bu chat uchun kalit topilmadi",
+    "deleteChatFailed": "Chatni oʻchirib boʻlmadi",
+    "zipInvalid": "Fayl toʻgʻri .zip arxiv emas",
+    "zipToc": ".zip arxiv mundarijasini oʻqib boʻlmadi",
+    "zip64Damaged": "ZIP64 arxivi buzilgan",
+    "zip64Missing": "ZIP64 arxiv sarlavhasi topilmadi",
+    "zip64Header": "ZIP64 sarlavhasi buzilgan",
+    "zipStructure": ".zip arxiv tuzilmasi buzilgan",
+    "zipEntryInvalid": ".zip arxiv mundarijasida notoʻgʻri yozuv",
+    "zipEncrypted": "Parol bilan himoyalangan .zip arxivlar qoʻllab-quvvatlanmaydi",
+    "zipReadEntry": ".zip arxiv ichidagi faylni oʻqib boʻlmadi",
+    "zipHeaderInvalid": ".zip arxiv ichidagi fayl sarlavhasi notoʻgʻri",
+    "zipCompression": "ZIP siqish usuli ({method}) qoʻllab-quvvatlanmaydi. Oddiy .zip ishlating.",
+    "zipNoResult": "Arxiv ichida result.json topilmadi. Eksport JSON formatida ekaniga ishonch hosil qiling.",
+    "noMessages": "Faylda chat xabarlari topilmadi. Chatning JSON formatidagi result.json faylini tanlaganingizga ishonch hosil qiling.",
+    "parseGeneric": "Chat eksportini oʻqib boʻlmadi"
+  },
+  "share": {
+    "sentToChat": "Chatga yuborildi ✓",
+    "sentToBotDm": "Rasm @tg_rechat_bot chatiga yuborildi ✓",
+    "savedLocally": "Rasm saqlandi",
+    "failed": "Rasmni yuborib boʻlmadi",
+    "personalCaption": "📊 Chatdagi shaxsiy yakunlarim · @tg_rechat_bot",
+    "groupCaption": "📊 {target} yakunlari · @tg_rechat_bot",
+    "groupCaptionDefault": "chat"
+  },
+  "chart": {
+    "byMonths": "Oylar boʻyicha",
+    "recentDays": "Oxirgi faol kunlar"
+  },
+  "stories": {
+    "personalTab": "Shaxsiy",
+    "groupTab": "Butun chat",
+    "allButton": "Barchasi",
+    "storiesButton": "Storis",
+    "openSummaryAria": "Barcha yakunlarni bitta sahifada ochish",
+    "openStoriesAria": "Storisga qaytish",
+    "pauseAria": "Pauza",
+    "resumeAria": "Davom ettirish",
+    "noPersonalTitle": "Shaxsiy statistika yoʻq",
+    "noPersonalDesc": "Telegram IDʼingiz ushbu eksportda topilmadi. Umumiy chat tarixini koʻring.",
+    "openGroupButton": "Chat tarixini ochish"
+  },
+  "slides": {
+    "intro": {
+      "topLine": "Chatingiz",
+      "bottomLine": "raqamlarda",
+      "cta": "Ketdik →"
+    },
+    "volume": {
+      "leaderBadge": "Chat yetakchisi · #1 oʻrin",
+      "rankBadge": "Chatda #{rank}-oʻrin",
+      "heading": "Siz jim turmadingiz",
+      "chatShare": "Chatdagi jami xabarlar ulushi",
+      "perDay": "kuniga oʻrtacha xabar",
+      "avgChars": "oʻrtacha belgi"
+    },
+    "peakDay": {
+      "title": "Eng faol kun",
+      "perSingleDay": "bir kunda {word}"
+    },
+    "rhythm": {
+      "title": "Sizning ritmingiz",
+      "activeDaysFallback": "faol kun",
+      "consistency": "Muntazamlik"
+    },
+    "stickers": {
+      "title": "Asosiy stiker",
+      "totalSent": "Jami yuborilgan: {count}"
+    },
+    "words": {
+      "title": "Yil lugʻati",
+      "uniqueCount": "{count} ta noyob soʻz",
+      "frequentEmojis": "Matndagi koʻp ishlatilgan emojilar"
+    },
+    "reactions": {
+      "title": "Xabarlaringizga reaksiyalar",
+      "receivedSuffix": "{word} olindi",
+      "tapHint": "Reaksiyalarni bosing",
+      "givenTotal": "Siz {count} ta reaksiya qoldirdingiz"
+    },
+    "duets": {
+      "title": "Asosiy duet",
+      "subtitle": "Eng koʻp yozishgan insoningiz",
+      "topCompanion": "#1 suhbatdosh",
+      "mutualSuffix": "oʻzaro {word}",
+      "youArrow": "Siz → {count}",
+      "arrowYou": "{count} ← Sizga"
+    },
+    "habits": {
+      "title": "Chatdagi uslub",
+      "subtitle": "Sizni ajratib turadigan jihatlar",
+      "streakLabel": "tanaffussiz ketma-ket xabar",
+      "editedLabel": "marta xabar tahrirlangan",
+      "voiceLabel": "ovozli va doirachalar",
+      "photosLabel": "yuborilgan rasm",
+      "questionsLabel": "berilgan savol",
+      "capsLabel": "kaps bilan xabar",
+      "topForwards": "Top repostlar"
+    },
+    "domains": {
+      "title": "Asosiy havolalar",
+      "totalSent": "Jami yuborilgan",
+      "linksWord": "havola",
+      "topSource": "#1 manba",
+      "times": "marta"
+    },
+    "finale": {
+      "member": "Ishtirokchi",
+      "messagesPeriod": "davr ichidagi xabar",
+      "rankBadge": "#{rank}-oʻrin",
+      "streak": "Strik",
+      "reactions": "Reaksiya",
+      "words": "Soʻz",
+      "topWords": "Top soʻzlar",
+      "peakActivity": "Faollik choʻqqisi"
+    },
+    "groupOverview": {
+      "subtitle": "Chat tarixi · {period}",
+      "fromMembers": "{count} ta {usersWord}dan {msgWord}",
+      "peakDay": "Eng faol kun"
+    },
+    "groupLeaders": {
+      "title": "Asosiy ovozlar",
+      "subtitle": "Eng koʻp xabar yozganlar"
+    },
+    "groupDuets": {
+      "title": "Chat duetlari",
+      "subtitle": "Bir-biriga eng koʻp javob bergan juftliklar",
+      "topBadge": "#1 duet"
+    },
+    "groupReactions": {
+      "title": "Chat reaksiyalari",
+      "subtitle": "Eng mashhur emojilar",
+      "pairCount": "{count} ta reaksiya",
+      "mostReceived": "Eng koʻp yiqqan",
+      "mostGenerous": "Eng saxiy"
+    },
+    "groupWords": {
+      "title": "Chat lugʻati",
+      "subtitle": "Bu yerda eng koʻp yoziladigan soʻzlar",
+      "inChatSuffix": "{word} chatda",
+      "topEmojis": "Chatdagi top emojilar"
+    },
+    "groupForwards": {
+      "title": "Chatga uzatilgan",
+      "subtitle": "Yangilik va memlarning asosiy kanallari",
+      "forwardedFromRank": "Kanaldan uzatilgan · #{rank}"
+    },
+    "groupMedia": {
+      "stickerTitle": "Yil stikeri",
+      "stickerSubtitle": "Chatning asosiy vizual memi",
+      "stickerTimes": "marta",
+      "mediaTitle": "Chat mediasi",
+      "mediaSubtitle": "Matndan tashqari ulashilganlar",
+      "photosChip": "Rasm",
+      "stickersChip": "Stiker",
+      "voiceChip": "Ovozli va doira",
+      "editedChip": "Tahrir",
+      "photosStat": "Rasmlar",
+      "stickersStat": "Stikerlar",
+      "voiceStat": "Ovozli va doira",
+      "videoStat": "Video",
+      "editedStat": "Tahrirlangan xabar"
+    },
+    "groupFinale": {
+      "chatPrefix": "RECHAT · {title}",
+      "defaultChat": "CHAT",
+      "messagesInChat": "chatdagi xabarlar",
+      "membersCount": "{count} kishi",
+      "topVoices": "Asosiy ovozlar",
+      "peakDay": "Eng faol kun",
+      "media": "Media",
+      "mediaCounts": "{photos} rasm · {stickers} stiker"
+    }
+  },
+  "summary": {
+    "personal": {
+      "rankBadge": "#{rank}-oʻrin",
+      "chatShare": "Chatdagi ulush",
+      "bestStreak": "Eng yaxshi strik",
+      "streakDays": "{count} k.",
+      "activeDaysPct": "{pct}% faol kunlar",
+      "reactions": "Reaksiyalar",
+      "givenCount": "Berilgan: {count}",
+      "loudestDay": "Eng faol kun",
+      "activityDynamics": "Faollik dinamikasi",
+      "topDuet": "Asosiy duet",
+      "mutualReplies": "oʻzaro javob",
+      "favoriteStickers": "Sevimli stikerlar",
+      "totalCount": "Jami: {count}",
+      "topWords": "Top soʻzlar",
+      "uniqueShort": "{count} noyob",
+      "receivedReactions": "Olingan reaksiyalar",
+      "habits": "Chatdagi uslub",
+      "streakChipLabel": "Ketma-ket",
+      "streakChipValue": "{count} xabar",
+      "editedChipLabel": "Tahrir",
+      "voiceChipLabel": "Ovoz/doira",
+      "photosChipLabel": "Rasm",
+      "questionsChipLabel": "Savollar",
+      "capsChipLabel": "Kaps",
+      "topLinks": "Asosiy havolalar ({count})",
+      "topForwards": "Top repostlar"
+    },
+    "group": {
+      "chatHistoryTitle": "Chat tarixi",
+      "membersCountLine": "{count} ishtirokchidan {msgWord}",
+      "peakDay": "Eng faol kun",
+      "chatActivity": "Chat faolligi",
+      "topVoices": "Asosiy ovozlar",
+      "chatDuets": "Chat duetlari",
+      "reactionsAndFans": "Reaksiyalar va fanatlar",
+      "chatVocab": "Chat lugʻati",
+      "forwardedFromChannels": "Kanallardan uzatilgan",
+      "topChatStickers": "Chatning top stikerlari",
+      "mediaPhotos": "Rasm",
+      "mediaStickers": "Stiker",
+      "mediaVoice": "Ovoz/doira",
+      "mediaReactions": "Reaksiya",
+      "mediaEdited": "Tahrir",
+      "mediaLinks": "Havola"
+    }
+  }
+}

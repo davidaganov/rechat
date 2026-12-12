@@ -39,6 +39,37 @@ const fetchTelegramJson = async (url: string): Promise<TgApiErrorResponse | null
   return (await resp.json().catch(() => null)) as TgApiErrorResponse | null
 }
 
+export interface ChatAdminMember {
+  userId: number
+  role: "creator" | "administrator"
+}
+
+export const getChatAdministrators = async (
+  token: string,
+  chatId: string | number
+): Promise<ChatAdminMember[] | null> => {
+  try {
+    const url = new URL(tgApiUrl(token, "getChatAdministrators"))
+    url.searchParams.set("chat_id", String(chatId))
+    const data = await fetchTelegramJson(url.toString())
+    if (!data?.ok || !Array.isArray(data.result)) {
+      return null
+    }
+    const admins: ChatAdminMember[] = []
+    for (const item of data.result) {
+      if (typeof item !== "object" || item === null) continue
+      const rec = item as { status?: string; user?: { id?: number; is_bot?: boolean } }
+      if (!rec.user?.id || rec.user.is_bot) continue
+      if (rec.status === "creator" || rec.status === "administrator") {
+        admins.push({ userId: rec.user.id, role: rec.status })
+      }
+    }
+    return admins
+  } catch {
+    return null
+  }
+}
+
 export const getChatMemberRole = async (
   token: string,
   chatId: string | number,
@@ -69,6 +100,13 @@ export const getChatMemberRole = async (
       status === "restricted"
     ) {
       role = status
+    } else if (!data?.ok) {
+      // Non-admin bots in supergroups may get 400 on getChatMember; getChatAdministrators still works for admins
+      const admins = await getChatAdministrators(token, chatId)
+      const adminMatch = admins?.find((a) => a.userId === userId)
+      if (adminMatch) {
+        role = adminMatch.role
+      }
     }
 
     await putEdgeCachedRole(chatId, userId, role)

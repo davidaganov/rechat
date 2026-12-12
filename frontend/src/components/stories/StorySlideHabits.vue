@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import type { UserStats } from "@/types"
-import { formatDurationRu, formatNumber } from "@/utils/recap.utils"
+import { formatDuration, formatNumber } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const audioVideoSeconds = computed(
@@ -26,32 +28,32 @@ const notableHabits = computed(() => {
   const candidates = [
     {
       display: formatNumber(props.stats.consecutive_message_max),
-      label: "сообщений подряд без паузы",
+      label: t("slides.habits.streakLabel"),
       show: props.stats.consecutive_message_max >= 5
     },
     {
       display: formatNumber(props.stats.edited_count),
-      label: "раз отредактировали сообщения",
+      label: t("slides.habits.editedLabel"),
       show: props.stats.edited_count >= 10
     },
     {
-      display: formatDurationRu(audioVideoSeconds.value),
-      label: "в голосовых и кружках",
+      display: formatDuration(audioVideoSeconds.value),
+      label: t("slides.habits.voiceLabel"),
       show: audioVideoSeconds.value >= 30
     },
     {
       display: formatNumber(props.stats.photo_count),
-      label: "отправленных фото",
+      label: t("slides.habits.photosLabel"),
       show: props.stats.photo_count >= 5
     },
     {
       display: formatNumber(props.stats.question_count),
-      label: "заданных вопросов",
+      label: t("slides.habits.questionsLabel"),
       show: props.stats.question_count >= 10
     },
     {
       display: formatNumber(props.stats.caps_messages),
-      label: "сообщений капсом",
+      label: t("slides.habits.capsLabel"),
       show: props.stats.caps_messages >= 5
     }
   ]
@@ -77,8 +79,10 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight">Почерк в чате</h2>
-      <p class="mt-1 text-base text-white/80">То, что отличает именно вас</p>
+      <h2 class="font-display text-3xl font-black tracking-tight">
+        {{ t("slides.habits.title") }}
+      </h2>
+      <p class="mt-1 text-base text-white/80">{{ t("slides.habits.subtitle") }}</p>
     </div>
 
     <div class="my-auto flex flex-col gap-3.5 py-4">
@@ -101,7 +105,7 @@ onMounted(() => {
       v-if="topForwardSource"
       class="habit-card flex items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-3 text-xs"
     >
-      <span class="shrink-0 text-white/75">Топ репостов</span>
+      <span class="shrink-0 text-white/75">{{ t("slides.habits.topForwards") }}</span>
       <span class="font-display truncate font-bold text-[#ffeb3b]">
         {{ topForwardSource.name }} · ×{{ formatNumber(topForwardSource.count) }}
       </span>

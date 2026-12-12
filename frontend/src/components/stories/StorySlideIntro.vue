@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { TelegramUserInfo, UserStats } from "@/types"
-import { formatRussianDate } from "@/utils/recap.utils"
+import { formatLocalizedDate, formatYearBadge } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
@@ -16,16 +17,17 @@ const emit = defineEmits<{
   next: []
 }>()
 
+const { t } = useI18n()
 const vibration = useVibration()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const displayName = computed(() => {
   if (props.tgUser.first_name) return props.tgUser.first_name
   if (props.tgUser.username) return `@${props.tgUser.username}`
-  return props.stats.first_name || "Участник"
+  return props.stats.first_name || t("common.member")
 })
 
-const yearBadge = computed(() => props.periodLabel.replace(" год", ""))
+const yearBadge = computed(() => formatYearBadge(props.periodLabel))
 
 const handleStart = () => {
   vibration.light()
@@ -74,12 +76,12 @@ onMounted(() => {
       <div
         class="anim-title font-display text-[clamp(32px,9.8vw,52px)] leading-[1.02] font-black tracking-tight text-white"
       >
-        Твой чат
+        {{ t("slides.intro.topLine") }}
       </div>
       <div
         class="anim-title font-display mt-1 text-[clamp(32px,9.8vw,52px)] leading-[1.02] font-black tracking-tight text-[#ffeb3b]"
       >
-        в цифрах
+        {{ t("slides.intro.bottomLine") }}
       </div>
 
       <div class="anim-title mt-8 flex items-center gap-4 rounded-3xl bg-black/25 p-5">
@@ -93,8 +95,8 @@ onMounted(() => {
         <div class="min-w-0">
           <div class="font-display truncate text-xl font-bold">{{ displayName }}</div>
           <div class="mt-0.5 text-xs text-white/80">
-            {{ formatRussianDate(props.stats.first_message_date) }} —
-            {{ formatRussianDate(props.stats.last_message_date) }}
+            {{ formatLocalizedDate(props.stats.first_message_date) }} —
+            {{ formatLocalizedDate(props.stats.last_message_date) }}
           </div>
         </div>
       </div>
@@ -106,7 +108,7 @@ onMounted(() => {
         class="font-display w-full rounded-full bg-white py-4 text-base font-black tracking-tight text-[#0b3b75] shadow-xl transition-transform active:scale-[0.98]"
         @click.stop="handleStart"
       >
-        Поехали →
+        {{ t("slides.intro.cta") }}
       </button>
     </div>
   </div>

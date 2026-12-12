@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { UserStats } from "@/types"
 import { formatNumber, getNormalizedDomains } from "@/utils/recap.utils"
@@ -9,6 +10,7 @@ const props = defineProps<{
   stats: UserStats
 }>()
 
+const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const allDomains = computed(() => {
@@ -46,13 +48,15 @@ onMounted(() => {
     class="flex min-h-full flex-col justify-between px-6 py-7"
   >
     <div class="pt-1">
-      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Главные ссылки</h2>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">
+        {{ t("slides.domains.title") }}
+      </h2>
       <p class="mt-1 text-base text-white/85">
-        Всего отправлено
+        {{ t("slides.domains.totalSent") }}
         <span class="font-display font-bold text-white">
           {{ formatNumber(props.stats.link_count) }}
         </span>
-        ссылок
+        {{ t("slides.domains.linksWord") }}
       </p>
     </div>
 
@@ -61,7 +65,9 @@ onMounted(() => {
         v-if="topDomain"
         class="anim-hero rounded-3xl bg-[#ffeb3b] p-5 text-[#1a1747] shadow-2xl"
       >
-        <div class="text-xs font-bold tracking-wider uppercase opacity-70">Топ-1 источник</div>
+        <div class="text-xs font-bold tracking-wider uppercase opacity-70">
+          {{ t("slides.domains.topSource") }}
+        </div>
         <div class="font-display mt-1 truncate text-2xl font-black">
           {{ topDomain.domain }}
         </div>
@@ -69,7 +75,7 @@ onMounted(() => {
           <span class="font-display text-5xl leading-none font-black">
             <AnimatedCounter :value="topDomain.count" />
           </span>
-          <span class="text-sm font-bold opacity-80">раз(а)</span>
+          <span class="text-sm font-bold opacity-80">{{ t("slides.domains.times") }}</span>
         </div>
       </div>
 

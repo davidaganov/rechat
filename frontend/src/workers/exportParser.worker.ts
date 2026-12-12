@@ -257,9 +257,7 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
       const zipEntries = await readZipEntries(input.archiveFile)
       const resultEntry = findZipResultEntry(zipEntries)
       if (!resultEntry) {
-        throw new Error(
-          "В архиве не найден файл result.json. Убедитесь, что экспорт сделан в формате JSON."
-        )
+        throw new Error("errors.zipNoResult")
       }
       totalBytes = Math.max(1, resultEntry.uncompressedSize)
       resultStream = await openZipEntryStream(input.archiveFile, resultEntry)
@@ -349,9 +347,7 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
     if (parserError) throw parserError
 
     if (messagesProcessed === 0) {
-      throw new Error(
-        "В файле не найдены сообщения чата. Убедись, что выбран result.json конкретного чата в формате JSON."
-      )
+      throw new Error("errors.noMessages")
     }
 
     postMessageTyped({
@@ -399,7 +395,7 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
 
     postMessageTyped({ type: "done", snapshot })
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Не удалось разобрать экспорт чата"
+    const message = err instanceof Error ? err.message : "errors.parseGeneric"
     postMessageTyped({ type: "error", message })
   }
 }
