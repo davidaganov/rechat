@@ -1,0 +1,420 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue"
+import {
+  extractFilesFromSelection,
+  normalizeExportChatId,
+  parseExportInWorker
+} from "@/services/exportParser.service"
+import { recapService } from "@/services/recap.service"
+import UserAvatar from "@/components/ui/UserAvatar.vue"
+import type { ChatMeta, ChatRecapSnapshot, ExportParseProgress, SavedChatVaultItem } from "@/types"
+import { encryptSnapshot, generateChatKey } from "@/utils/crypto"
+
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    vaultItems: SavedChatVaultItem[]
+    presetChatId?: string
+  }>(),
+  {
+    presetChatId: ""
+  }
+)
+
+const emit = defineEmits<{
+  close: []
+  uploaded: [
+    payload: {
+      chatId: string
+      key: string
+      title: string
+      updatedAt: string
+      snapshot: ChatRecapSnapshot
+    }
+  ]
+  openChat: [chatId: string]
+}>()
+
+const isLoadingAdminChats = ref(false)
+const adminChats = ref<ChatMeta[]>([])
+const adminChatsError = ref("")
+const selectedChatId = ref("")
+const isUploading = ref(false)
+const uploadProgress = ref<ExportParseProgress | null>(null)
+const uploadError = ref("")
+const uploadSuccessLink = ref("")
+const uploadSuccessChatId = ref("")
+const copiedSuccess = ref(false)
+const folderInputRef = ref<HTMLInputElement | null>(null)
+
+const selectedChatTitle = computed(() => {
+  const match = adminChats.value.find((c) => c.id === selectedChatId.value)
+  if (match) return match.title
+  const fromVault = props.vaultItems.find((v) => v.chatId === selectedChatId.value)
+  return fromVault?.title || "Групповой чат"
+})
+
+const progressLabel = computed(() => {
+  if (!uploadProgress.value) return "Подготовка..."
+  const { phase, messagesProcessed } = uploadProgress.value
+  if (phase === "parsing") {
+    return `Читаем сообщения локально: ${messagesProcessed.toLocaleString("ru-RU")}...`
+  }
+  if (phase === "stickers") return "Упаковываем стикеры в зашифрованный снимок..."
+  if (phase === "encrypting") return "Шифруем данные (AES-256-GCM)..."
+  return "Загружаем зашифрованный снимок..."
+})
+
+const loadAdminChats = async (checkId?: string) => {
+  isLoadingAdminChats.value = true
+  adminChatsError.value = ""
+  try {
+    const res = await recapService.getAdminChats(checkId || undefined)
+    adminChats.value = res.chats || []
+    if (checkId && adminChats.value.some((c) => c.id === checkId)) {
+      selectedChatId.value = checkId
+    } else if (!selectedChatId.value && adminChats.value.length > 0) {
+      selectedChatId.value = adminChats.value[0].id
+    }
+  } catch (err) {
+    adminChatsError.value =
+      err instanceof Error ? err.message : "Не удалось загрузить список админских чатов"
+  } finally {
+    isLoadingAdminChats.value = false
+  }
+}
+
+const resetState = (presetId: string) => {
+  uploadError.value = ""
+  uploadSuccessLink.value = ""
+  uploadSuccessChatId.value = ""
+  uploadProgress.value = null
+  copiedSuccess.value = false
+  selectedChatId.value = presetId
+  void loadAdminChats(presetId)
+}
+
+const handleClose = () => {
+  if (isUploading.value) return
+  emit("close")
+}
+
+const handleRefreshChats = () => {
+  void loadAdminChats(selectedChatId.value)
+}
+
+const handleSelectChat = (chatId: string) => {
+  selectedChatId.value = chatId
+}
+
+const handleTriggerFolderPicker = () => {
+  uploadError.value = ""
+  folderInputRef.value?.click()
+}
+
+const runUploadPipeline = async (selection: FileList) => {
+  const targetChatId = selectedChatId.value
+  if (!targetChatId) {
+    uploadError.value = "Сначала выберите чат из списка"
+    return
+  }
+
+  const { resultFile, mediaFiles } = extractFilesFromSelection(selection)
+  if (!resultFile) {
+    uploadError.value = "Не найден файл result.json. Убедитесь, что экспорт сделан в формате JSON."
+    return
+  }
+
+  isUploading.value = true
+  uploadError.value = ""
+  uploadProgress.value = { phase: "parsing", percent: 5, messagesProcessed: 0 }
+
+  try {
+    const snapshot = await parseExportInWorker(resultFile, mediaFiles, (p) => {
+      uploadProgress.value = p
+    })
+
+    if (snapshot.exportChatId && !normalizeExportChatId(snapshot.exportChatId, targetChatId)) {
+      uploadProgress.value = null
+      uploadError.value = `Экспорт относится к чату «${snapshot.chatName || snapshot.exportChatId}», а выбран другой чат.`
+      return
+    }
+
+    uploadProgress.value = {
+      phase: "encrypting",
+      percent: 93,
+      messagesProcessed: snapshot.lifetime.group.summary.total_messages
+    }
+
+    const existingVault = props.vaultItems.find((v) => v.chatId === targetChatId)
+    const key = existingVault?.key || generateChatKey()
+    const encrypted = await encryptSnapshot(snapshot, key)
+
+    uploadProgress.value = {
+      phase: "uploading",
+      percent: 97,
+      messagesProcessed: snapshot.lifetime.group.summary.total_messages
+    }
+
+    const title = snapshot.chatName || selectedChatTitle.value
+    const uploaded = await recapService.uploadEncryptedSnapshot(targetChatId, {
+      ...encrypted,
+      chat_title: title
+    })
+
+    const shareUrl = recapService.buildShareLink(targetChatId, key)
+    uploadSuccessLink.value = shareUrl
+    uploadSuccessChatId.value = targetChatId
+
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+    } catch {
+      // Clipboard may require explicit click in WebView
+    }
+
+    emit("uploaded", { chatId: targetChatId, key, title, updatedAt: uploaded.updated_at, snapshot })
+  } catch (err) {
+    uploadError.value = err instanceof Error ? err.message : "Ошибка обработки экспорта"
+  } finally {
+    isUploading.value = false
+  }
+}
+
+const handleFilesPicked = (event: Event) => {
+  if (!(event.target instanceof HTMLInputElement)) return
+  const input = event.target
+  if (!input.files || input.files.length === 0) return
+  void runUploadPipeline(input.files)
+  input.value = ""
+}
+
+const handleCopySuccessLink = async () => {
+  if (!uploadSuccessLink.value) return
+  try {
+    await navigator.clipboard.writeText(uploadSuccessLink.value)
+    copiedSuccess.value = true
+    setTimeout(() => {
+      copiedSuccess.value = false
+    }, 2000)
+  } catch {
+    window.prompt("Скопируйте ссылку:", uploadSuccessLink.value)
+  }
+}
+
+const handleOpenUploaded = () => {
+  if (!uploadSuccessChatId.value) return
+  const target = uploadSuccessChatId.value
+  emit("close")
+  emit("openChat", target)
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) {
+      resetState(props.presetChatId)
+    }
+  },
+  { immediate: true }
+)
+</script>
+
+<template>
+  <input
+    ref="folderInputRef"
+    type="file"
+    webkitdirectory
+    multiple
+    class="hidden"
+    @change="handleFilesPicked"
+  />
+
+  <Transition name="sheet-fade">
+    <div
+      v-if="props.open"
+      class="fixed inset-0 z-40 flex items-end justify-center bg-black/70 backdrop-blur-sm"
+      @click.self="handleClose"
+    >
+      <div
+        class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-[#132238] p-6 pb-8 text-white shadow-2xl"
+      >
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="font-display text-xl font-black">Добавить чат</h2>
+          <button
+            type="button"
+            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80"
+            aria-label="Закрыть"
+            @click="handleClose"
+          >
+            ✕
+          </button>
+        </div>
+
+        <template v-if="uploadSuccessLink">
+          <div
+            class="mb-4 rounded-3xl border border-emerald-400/30 bg-emerald-500/15 p-5 text-center"
+          >
+            <div class="font-display mb-1.5 text-lg font-black text-emerald-300">Чат добавлен</div>
+            <p class="mb-3 text-xs leading-relaxed text-white/80">
+              Отправьте эту ссылку участникам чата, чтобы они увидели свои итоги
+            </p>
+            <div
+              class="mb-3 rounded-xl bg-black/35 p-2.5 font-mono text-[11px] break-all text-white/85 select-all"
+            >
+              {{ uploadSuccessLink }}
+            </div>
+            <button
+              type="button"
+              class="font-display mb-2 w-full cursor-pointer rounded-2xl bg-[#2aabee] py-3 text-xs font-bold text-white"
+              @click="handleCopySuccessLink"
+            >
+              {{ copiedSuccess ? "Скопировано ✓" : "Скопировать" }}
+            </button>
+            <button
+              type="button"
+              class="font-display w-full cursor-pointer rounded-2xl bg-white py-3 text-xs font-bold text-[#0d192b]"
+              @click="handleOpenUploaded"
+            >
+              Открыть итоги
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="mb-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-bold tracking-wider text-white/60 uppercase">
+                1. Выберите чат
+              </span>
+              <button
+                type="button"
+                class="cursor-pointer text-[11px] font-semibold text-[#5cc8ff]"
+                @click="handleRefreshChats"
+              >
+                {{ isLoadingAdminChats ? "Проверяем..." : "Обновить список" }}
+              </button>
+            </div>
+
+            <div
+              v-if="adminChats.length > 0"
+              class="flex max-h-40 flex-col gap-2 overflow-y-auto pr-1"
+            >
+              <button
+                v-for="chat in adminChats"
+                :key="chat.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors"
+                :class="
+                  selectedChatId === chat.id
+                    ? 'border-[#5cc8ff] bg-[#2aabee]/20'
+                    : 'border-white/10 bg-black/25 hover:bg-black/35'
+                "
+                @click="() => handleSelectChat(chat.id)"
+              >
+                <UserAvatar
+                  kind="chat"
+                  :chat-id="chat.id"
+                  :name="chat.title"
+                  size-class="w-9 h-9 rounded-xl"
+                  text-class="text-xs"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="font-display truncate text-sm font-bold">{{ chat.title }}</div>
+                  <div class="text-[11px] text-white/55">
+                    {{
+                      chat.has_snapshot ? "Уже есть снимок (можно обновить)" : "Готов к загрузке"
+                    }}
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            <div
+              v-else-if="isLoadingAdminChats"
+              class="h-[62px] animate-pulse rounded-2xl bg-white/[0.06]"
+            />
+
+            <div
+              v-else
+              class="rounded-2xl bg-black/25 p-3.5 text-xs leading-relaxed text-white/80"
+            >
+              <div>
+                Чтобы чат появился здесь:
+                <b class="text-white">добавьте @tg_rechat_bot в нужный чат</b>
+                (права админа боту не нужны) — он появится в списке автоматически.
+              </div>
+              <div
+                v-if="adminChatsError"
+                class="mt-1.5 text-red-300"
+              >
+                {{ adminChatsError }}
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <div class="mb-2 text-xs font-bold tracking-wider text-white/60 uppercase">
+              2. Экспорт из Telegram Desktop
+            </div>
+            <div class="flex flex-col gap-2 rounded-2xl bg-black/25 p-3.5 text-xs text-white/80">
+              <div>
+                • Формат:
+                <b class="text-white">JSON</b>
+                (путь к папке экспорта)
+              </div>
+              <div>
+                • Отметьте галочку
+                <b class="text-white">«Стикеры»</b>
+                , остальное не нужно
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="isUploading && uploadProgress"
+            class="mb-4 rounded-2xl border border-[#5cc8ff]/30 bg-[#2aabee]/15 p-4"
+          >
+            <div class="mb-2 flex items-center justify-between text-xs font-semibold">
+              <span>{{ progressLabel }}</span>
+              <span>{{ uploadProgress.percent }}%</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-black/35">
+              <div
+                class="h-full bg-[#5cc8ff] transition-all duration-200"
+                :style="{ width: `${uploadProgress.percent}%` }"
+              />
+            </div>
+          </div>
+
+          <div
+            v-if="uploadError"
+            class="mb-3 rounded-2xl border border-red-400/35 bg-red-500/20 p-3 text-xs text-red-100"
+          >
+            {{ uploadError }}
+          </div>
+
+          <button
+            type="button"
+            class="font-display w-full cursor-pointer rounded-full bg-[#2aabee] py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50"
+            :disabled="isUploading || !selectedChatId"
+            @click="handleTriggerFolderPicker"
+          >
+            Добавить
+          </button>
+        </template>
+      </div>
+    </div>
+  </Transition>
+</template>
+
+<style scoped>
+.sheet-fade-enter-active,
+.sheet-fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+
+.sheet-fade-enter-from,
+.sheet-fade-leave-to {
+  opacity: 0;
+}
+</style>

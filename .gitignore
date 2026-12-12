@@ -32,10 +32,6 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Legacy template docs
-docs/PERSONALITIES.md
-docs/QUICKSTART.md
-
 # Misc
 *.log
 checkpoint.json

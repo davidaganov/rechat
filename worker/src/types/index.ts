@@ -1,6 +1,1 @@
-export type {
-  ChatMeta,
-  EncryptedSnapshotRecord,
-  Env,
-  TelegramInitUser,
-} from "./env.interface";
+export type { ChatMeta, EncryptedSnapshotRecord, Env, TelegramInitUser } from "./env.interface"

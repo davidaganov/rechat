@@ -1,12 +1,12 @@
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<{
-    animated?: boolean;
-    animationMode?: "build" | "idle";
-    withBadge?: boolean;
-    sizeClass?: string;
-    planeColor?: string;
-    outlineColor?: string;
+    animated?: boolean
+    animationMode?: "build" | "idle"
+    withBadge?: boolean
+    sizeClass?: string
+    planeColor?: string
+    outlineColor?: string
   }>(),
   {
     animated: false,
@@ -14,26 +14,26 @@ const props = withDefaults(
     withBadge: false,
     sizeClass: "w-12 h-12",
     planeColor: "#ffffff",
-    outlineColor: "#0d192b",
-  },
-);
+    outlineColor: "#0d192b"
+  }
+)
 </script>
 
 <template>
   <div
-    class="flex items-center justify-center shrink-0"
+    class="flex shrink-0 items-center justify-center"
     :class="[
       props.sizeClass,
       props.withBadge
-        ? 'rounded-[24%] bg-gradient-to-b from-[#1a387a] to-[#0d192b] ring-1 ring-white/15 shadow-lg'
-        : '',
+        ? 'rounded-[24%] bg-gradient-to-b from-[#1a387a] to-[#0d192b] shadow-lg ring-1 ring-white/15'
+        : ''
     ]"
   >
     <svg
-      class="block w-full h-full overflow-visible"
+      class="block h-full w-full overflow-visible"
       :class="{
         'rechat-logo-build': props.animated && props.animationMode === 'build',
-        'rechat-logo-idle': props.animated && props.animationMode === 'idle',
+        'rechat-logo-idle': props.animated && props.animationMode === 'idle'
       }"
       :viewBox="props.withBadge ? '-12 -12 124 124' : '0 0 100 100'"
       fill="none"

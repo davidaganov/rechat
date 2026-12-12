@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import gsap from "gsap";
-import { computed, onMounted, ref } from "vue";
-import AnimatedCounter from "@/components/ui/AnimatedCounter.vue";
-import type { GroupRecapResponse } from "@/types";
-import { formatNumber, getCleanTopWords, pluralize } from "@/utils/recap.utils";
+import gsap from "gsap"
+import { computed, onMounted, ref } from "vue"
+import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
+import type { GroupRecapResponse } from "@/types"
+import { formatNumber, getCleanTopWords, pluralize } from "@/utils/recap.utils"
 
 const props = defineProps<{
-  group: GroupRecapResponse;
-}>();
+  group: GroupRecapResponse
+}>()
 
-const rootEl = ref<HTMLDivElement | null>(null);
+const rootEl = ref<HTMLDivElement | null>(null)
 
-const cleanWords = computed(() => getCleanTopWords(props.group.top_words, 7));
-const topWord = computed(() => cleanWords.value[0] ?? null);
-const cloudWords = computed(() => cleanWords.value.slice(1, 7));
+const cleanWords = computed(() => getCleanTopWords(props.group.top_words, 7))
+const topWord = computed(() => cleanWords.value[0] ?? null)
+const cloudWords = computed(() => cleanWords.value.slice(1, 7))
 const timesWord = computed(() =>
-  topWord.value ? pluralize(topWord.value[1], "раз", "раза", "раз") : "раз",
-);
+  topWord.value ? pluralize(topWord.value[1], "раз", "раза", "раз") : "раз"
+)
 
 const topEmojis = computed(() => {
-  const seen = new Map<string, number>();
+  const seen = new Map<string, number>()
   for (const [raw, count] of Object.entries(props.group.top_emojis || {})) {
-    const single = [...raw][0] || raw;
-    seen.set(single, (seen.get(single) ?? 0) + count);
+    const single = [...raw][0] || raw
+    seen.set(single, (seen.get(single) ?? 0) + count)
   }
-  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-});
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
+})
 
 const CLOUD_STYLES = [
   "text-2xl font-black bg-white text-[#431407] -rotate-2",
@@ -33,73 +33,97 @@ const CLOUD_STYLES = [
   "text-xl font-extrabold bg-black/30 text-white -rotate-1",
   "text-lg font-bold bg-white/15 text-white rotate-2",
   "text-lg font-bold bg-black/25 text-[#fed7aa] -rotate-1",
-  "text-base font-bold bg-white/15 text-white/90 rotate-1",
-];
+  "text-base font-bold bg-white/15 text-white/90 rotate-1"
+]
 
 onMounted(() => {
-  if (!rootEl.value) return;
-  const tl = gsap.timeline();
+  if (!rootEl.value) return
+  const tl = gsap.timeline()
   tl.fromTo(
     rootEl.value.querySelectorAll(".hero-word-layer"),
     { scale: 1.4, y: 24, opacity: 0 },
-    { scale: 1, y: 0, opacity: 1, duration: 0.65, stagger: 0.06, ease: "expo.out" },
+    { scale: 1, y: 0, opacity: 1, duration: 0.65, stagger: 0.06, ease: "expo.out" }
   ).fromTo(
     rootEl.value.querySelectorAll(".cloud-pill"),
     { scale: 0.55, y: 20, opacity: 0 },
     { scale: 1, y: 0, opacity: 1, duration: 0.45, stagger: 0.06, ease: "back.out(1.6)" },
-    "-=0.25",
-  );
-});
+    "-=0.25"
+  )
+})
 </script>
 
 <template>
-  <div ref="rootEl" class="min-h-full flex flex-col justify-between px-6 py-7">
+  <div
+    ref="rootEl"
+    class="flex min-h-full flex-col justify-between px-6 py-7"
+  >
     <div class="pt-1">
-      <h2 class="font-display text-3xl font-black text-[#ffeb3b] tracking-tight">
-        Словарь чата
-      </h2>
-      <p class="text-base text-white/85 mt-1">
-        Что здесь пишут чаще всего
-      </p>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Словарь чата</h2>
+      <p class="mt-1 text-base text-white/85">Что здесь пишут чаще всего</p>
     </div>
 
-    <div class="my-auto py-4 flex flex-col items-center gap-7">
-      <div v-if="topWord" class="relative w-full text-center py-3">
+    <div class="my-auto flex flex-col items-center gap-7 py-4">
+      <div
+        v-if="topWord"
+        class="relative w-full py-3 text-center"
+      >
         <div
-          class="hero-word-layer relative z-10 inline-block -rotate-2 font-display text-[56px] sm:text-[66px] font-black leading-none tracking-tight text-[#ffeb3b] break-words"
-          style="text-shadow: 0 4px 0 #7c2d12, 0 8px 0 #431407, 0 20px 30px rgba(0, 0, 0, 0.48);"
+          class="hero-word-layer font-display relative z-10 inline-block -rotate-2 text-[56px] leading-none font-black tracking-tight break-words text-[#ffeb3b] sm:text-[66px]"
+          style="
+            text-shadow:
+              0 4px 0 #7c2d12,
+              0 8px 0 #431407,
+              0 20px 30px rgba(0, 0, 0, 0.48);
+          "
         >
           {{ topWord[0] }}
         </div>
 
-        <div class="hero-word-layer mt-5 flex items-baseline justify-center gap-1.5 text-lg font-display font-bold text-white">
+        <div
+          class="hero-word-layer font-display mt-5 flex items-baseline justify-center gap-1.5 text-lg font-bold text-white"
+        >
           <AnimatedCounter :value="topWord[1]" />
           <span class="text-sm font-semibold text-white/80">{{ timesWord }} в чате</span>
         </div>
       </div>
 
-      <div v-if="cloudWords.length" class="flex flex-wrap justify-center gap-2.5">
+      <div
+        v-if="cloudWords.length"
+        class="flex flex-wrap justify-center gap-2.5"
+      >
         <div
           v-for="([word, count], idx) in cloudWords"
           :key="word"
-          class="cloud-pill inline-flex items-baseline gap-2 px-4 py-2 rounded-2xl shadow-md"
+          class="cloud-pill inline-flex items-baseline gap-2 rounded-2xl px-4 py-2 shadow-md"
           :class="CLOUD_STYLES[idx] || CLOUD_STYLES[5]"
         >
           <span class="font-display tracking-tight">{{ word }}</span>
-          <span class="text-xs font-bold opacity-75 tabular-nums">{{ formatNumber(count) }}</span>
+          <span class="text-xs font-bold tabular-nums opacity-75">{{ formatNumber(count) }}</span>
         </div>
       </div>
     </div>
 
-    <div v-if="topEmojis.length" class="rounded-3xl bg-black/25 px-5 py-4">
-      <div class="text-xs font-semibold text-white/75 mb-2.5">Топ эмодзи всего чата</div>
+    <div
+      v-if="topEmojis.length"
+      class="rounded-3xl bg-black/25 px-5 py-4"
+    >
+      <div class="mb-2.5 text-xs font-semibold text-white/75">Топ эмодзи всего чата</div>
       <div class="flex items-center justify-between gap-2">
-        <div v-for="[emoji, count] in topEmojis" :key="emoji" class="flex items-center gap-1.5">
+        <div
+          v-for="[emoji, count] in topEmojis"
+          :key="emoji"
+          class="flex items-center gap-1.5"
+        >
           <span class="text-2xl leading-none">{{ emoji }}</span>
-          <span class="text-sm font-bold text-white/90 tabular-nums">{{ formatNumber(count) }}</span>
+          <span class="text-sm font-bold text-white/90 tabular-nums">
+            {{ formatNumber(count) }}
+          </span>
         </div>
       </div>
     </div>
-    <div v-else class="h-1" />
+    <div
+      v-else
+      class="h-1"
+    />
   </div>
 </template>

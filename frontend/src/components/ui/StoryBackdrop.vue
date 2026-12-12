@@ -1,21 +1,24 @@
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<{
-    variant?: "waves" | "arches" | "stripes" | "grid" | "rings" | "clean";
+    variant?: "waves" | "arches" | "stripes" | "grid" | "rings" | "clean"
   }>(),
   {
-    variant: "clean",
-  },
-);
+    variant: "clean"
+  }
+)
 </script>
 
 <template>
   <div class="pointer-events-none absolute inset-0 overflow-hidden">
     <Transition name="backdrop-fade">
-      <div :key="props.variant" class="absolute inset-0">
+      <div
+        :key="props.variant"
+        class="absolute inset-0"
+      >
         <template v-if="props.variant === 'waves'">
           <svg
-            class="absolute inset-0 w-full h-full opacity-25"
+            class="absolute inset-0 h-full w-full opacity-25"
             viewBox="0 0 400 800"
             preserveAspectRatio="none"
           >
@@ -34,10 +37,10 @@ const props = withDefaults(
 
         <template v-else-if="props.variant === 'arches'">
           <div
-            class="absolute -bottom-16 left-1/2 -translate-x-1/2 w-[128%] h-[68%] rounded-t-[220px] border-2 border-white/20 bg-white/[0.06]"
+            class="absolute -bottom-16 left-1/2 h-[68%] w-[128%] -translate-x-1/2 rounded-t-[220px] border-2 border-white/20 bg-white/[0.06]"
           />
           <div
-            class="absolute -bottom-28 left-1/2 -translate-x-1/2 w-[92%] h-[50%] rounded-t-[180px] border border-white/25 bg-white/[0.07]"
+            class="absolute -bottom-28 left-1/2 h-[50%] w-[92%] -translate-x-1/2 rounded-t-[180px] border border-white/25 bg-white/[0.07]"
           />
         </template>
 
@@ -62,13 +65,13 @@ const props = withDefaults(
 
         <template v-else-if="props.variant === 'rings'">
           <div
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] rounded-full border border-white/15"
+            class="absolute top-1/2 left-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15"
           />
           <div
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[480px] rounded-full border border-white/10"
+            class="absolute top-1/2 left-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10"
           />
           <div
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] rounded-full border border-white/[0.06]"
+            class="absolute top-1/2 left-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]"
           />
         </template>
       </div>

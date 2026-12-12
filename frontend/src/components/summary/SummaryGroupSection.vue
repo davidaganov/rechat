@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import ActivityChart from "@/components/ui/ActivityChart.vue";
-import StickerPlayer from "@/components/ui/StickerPlayer.vue";
-import UserAvatar from "@/components/ui/UserAvatar.vue";
-import type { GroupRecapResponse } from "@/types";
+import { computed } from "vue"
+import ActivityChart from "@/components/ui/ActivityChart.vue"
+import StickerPlayer from "@/components/ui/StickerPlayer.vue"
+import UserAvatar from "@/components/ui/UserAvatar.vue"
+import type { GroupRecapResponse } from "@/types"
 import {
   formatDurationRu,
   formatMemberName,
@@ -11,62 +11,86 @@ import {
   formatRussianDate,
   getCleanTopWords,
   mapReactions,
-  pluralize,
-} from "@/utils/recap.utils";
+  pluralize
+} from "@/utils/recap.utils"
 
 const props = withDefaults(
   defineProps<{
-    group: GroupRecapResponse;
-    periodLabel: string;
-    chatTitle?: string;
-    chatId?: string;
+    group: GroupRecapResponse
+    periodLabel: string
+    chatTitle?: string
+    chatId?: string
   }>(),
   {
     chatTitle: "",
-    chatId: "",
-  },
-);
+    chatId: ""
+  }
+)
 
 const topMembers = computed(() => {
-  const list = (props.group.leaderboards?.messages || []).slice(0, 7);
-  const max = Math.max(1, ...list.map((m) => m.value));
+  const list = (props.group.leaderboards?.messages || []).slice(0, 7)
+  const max = Math.max(1, ...list.map((m) => m.value))
   return list.map((m) => ({
     ...m,
-    widthPct: Math.max(12, Math.round((m.value / max) * 100)),
-  }));
-});
+    widthPct: Math.max(12, Math.round((m.value / max) * 100))
+  }))
+})
 
-const topDuets = computed(() => (props.group.top_duets || []).slice(0, 4));
-const topGroupReactions = computed(() => mapReactions(props.group.top_reactions, 5));
-const reactionPairs = computed(() => (props.group.reaction_pairs || []).slice(0, 3));
-const topWords = computed(() => getCleanTopWords(props.group.top_words, 8));
+const topDuets = computed(() => (props.group.top_duets || []).slice(0, 4))
+const topGroupReactions = computed(() => mapReactions(props.group.top_reactions, 5))
+const reactionPairs = computed(() => (props.group.reaction_pairs || []).slice(0, 3))
+const topWords = computed(() => getCleanTopWords(props.group.top_words, 8))
 const topForwards = computed(() =>
-  (props.group.top_forwarded_from || []).filter((f) => f.count >= 3).slice(0, 3),
-);
-const topStickers = computed(() => (props.group.top_stickers || []).slice(0, 4));
+  (props.group.top_forwarded_from || []).filter((f) => f.count >= 3).slice(0, 3)
+)
+const topStickers = computed(() => (props.group.top_stickers || []).slice(0, 4))
 
 const totalAudioSec = computed(
   () =>
     (props.group.summary.total_voice_seconds || 0) +
-    (props.group.summary.total_video_message_seconds || 0),
-);
+    (props.group.summary.total_video_message_seconds || 0)
+)
 
 const mediaStats = computed(() =>
   [
-    { label: "Фото", value: formatNumber(props.group.summary.total_photos), show: props.group.summary.total_photos > 0 },
-    { label: "Стикеров", value: formatNumber(props.group.summary.total_stickers), show: props.group.summary.total_stickers > 0 },
-    { label: "Голос/кружки", value: formatDurationRu(totalAudioSec.value), show: totalAudioSec.value >= 60 },
-    { label: "Реакций", value: formatNumber(props.group.summary.total_reactions), show: props.group.summary.total_reactions > 0 },
-    { label: "Правок", value: formatNumber(props.group.summary.total_edited), show: props.group.summary.total_edited > 0 },
-    { label: "Ссылок", value: formatNumber(props.group.summary.total_links), show: props.group.summary.total_links > 0 },
-  ].filter((m) => m.show),
-);
+    {
+      label: "Фото",
+      value: formatNumber(props.group.summary.total_photos),
+      show: props.group.summary.total_photos > 0
+    },
+    {
+      label: "Стикеров",
+      value: formatNumber(props.group.summary.total_stickers),
+      show: props.group.summary.total_stickers > 0
+    },
+    {
+      label: "Голос/кружки",
+      value: formatDurationRu(totalAudioSec.value),
+      show: totalAudioSec.value >= 60
+    },
+    {
+      label: "Реакций",
+      value: formatNumber(props.group.summary.total_reactions),
+      show: props.group.summary.total_reactions > 0
+    },
+    {
+      label: "Правок",
+      value: formatNumber(props.group.summary.total_edited),
+      show: props.group.summary.total_edited > 0
+    },
+    {
+      label: "Ссылок",
+      value: formatNumber(props.group.summary.total_links),
+      show: props.group.summary.total_links > 0
+    }
+  ].filter((m) => m.show)
+)
 </script>
 
 <template>
   <div class="flex flex-col gap-4 pb-10">
     <section class="rounded-[28px] bg-gradient-to-br from-[#1d7ce0] to-[#0d3b7d] p-5 shadow-xl">
-      <div class="flex items-center gap-2.5 mb-2.5">
+      <div class="mb-2.5 flex items-center gap-2.5">
         <UserAvatar
           v-if="props.chatTitle"
           kind="chat"
@@ -75,35 +99,43 @@ const mediaStats = computed(() =>
           size-class="w-7 h-7 rounded-lg"
           text-class="text-[10px]"
         />
-        <div class="text-xs font-bold text-white/85 truncate">
-          {{ props.chatTitle ? `${props.chatTitle} · ${props.periodLabel}` : `История чата · ${props.periodLabel}` }}
+        <div class="truncate text-xs font-bold text-white/85">
+          {{
+            props.chatTitle
+              ? `${props.chatTitle} · ${props.periodLabel}`
+              : `История чата · ${props.periodLabel}`
+          }}
         </div>
       </div>
-      <div class="font-display text-5xl font-black leading-none text-[#ffeb3b]">
+      <div class="font-display text-5xl leading-none font-black text-[#ffeb3b]">
         {{ formatNumber(props.group.summary.total_messages) }}
       </div>
-      <div class="text-sm font-semibold text-white/90 mt-1.5">
-        {{ pluralize(props.group.summary.total_messages, "сообщение", "сообщения", "сообщений") }} от
-        {{ props.group.summary.active_users }} участников
+      <div class="mt-1.5 text-sm font-semibold text-white/90">
+        {{ pluralize(props.group.summary.total_messages, "сообщение", "сообщения", "сообщений") }}
+        от {{ props.group.summary.active_users }} участников
       </div>
-      <div class="text-xs text-white/70 mt-1">
+      <div class="mt-1 text-xs text-white/70">
         {{ formatRussianDate(props.group.summary.first_message_date) }} —
         {{ formatRussianDate(props.group.summary.last_message_date) }}
       </div>
 
       <div
         v-if="props.group.peak_day"
-        class="mt-4 rounded-2xl bg-black/25 px-4 py-2.5 flex items-center justify-between text-xs font-bold"
+        class="mt-4 flex items-center justify-between rounded-2xl bg-black/25 px-4 py-2.5 text-xs font-bold"
       >
         <span class="text-white/75">Пиковый день</span>
         <span class="text-[#ffeb3b]">
-          {{ formatRussianDate(props.group.peak_day.date) }} · {{ formatNumber(props.group.peak_day.count) }}
+          {{ formatRussianDate(props.group.peak_day.date) }} ·
+          {{ formatNumber(props.group.peak_day.count) }}
         </span>
       </div>
     </section>
 
-    <section v-if="props.group.daily_timeline.length >= 2" class="rounded-3xl bg-white/[0.07] p-5">
-      <div class="font-display text-sm font-bold mb-3">Активность чата</div>
+    <section
+      v-if="props.group.daily_timeline.length >= 2"
+      class="rounded-3xl bg-white/[0.07] p-5"
+    >
+      <div class="font-display mb-3 text-sm font-bold">Активность чата</div>
       <ActivityChart
         :points="props.group.daily_timeline"
         bar-color-class="bg-white/30"
@@ -112,26 +144,35 @@ const mediaStats = computed(() =>
       />
     </section>
 
-    <section v-if="topMembers.length" class="rounded-3xl bg-[#1636a8] p-5">
-      <div class="font-display text-base font-black text-[#ffeb3b] mb-3.5">Главные голоса</div>
+    <section
+      v-if="topMembers.length"
+      class="rounded-3xl bg-[#1636a8] p-5"
+    >
+      <div class="font-display mb-3.5 text-base font-black text-[#ffeb3b]">Главные голоса</div>
       <div class="flex flex-col gap-3">
-        <div v-for="(member, idx) in topMembers" :key="member.user_id" class="flex flex-col gap-1.5">
+        <div
+          v-for="(member, idx) in topMembers"
+          :key="member.user_id"
+          class="flex flex-col gap-1.5"
+        >
           <div class="flex items-center justify-between gap-2 text-sm">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="font-display text-xs font-extrabold text-[#ffeb3b] w-4 shrink-0">{{ idx + 1 }}.</span>
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="font-display w-4 shrink-0 text-xs font-extrabold text-[#ffeb3b]">
+                {{ idx + 1 }}.
+              </span>
               <UserAvatar
                 :user-id="member.user_id"
                 :name="formatMemberName(member)"
                 size-class="w-7 h-7"
                 text-class="text-[10px]"
               />
-              <span class="font-bold truncate">{{ formatMemberName(member) }}</span>
+              <span class="truncate font-bold">{{ formatMemberName(member) }}</span>
             </div>
-            <span class="font-display text-sm font-extrabold tabular-nums shrink-0">
+            <span class="font-display shrink-0 text-sm font-extrabold tabular-nums">
               {{ formatNumber(member.value) }}
             </span>
           </div>
-          <div class="h-2 rounded-full bg-black/25 overflow-hidden">
+          <div class="h-2 overflow-hidden rounded-full bg-black/25">
             <div
               class="h-full rounded-full"
               :class="idx === 0 ? 'bg-[#ffeb3b]' : 'bg-white/75'"
@@ -142,8 +183,11 @@ const mediaStats = computed(() =>
       </div>
     </section>
 
-    <section v-if="topDuets.length" class="rounded-3xl bg-[#7e168a] p-5">
-      <div class="font-display text-base font-black text-[#ffeb3b] mb-3.5">Дуэты чата</div>
+    <section
+      v-if="topDuets.length"
+      class="rounded-3xl bg-[#7e168a] p-5"
+    >
+      <div class="font-display mb-3.5 text-base font-black text-[#ffeb3b]">Дуэты чата</div>
       <div class="flex flex-col gap-2.5">
         <div
           v-for="(duet, idx) in topDuets"
@@ -151,74 +195,123 @@ const mediaStats = computed(() =>
           class="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5"
           :class="idx === 0 ? 'bg-[#ffeb3b] text-[#3b0764]' : 'bg-black/25 text-white'"
         >
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="flex items-center -space-x-2 shrink-0">
-              <UserAvatar :user-id="duet.user_a" :name="duet.name_a" size-class="w-7 h-7 ring-1 ring-black/20" text-class="text-[9px]" />
-              <UserAvatar :user-id="duet.user_b" :name="duet.name_b" size-class="w-7 h-7 ring-1 ring-black/20" text-class="text-[9px]" />
+          <div class="flex min-w-0 items-center gap-2.5">
+            <div class="flex shrink-0 items-center -space-x-2">
+              <UserAvatar
+                :user-id="duet.user_a"
+                :name="duet.name_a"
+                size-class="w-7 h-7 ring-1 ring-black/20"
+                text-class="text-[9px]"
+              />
+              <UserAvatar
+                :user-id="duet.user_b"
+                :name="duet.name_b"
+                size-class="w-7 h-7 ring-1 ring-black/20"
+                text-class="text-[9px]"
+              />
             </div>
-            <span class="text-xs font-bold truncate">{{ duet.name_a }} × {{ duet.name_b }}</span>
+            <span class="truncate text-xs font-bold">{{ duet.name_a }} × {{ duet.name_b }}</span>
           </div>
-          <span class="font-display text-sm font-black tabular-nums shrink-0">
+          <span class="font-display shrink-0 text-sm font-black tabular-nums">
             {{ formatNumber(duet.interactions) }}
           </span>
         </div>
       </div>
     </section>
 
-    <section v-if="topGroupReactions.length || reactionPairs.length" class="rounded-3xl bg-[#b3123b] p-5 flex flex-col gap-3.5">
+    <section
+      v-if="topGroupReactions.length || reactionPairs.length"
+      class="flex flex-col gap-3.5 rounded-3xl bg-[#b3123b] p-5"
+    >
       <div class="flex items-baseline justify-between">
         <span class="font-display text-base font-black text-[#ffd1dc]">Реакции и фанаты</span>
-        <span class="font-display text-sm font-bold tabular-nums">{{ formatNumber(props.group.summary.total_reactions) }}</span>
+        <span class="font-display text-sm font-bold tabular-nums">
+          {{ formatNumber(props.group.summary.total_reactions) }}
+        </span>
       </div>
 
-      <div v-if="topGroupReactions.length" class="flex flex-wrap gap-2">
+      <div
+        v-if="topGroupReactions.length"
+        class="flex flex-wrap gap-2"
+      >
         <div
           v-for="item in topGroupReactions"
           :key="item.key"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/25"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-black/25 px-3 py-1.5"
         >
-          <StickerPlayer v-if="item.stickerFile" :file="item.stickerFile" :emoji="item.emoji" size-class="w-5 h-5" />
-          <span v-else class="text-lg leading-none">{{ item.emoji }}</span>
+          <StickerPlayer
+            v-if="item.stickerFile"
+            :file="item.stickerFile"
+            :emoji="item.emoji"
+            size-class="w-5 h-5"
+          />
+          <span
+            v-else
+            class="text-lg leading-none"
+          >
+            {{ item.emoji }}
+          </span>
           <span class="font-display text-xs font-bold tabular-nums">{{ item.count }}</span>
         </div>
       </div>
 
-      <div v-if="reactionPairs.length" class="flex flex-col gap-2">
+      <div
+        v-if="reactionPairs.length"
+        class="flex flex-col gap-2"
+      >
         <div
           v-for="pair in reactionPairs"
           :key="`${pair.reactor_id}-${pair.author_id}`"
           class="flex items-center justify-between gap-2 rounded-2xl bg-black/25 px-3.5 py-2.5 text-xs"
         >
-          <div class="flex items-center gap-2 min-w-0">
-            <UserAvatar :user-id="pair.reactor_id" :name="pair.reactor_name" size-class="w-6 h-6" text-class="text-[9px]" />
+          <div class="flex min-w-0 items-center gap-2">
+            <UserAvatar
+              :user-id="pair.reactor_id"
+              :name="pair.reactor_name"
+              size-class="w-6 h-6"
+              text-class="text-[9px]"
+            />
             <span class="opacity-65">→</span>
-            <UserAvatar :user-id="pair.author_id" :name="pair.author_name" size-class="w-6 h-6" text-class="text-[9px]" />
-            <span class="font-bold truncate">{{ pair.reactor_name }} → {{ pair.author_name }}</span>
+            <UserAvatar
+              :user-id="pair.author_id"
+              :name="pair.author_name"
+              size-class="w-6 h-6"
+              text-class="text-[9px]"
+            />
+            <span class="truncate font-bold">{{ pair.reactor_name }} → {{ pair.author_name }}</span>
           </div>
-          <span class="font-display font-extrabold text-[#ffeb3b] tabular-nums shrink-0">
+          <span class="font-display shrink-0 font-extrabold text-[#ffeb3b] tabular-nums">
             {{ formatNumber(pair.count) }}
           </span>
         </div>
       </div>
     </section>
 
-    <section v-if="topWords.length" class="rounded-3xl bg-[#9a3412] p-5">
-      <div class="font-display text-base font-black text-[#ffeb3b] mb-3">Словарь чата</div>
+    <section
+      v-if="topWords.length"
+      class="rounded-3xl bg-[#9a3412] p-5"
+    >
+      <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">Словарь чата</div>
       <div class="flex flex-wrap gap-2">
         <span
           v-for="([word, count], idx) in topWords"
           :key="word"
-          class="inline-flex items-baseline gap-1.5 px-3.5 py-1.5 rounded-2xl font-display font-bold"
-          :class="idx === 0 ? 'bg-[#ffeb3b] text-[#431407] text-base' : 'bg-black/25 text-white text-sm'"
+          class="font-display inline-flex items-baseline gap-1.5 rounded-2xl px-3.5 py-1.5 font-bold"
+          :class="
+            idx === 0 ? 'bg-[#ffeb3b] text-base text-[#431407]' : 'bg-black/25 text-sm text-white'
+          "
         >
           <span>{{ word }}</span>
-          <span class="text-[11px] opacity-75 tabular-nums">{{ formatNumber(count) }}</span>
+          <span class="text-[11px] tabular-nums opacity-75">{{ formatNumber(count) }}</span>
         </span>
       </div>
     </section>
 
-    <section v-if="topForwards.length" class="rounded-3xl bg-[#0d5953] p-5">
-      <div class="font-display text-base font-black text-[#a7f3d0] mb-3">Переслано из каналов</div>
+    <section
+      v-if="topForwards.length"
+      class="rounded-3xl bg-[#0d5953] p-5"
+    >
+      <div class="font-display mb-3 text-base font-black text-[#a7f3d0]">Переслано из каналов</div>
       <div class="flex flex-col gap-2.5">
         <div
           v-for="(fwd, idx) in topForwards"
@@ -226,33 +319,49 @@ const mediaStats = computed(() =>
           class="flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
           :class="idx === 0 ? 'bg-[#f5f3ee] text-[#042f2e]' : 'bg-black/25 text-white'"
         >
-          <span class="font-display text-sm font-extrabold truncate">{{ idx + 1 }}. {{ fwd.name }}</span>
-          <span class="font-display text-base font-black tabular-nums shrink-0">
+          <span class="font-display truncate text-sm font-extrabold">
+            {{ idx + 1 }}. {{ fwd.name }}
+          </span>
+          <span class="font-display shrink-0 text-base font-black tabular-nums">
             {{ formatNumber(fwd.count) }}
           </span>
         </div>
       </div>
     </section>
 
-    <section v-if="topStickers.length || mediaStats.length" class="rounded-3xl bg-[#541eb3] p-5 flex flex-col gap-4">
+    <section
+      v-if="topStickers.length || mediaStats.length"
+      class="flex flex-col gap-4 rounded-3xl bg-[#541eb3] p-5"
+    >
       <div v-if="topStickers.length">
-        <div class="font-display text-base font-black text-[#ffeb3b] mb-3">Топ стикеров чата</div>
+        <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">Топ стикеров чата</div>
         <div class="grid grid-cols-4 gap-2">
           <div
             v-for="st in topStickers"
             :key="st.file"
-            class="flex flex-col items-center gap-1 rounded-2xl bg-black/25 py-2.5 px-1"
+            class="flex flex-col items-center gap-1 rounded-2xl bg-black/25 px-1 py-2.5"
           >
-            <StickerPlayer :file="st.file" :emoji="st.emoji" size-class="w-12 h-12" />
+            <StickerPlayer
+              :file="st.file"
+              :emoji="st.emoji"
+              size-class="w-12 h-12"
+            />
             <span class="font-display text-[11px] font-bold tabular-nums">×{{ st.count }}</span>
           </div>
         </div>
       </div>
 
-      <div v-if="mediaStats.length" class="grid grid-cols-3 gap-2">
-        <div v-for="m in mediaStats" :key="m.label" class="rounded-2xl bg-black/25 p-3 text-center">
+      <div
+        v-if="mediaStats.length"
+        class="grid grid-cols-3 gap-2"
+      >
+        <div
+          v-for="m in mediaStats"
+          :key="m.label"
+          class="rounded-2xl bg-black/25 p-3 text-center"
+        >
           <div class="font-display text-base font-extrabold tabular-nums">{{ m.value }}</div>
-          <div class="text-[10px] text-white/75 mt-0.5">{{ m.label }}</div>
+          <div class="mt-0.5 text-[10px] text-white/75">{{ m.label }}</div>
         </div>
       </div>
     </section>

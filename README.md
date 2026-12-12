@@ -14,7 +14,6 @@ Telegram Mini App & Bot that turns Telegram Desktop chat exports (`result.json` 
 - `frontend/` — Vue 3 Telegram Mini App (`src/workers/exportParser.worker.ts`, `src/utils/exportAggregator.ts`, `src/utils/crypto.ts`, UI slides & summary pages)
 - `worker/` — Cloudflare Worker API, Telegram Bot Webhook, and `wrangler.toml`
 - `run_dev.py` — Unified local dev launcher (builds frontend, runs `wrangler dev` + `cloudflared`, updates webhook & menu button)
-- `docs/` — Bot cover asset (`rechat-cover-640x360.png`)
 
 ## Local Development
 
@@ -35,6 +34,7 @@ Telegram Mini App & Bot that turns Telegram Desktop chat exports (`result.json` 
 ## Production Deployment (Cloudflare Workers)
 
 Manual deploy:
+
 ```bash
 cd frontend && npm ci && npm run build
 cd ../worker && npm ci && npx wrangler deploy

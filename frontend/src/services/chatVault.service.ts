@@ -1,118 +1,132 @@
-import WebApp from "@twa-dev/sdk";
-import { ref } from "vue";
-import type { EmbeddedStickerAsset, SavedChatVaultItem } from "@/types";
+import { ref } from "vue"
+import WebApp from "@twa-dev/sdk"
+import type { EmbeddedStickerAsset, SavedChatVaultItem } from "@/types"
 
-const VAULT_KEY = "rechat_vault_v1";
-const MAX_VAULT_ITEMS = 30;
+const VAULT_KEY = "rechat_vault_v1"
+const MAX_VAULT_ITEMS = 30
 
-export const activeChatId = ref<string>("");
-export const activeSnapshotAssets = ref<Record<string, EmbeddedStickerAsset>>({});
+export const activeChatId = ref<string>("")
+export const activeSnapshotAssets = ref<Record<string, EmbeddedStickerAsset>>({})
 
 export const setActiveChatContext = (
   chatId: string,
-  assets: Record<string, EmbeddedStickerAsset>,
+  assets: Record<string, EmbeddedStickerAsset>
 ): void => {
-  activeChatId.value = chatId;
-  activeSnapshotAssets.value = assets;
-};
+  activeChatId.value = chatId
+  activeSnapshotAssets.value = assets
+}
+
+const isSavedChatVaultItem = (val: unknown): val is SavedChatVaultItem => {
+  if (typeof val !== "object" || val === null) return false
+  const rec = val as Record<string, unknown>
+  return (
+    typeof rec.chatId === "string" &&
+    typeof rec.key === "string" &&
+    typeof rec.title === "string" &&
+    (rec.updatedAt === undefined || typeof rec.updatedAt === "string")
+  )
+}
+
+const parseVaultArray = (raw: string): SavedChatVaultItem[] => {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(isSavedChatVaultItem)
+  } catch {
+    return []
+  }
+}
 
 const readLocalVault = (): SavedChatVaultItem[] => {
   try {
-    const raw = localStorage.getItem(VAULT_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SavedChatVaultItem[]) : [];
+    const raw = localStorage.getItem(VAULT_KEY)
+    return raw ? parseVaultArray(raw) : []
   } catch {
-    return [];
+    return []
   }
-};
+}
 
 const writeLocalVault = (items: SavedChatVaultItem[]): void => {
   try {
-    localStorage.setItem(VAULT_KEY, JSON.stringify(items));
+    localStorage.setItem(VAULT_KEY, JSON.stringify(items))
   } catch {
     // Ignore storage quota errors
   }
-};
+}
 
 const readCloudVault = (): Promise<SavedChatVaultItem[]> => {
   return new Promise((resolve) => {
     try {
       if (!WebApp.CloudStorage || typeof WebApp.CloudStorage.getItem !== "function") {
-        resolve([]);
-        return;
+        resolve([])
+        return
       }
       WebApp.CloudStorage.getItem(VAULT_KEY, (err, value) => {
         if (err || !value) {
-          resolve([]);
-          return;
+          resolve([])
+          return
         }
-        try {
-          const parsed: unknown = JSON.parse(value);
-          resolve(Array.isArray(parsed) ? (parsed as SavedChatVaultItem[]) : []);
-        } catch {
-          resolve([]);
-        }
-      });
+        resolve(parseVaultArray(value))
+      })
     } catch {
-      resolve([]);
+      resolve([])
     }
-  });
-};
+  })
+}
 
 const writeCloudVault = (items: SavedChatVaultItem[]): Promise<void> => {
   return new Promise((resolve) => {
     try {
       if (!WebApp.CloudStorage || typeof WebApp.CloudStorage.setItem !== "function") {
-        resolve();
-        return;
+        resolve()
+        return
       }
-      WebApp.CloudStorage.setItem(VAULT_KEY, JSON.stringify(items), () => resolve());
+      WebApp.CloudStorage.setItem(VAULT_KEY, JSON.stringify(items), () => resolve())
     } catch {
-      resolve();
+      resolve()
     }
-  });
-};
+  })
+}
 
 const mergeVaultLists = (
   primary: SavedChatVaultItem[],
-  secondary: SavedChatVaultItem[],
+  secondary: SavedChatVaultItem[]
 ): SavedChatVaultItem[] => {
-  const map = new Map<string, SavedChatVaultItem>();
+  const map = new Map<string, SavedChatVaultItem>()
   for (const item of [...secondary, ...primary]) {
-    if (!item?.chatId || !item?.key) continue;
-    const prev = map.get(item.chatId);
+    if (!item?.chatId || !item?.key) continue
+    const prev = map.get(item.chatId)
     if (!prev || (item.updatedAt || "") >= (prev.updatedAt || "")) {
-      map.set(item.chatId, item);
+      map.set(item.chatId, item)
     }
   }
-  return [...map.values()].slice(0, MAX_VAULT_ITEMS);
-};
+  return [...map.values()].slice(0, MAX_VAULT_ITEMS)
+}
 
 export const chatVaultService = {
   loadItems: async (): Promise<SavedChatVaultItem[]> => {
-    const [cloud, local] = await Promise.all([readCloudVault(), Promise.resolve(readLocalVault())]);
-    const merged = mergeVaultLists(cloud, local);
+    const [cloud, local] = await Promise.all([readCloudVault(), Promise.resolve(readLocalVault())])
+    const merged = mergeVaultLists(cloud, local)
     if (merged.length > 0) {
-      writeLocalVault(merged);
+      writeLocalVault(merged)
     }
-    return merged;
+    return merged
   },
 
   upsertItem: async (item: SavedChatVaultItem): Promise<SavedChatVaultItem[]> => {
-    const current = await chatVaultService.loadItems();
-    const filtered = current.filter((x) => x.chatId !== item.chatId);
-    const next = [item, ...filtered].slice(0, MAX_VAULT_ITEMS);
-    writeLocalVault(next);
-    await writeCloudVault(next);
-    return next;
+    const current = await chatVaultService.loadItems()
+    const filtered = current.filter((x) => x.chatId !== item.chatId)
+    const next = [item, ...filtered].slice(0, MAX_VAULT_ITEMS)
+    writeLocalVault(next)
+    await writeCloudVault(next)
+    return next
   },
 
   removeItem: async (chatId: string): Promise<SavedChatVaultItem[]> => {
-    const current = await chatVaultService.loadItems();
-    const next = current.filter((x) => x.chatId !== chatId);
-    writeLocalVault(next);
-    await writeCloudVault(next);
-    return next;
-  },
-};
+    const current = await chatVaultService.loadItems()
+    const next = current.filter((x) => x.chatId !== chatId)
+    writeLocalVault(next)
+    await writeCloudVault(next)
+    return next
+  }
+}

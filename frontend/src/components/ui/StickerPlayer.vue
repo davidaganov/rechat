@@ -1,46 +1,46 @@
 <script setup lang="ts">
-import lottie from "lottie-web";
-import type { AnimationItem } from "lottie-web";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { activeSnapshotAssets } from "@/services/chatVault.service";
+import lottie from "lottie-web"
+import type { AnimationItem } from "lottie-web"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { activeSnapshotAssets } from "@/services/chatVault.service"
 
 const props = withDefaults(
   defineProps<{
-    file: string;
-    emoji?: string;
-    sizeClass?: string;
+    file: string
+    emoji?: string
+    sizeClass?: string
   }>(),
   {
     emoji: "✨",
-    sizeClass: "w-16 h-16",
-  },
-);
+    sizeClass: "w-16 h-16"
+  }
+)
 
-const lottieContainer = ref<HTMLDivElement | null>(null);
-const hasError = ref(false);
-let animInstance: AnimationItem | null = null;
+const lottieContainer = ref<HTMLDivElement | null>(null)
+const hasError = ref(false)
+let animInstance: AnimationItem | null = null
 
 const asset = computed(() => {
-  const map = activeSnapshotAssets.value;
-  return map[props.file] || map[props.file.replace(/\\/g, "/")] || null;
-});
+  const map = activeSnapshotAssets.value
+  return map[props.file] || map[props.file.replace(/\\/g, "/")] || null
+})
 
 const stringSrc = computed(() =>
-  asset.value && typeof asset.value.data === "string" ? asset.value.data : "",
-);
+  asset.value && typeof asset.value.data === "string" ? asset.value.data : ""
+)
 
 const destroyLottie = () => {
   if (animInstance) {
-    animInstance.destroy();
-    animInstance = null;
+    animInstance.destroy()
+    animInstance = null
   }
-};
+}
 
 const mountLottie = () => {
-  destroyLottie();
-  hasError.value = false;
+  destroyLottie()
+  hasError.value = false
   if (asset.value?.kind !== "lottie" || !lottieContainer.value || !asset.value.data) {
-    return;
+    return
   }
 
   try {
@@ -49,42 +49,54 @@ const mountLottie = () => {
       renderer: "svg",
       loop: true,
       autoplay: true,
-      animationData: asset.value.data,
-    });
+      animationData: asset.value.data
+    })
   } catch {
-    hasError.value = true;
+    hasError.value = true
   }
-};
+}
 
 const handleMediaError = () => {
-  hasError.value = true;
-};
+  hasError.value = true
+}
 
 watch([() => props.file, asset], () => {
-  hasError.value = false;
+  hasError.value = false
   if (asset.value?.kind === "lottie") {
-    void Promise.resolve().then(mountLottie);
+    void Promise.resolve().then(mountLottie)
   } else {
-    destroyLottie();
+    destroyLottie()
   }
-});
+})
 
 onMounted(() => {
   if (asset.value?.kind === "lottie") {
-    mountLottie();
+    mountLottie()
   }
-});
+})
 
-onBeforeUnmount(destroyLottie);
+onBeforeUnmount(destroyLottie)
 </script>
 
 <template>
-  <div class="inline-flex items-center justify-center shrink-0" :class="props.sizeClass">
-    <span v-if="!asset || hasError" class="text-3xl leading-none">{{ props.emoji }}</span>
-    <div v-else-if="asset.kind === 'lottie'" ref="lottieContainer" class="w-full h-full" />
+  <div
+    class="inline-flex shrink-0 items-center justify-center"
+    :class="props.sizeClass"
+  >
+    <span
+      v-if="!asset || hasError"
+      class="text-3xl leading-none"
+    >
+      {{ props.emoji }}
+    </span>
+    <div
+      v-else-if="asset.kind === 'lottie'"
+      ref="lottieContainer"
+      class="h-full w-full"
+    />
     <video
       v-else-if="asset.kind === 'video'"
-      class="w-full h-full object-contain"
+      class="h-full w-full object-contain"
       autoplay
       loop
       muted
@@ -94,7 +106,7 @@ onBeforeUnmount(destroyLottie);
     />
     <img
       v-else-if="asset.kind === 'image'"
-      class="w-full h-full object-contain"
+      class="h-full w-full object-contain"
       alt="sticker"
       :src="stringSrc"
       @error="handleMediaError"

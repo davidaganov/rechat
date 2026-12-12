@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import RechatLogo from "@/components/ui/RechatLogo.vue";
+import RechatLogo from "@/components/ui/RechatLogo.vue"
 
 const props = withDefaults(
   defineProps<{
-    visible: boolean;
+    visible?: boolean
   }>(),
   {
-    visible: true,
-  },
-);
+    visible: true
+  }
+)
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const props = withDefaults(
         animation-mode="build"
         size-class="w-[46vw] max-w-[220px] aspect-square mb-7"
       />
-      <div class="w-36 h-1 rounded-full bg-white/15 overflow-hidden">
+      <div class="h-1 w-36 overflow-hidden rounded-full bg-white/15">
         <div class="splash-bar h-full w-1/2 rounded-full bg-[#12d883]" />
       </div>
     </div>

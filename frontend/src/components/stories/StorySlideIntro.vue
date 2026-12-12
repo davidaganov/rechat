@@ -1,61 +1,66 @@
 <script setup lang="ts">
-import gsap from "gsap";
-import { computed, onMounted, ref } from "vue";
-import UserAvatar from "@/components/ui/UserAvatar.vue";
-import type { TelegramUserInfo, UserStats } from "@/types";
-import { formatRussianDate } from "@/utils/recap.utils";
+import gsap from "gsap"
+import { computed, onMounted, ref } from "vue"
+import UserAvatar from "@/components/ui/UserAvatar.vue"
+import type { TelegramUserInfo, UserStats } from "@/types"
+import { formatRussianDate } from "@/utils/recap.utils"
 
 const props = defineProps<{
-  stats: UserStats;
-  tgUser: TelegramUserInfo;
-  periodLabel: string;
-}>();
+  stats: UserStats
+  tgUser: TelegramUserInfo
+  periodLabel: string
+}>()
 
 const emit = defineEmits<{
-  next: [];
-}>();
+  next: []
+}>()
 
-const rootEl = ref<HTMLDivElement | null>(null);
+const rootEl = ref<HTMLDivElement | null>(null)
 
 const displayName = computed(() => {
-  if (props.tgUser.first_name) return props.tgUser.first_name;
-  if (props.tgUser.username) return `@${props.tgUser.username}`;
-  return props.stats.first_name || "Участник";
-});
+  if (props.tgUser.first_name) return props.tgUser.first_name
+  if (props.tgUser.username) return `@${props.tgUser.username}`
+  return props.stats.first_name || "Участник"
+})
 
-const yearBadge = computed(() => props.periodLabel.replace(" год", ""));
+const yearBadge = computed(() => props.periodLabel.replace(" год", ""))
 
 const handleStart = () => {
-  emit("next");
-};
+  emit("next")
+}
 
 onMounted(() => {
-  if (!rootEl.value) return;
-  const tl = gsap.timeline();
+  if (!rootEl.value) return
+  const tl = gsap.timeline()
   tl.fromTo(
     rootEl.value.querySelectorAll(".anim-badge"),
     { scale: 0.7, opacity: 0, rotate: -6 },
-    { scale: 1, opacity: 1, rotate: -2, duration: 0.55, ease: "back.out(1.8)" },
+    { scale: 1, opacity: 1, rotate: -2, duration: 0.55, ease: "back.out(1.8)" }
   )
     .fromTo(
       rootEl.value.querySelectorAll(".anim-title"),
       { y: 40, opacity: 0 },
       { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, ease: "power4.out" },
-      "-=0.25",
+      "-=0.25"
     )
     .fromTo(
       rootEl.value.querySelectorAll(".anim-cta"),
       { y: 24, opacity: 0 },
       { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" },
-      "-=0.25",
-    );
-});
+      "-=0.25"
+    )
+})
 </script>
 
 <template>
-  <div ref="rootEl" class="min-h-full flex flex-col justify-between px-6 py-7">
-    <div class="pt-2 flex items-center justify-between">
-      <div class="anim-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#ffeb3b] text-[#0b2b5e] font-display text-xs font-black tracking-tight shadow-lg">
+  <div
+    ref="rootEl"
+    class="flex min-h-full flex-col justify-between px-6 py-7"
+  >
+    <div class="flex items-center justify-between pt-2">
+      <div
+        class="anim-badge font-display inline-flex items-center gap-2 rounded-full bg-[#ffeb3b] px-4 py-1.5 text-xs font-black tracking-tight text-[#0b2b5e] shadow-lg"
+      >
         <span>RECHAT</span>
         <span>·</span>
         <span>{{ yearBadge }}</span>
@@ -63,14 +68,18 @@ onMounted(() => {
     </div>
 
     <div class="my-auto py-4">
-      <div class="anim-title font-display text-[52px] leading-[0.98] font-black tracking-tight text-white">
+      <div
+        class="anim-title font-display text-[52px] leading-[0.98] font-black tracking-tight text-white"
+      >
         Твой чат
       </div>
-      <div class="anim-title font-display text-[52px] leading-[0.98] font-black tracking-tight text-[#ffeb3b] mt-1">
+      <div
+        class="anim-title font-display mt-1 text-[52px] leading-[0.98] font-black tracking-tight text-[#ffeb3b]"
+      >
         в цифрах
       </div>
 
-      <div class="anim-title mt-8 rounded-3xl bg-black/25 p-5 flex items-center gap-4">
+      <div class="anim-title mt-8 flex items-center gap-4 rounded-3xl bg-black/25 p-5">
         <UserAvatar
           :user-id="props.tgUser.id"
           :name="displayName"
@@ -79,8 +88,8 @@ onMounted(() => {
           text-class="text-lg"
         />
         <div class="min-w-0">
-          <div class="font-display text-xl font-bold truncate">{{ displayName }}</div>
-          <div class="text-xs text-white/80 mt-0.5">
+          <div class="font-display truncate text-xl font-bold">{{ displayName }}</div>
+          <div class="mt-0.5 text-xs text-white/80">
             {{ formatRussianDate(props.stats.first_message_date) }} —
             {{ formatRussianDate(props.stats.last_message_date) }}
           </div>
@@ -91,7 +100,7 @@ onMounted(() => {
     <div class="anim-cta pb-1">
       <button
         type="button"
-        class="w-full py-4 rounded-full bg-white text-[#0b3b75] font-display font-black text-base tracking-tight shadow-xl active:scale-[0.98] transition-transform"
+        class="font-display w-full rounded-full bg-white py-4 text-base font-black tracking-tight text-[#0b3b75] shadow-xl transition-transform active:scale-[0.98]"
         @click.stop="handleStart"
       >
         Поехали →

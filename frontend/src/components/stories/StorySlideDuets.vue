@@ -1,70 +1,74 @@
 <script setup lang="ts">
-import gsap from "gsap";
-import { computed, onMounted, ref } from "vue";
-import AnimatedCounter from "@/components/ui/AnimatedCounter.vue";
-import UserAvatar from "@/components/ui/UserAvatar.vue";
-import type { TelegramUserInfo, UserStats } from "@/types";
-import { formatNumber, pluralize } from "@/utils/recap.utils";
+import gsap from "gsap"
+import { computed, onMounted, ref } from "vue"
+import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
+import UserAvatar from "@/components/ui/UserAvatar.vue"
+import type { TelegramUserInfo, UserStats } from "@/types"
+import { formatNumber, pluralize } from "@/utils/recap.utils"
 
 const props = defineProps<{
-  stats: UserStats;
-  tgUser: TelegramUserInfo;
-}>();
+  stats: UserStats
+  tgUser: TelegramUserInfo
+}>()
 
-const rootEl = ref<HTMLDivElement | null>(null);
+const rootEl = ref<HTMLDivElement | null>(null)
 
 const selfName = computed(
-  () => props.tgUser.first_name || props.tgUser.username || props.stats.first_name || "Вы",
-);
+  () => props.tgUser.first_name || props.tgUser.username || props.stats.first_name || "Вы"
+)
 
-const topDuet = computed(() => props.stats.top_duets?.[0] ?? null);
-const otherDuets = computed(() => (props.stats.top_duets || []).slice(1, 4));
+const topDuet = computed(() => props.stats.top_duets?.[0] ?? null)
+const otherDuets = computed(() => (props.stats.top_duets || []).slice(1, 4))
 
 const replyWord = computed(() =>
-  topDuet.value ? pluralize(topDuet.value.total, "ответ", "ответа", "ответов") : "ответов",
-);
+  topDuet.value ? pluralize(topDuet.value.total, "ответ", "ответа", "ответов") : "ответов"
+)
 
 const toPct = computed(() => {
-  if (!topDuet.value || !topDuet.value.total) return 50;
-  return Math.round((topDuet.value.replies_to / topDuet.value.total) * 100);
-});
+  if (!topDuet.value || !topDuet.value.total) return 50
+  return Math.round((topDuet.value.replies_to / topDuet.value.total) * 100)
+})
 
 onMounted(() => {
-  if (!rootEl.value) return;
-  const tl = gsap.timeline();
+  if (!rootEl.value) return
+  const tl = gsap.timeline()
   tl.fromTo(
     rootEl.value.querySelectorAll(".anim-hero"),
     { scale: 0.85, y: 26, opacity: 0 },
-    { scale: 1, y: 0, opacity: 1, duration: 0.65, ease: "back.out(1.5)" },
+    { scale: 1, y: 0, opacity: 1, duration: 0.65, ease: "back.out(1.5)" }
   ).fromTo(
     rootEl.value.querySelectorAll(".anim-up"),
     { y: 20, opacity: 0 },
     { y: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: "power3.out" },
-    "-=0.3",
-  );
-});
+    "-=0.3"
+  )
+})
 </script>
 
 <template>
-  <div ref="rootEl" class="min-h-full flex flex-col justify-between px-6 py-7">
+  <div
+    ref="rootEl"
+    class="flex min-h-full flex-col justify-between px-6 py-7"
+  >
     <div class="anim-up pt-1">
-      <h2 class="font-display text-3xl font-black text-[#ffeb3b] tracking-tight">
-        Главный дуэт
-      </h2>
-      <p class="text-base text-white/85 mt-1">С кем вы чаще всего переписывались</p>
+      <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">Главный дуэт</h2>
+      <p class="mt-1 text-base text-white/85">С кем вы чаще всего переписывались</p>
     </div>
 
-    <div v-if="topDuet" class="my-auto py-4 flex flex-col gap-5">
-      <div class="anim-hero rounded-3xl bg-[#ffeb3b] text-[#3b0764] p-6 shadow-2xl">
+    <div
+      v-if="topDuet"
+      class="my-auto flex flex-col gap-5 py-4"
+    >
+      <div class="anim-hero rounded-3xl bg-[#ffeb3b] p-6 text-[#3b0764] shadow-2xl">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-xs font-bold uppercase tracking-wider opacity-70">Собеседник #1</div>
-            <div class="font-display text-2xl font-black truncate mt-1">
+            <div class="text-xs font-bold tracking-wider uppercase opacity-70">Собеседник #1</div>
+            <div class="font-display mt-1 truncate text-2xl font-black">
               {{ topDuet.name }}
             </div>
           </div>
 
-          <div class="flex items-center -space-x-3 shrink-0">
+          <div class="flex shrink-0 items-center -space-x-3">
             <UserAvatar
               :user-id="props.tgUser.id"
               :name="selfName"
@@ -81,32 +85,40 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="flex items-baseline gap-2.5 mt-4">
-          <span class="font-display text-5xl font-black leading-none">
+        <div class="mt-4 flex items-baseline gap-2.5">
+          <span class="font-display text-5xl leading-none font-black">
             <AnimatedCounter :value="topDuet.total" />
           </span>
           <span class="text-sm font-bold opacity-80">{{ replyWord }} друг другу</span>
         </div>
 
         <div class="mt-5">
-          <div class="flex justify-between text-xs font-bold mb-1.5">
+          <div class="mb-1.5 flex justify-between text-xs font-bold">
             <span>Вы → {{ formatNumber(topDuet.replies_to) }}</span>
             <span>{{ formatNumber(topDuet.replies_from) }} ← Вам</span>
           </div>
-          <div class="w-full h-3.5 rounded-full bg-[#3b0764]/20 overflow-hidden flex">
-            <div class="h-full bg-[#3b0764]" :style="{ width: `${toPct}%` }" />
+          <div class="flex h-3.5 w-full overflow-hidden rounded-full bg-[#3b0764]/20">
+            <div
+              class="h-full bg-[#3b0764]"
+              :style="{ width: `${toPct}%` }"
+            />
           </div>
         </div>
       </div>
 
-      <div v-if="otherDuets.length" class="anim-up rounded-3xl bg-black/25 p-4 flex flex-col gap-2.5">
+      <div
+        v-if="otherDuets.length"
+        class="anim-up flex flex-col gap-2.5 rounded-3xl bg-black/25 p-4"
+      >
         <div
           v-for="(partner, idx) in otherDuets"
           :key="partner.user_id"
-          class="flex items-center justify-between py-1.5 border-b border-white/10 last:border-b-0 text-base"
+          class="flex items-center justify-between border-b border-white/10 py-1.5 text-base last:border-b-0"
         >
-          <div class="flex items-center gap-2.5 min-w-0 pr-3">
-            <span class="font-display font-extrabold text-[#ffeb3b] w-5 shrink-0">{{ idx + 2 }}.</span>
+          <div class="flex min-w-0 items-center gap-2.5 pr-3">
+            <span class="font-display w-5 shrink-0 font-extrabold text-[#ffeb3b]">
+              {{ idx + 2 }}.
+            </span>
             <UserAvatar
               :user-id="partner.user_id"
               :name="partner.name"
@@ -115,7 +127,7 @@ onMounted(() => {
             />
             <span class="truncate font-semibold">{{ partner.name }}</span>
           </div>
-          <span class="font-display font-bold tabular-nums shrink-0">
+          <span class="font-display shrink-0 font-bold tabular-nums">
             {{ formatNumber(partner.total) }}
           </span>
         </div>

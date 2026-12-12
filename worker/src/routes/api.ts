@@ -1,5 +1,4 @@
-import { Hono } from "hono";
-import type { ChatMeta, Env, TelegramInitUser } from "../types";
+import { Hono } from "hono"
 import {
   addAdminChatId,
   deleteEncryptedSnapshot,
@@ -10,61 +9,59 @@ import {
   putCachedAvatar,
   putChatMeta,
   putEncryptedSnapshot,
-  removeAdminChatId,
-} from "../services/kvStore.service";
+  removeAdminChatId
+} from "../services/kvStore.service"
 import {
   downloadTelegramFileById,
   fetchUserProfilePhotoBytes,
   getChatInfo,
   getChatMemberRole,
   isAdminRole,
-  isMemberRole,
-} from "../services/telegramApi.service";
-import { verifyTelegramInitData } from "../utils/telegramAuth";
+  isMemberRole
+} from "../services/telegramApi.service"
+import type { ChatMeta, Env, TelegramInitUser } from "../types"
+import { verifyTelegramInitData } from "../utils/telegramAuth"
 
 interface Variables {
-  tgUser: TelegramInitUser;
+  tgUser: TelegramInitUser
 }
 
-const MAX_CIPHERTEXT_CHARS = 12_000_000;
+const MAX_CIPHERTEXT_CHARS = 12_000_000
 
-export const apiRouter = new Hono<{ Bindings: Env; Variables: Variables }>();
+export const apiRouter = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 apiRouter.get("/health", (c) => {
   return c.json({
     ok: true,
     mode: "cloudflare-worker",
-    bot_token_configured: Boolean(c.env.TELEGRAM_BOT_TOKEN),
-  });
-});
+    bot_token_configured: Boolean(c.env.TELEGRAM_BOT_TOKEN)
+  })
+})
 
 // All routes below require valid Telegram initData
 apiRouter.use("*", async (c, next) => {
   if (c.req.path === "/api/health") {
-    return await next();
+    return await next()
   }
-  const initData = c.req.header("X-Telegram-Init-Data") || "";
+  const initData = c.req.header("X-Telegram-Init-Data") || ""
   try {
-    const user = await verifyTelegramInitData(initData, c.env.TELEGRAM_BOT_TOKEN);
-    c.set("tgUser", user);
-    await next();
+    const user = await verifyTelegramInitData(initData, c.env.TELEGRAM_BOT_TOKEN)
+    c.set("tgUser", user)
+    await next()
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unauthorized";
-    return c.json({ detail: msg }, 401);
+    const msg = err instanceof Error ? err.message : "Unauthorized"
+    return c.json({ detail: msg }, 401)
   }
-});
+})
 
-const refreshChatMetaFromTelegram = async (
-  env: Env,
-  chatId: string,
-): Promise<ChatMeta | null> => {
+const refreshChatMetaFromTelegram = async (env: Env, chatId: string): Promise<ChatMeta | null> => {
   const [info, snapshot, existing] = await Promise.all([
     getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId),
     getEncryptedSnapshot(env.RECHAT_KV, chatId),
-    getChatMeta(env.RECHAT_KV, chatId),
-  ]);
+    getChatMeta(env.RECHAT_KV, chatId)
+  ])
 
-  if (!info && !existing) return null;
+  if (!info && !existing) return null
 
   const meta: ChatMeta = {
     id: chatId,
@@ -72,77 +69,77 @@ const refreshChatMetaFromTelegram = async (
     type: info?.type || existing?.type || "supergroup",
     has_photo: Boolean(info?.photo?.small_file_id) || existing?.has_photo || false,
     has_snapshot: Boolean(snapshot),
-    updated_at: snapshot?.updated_at,
-  };
-  await putChatMeta(env.RECHAT_KV, meta);
-  return meta;
-};
+    updated_at: snapshot?.updated_at
+  }
+  await putChatMeta(env.RECHAT_KV, meta)
+  return meta
+}
 
 apiRouter.get("/chats/admin", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const checkChatId = c.req.query("check_chat_id")?.trim();
+  const env = c.env
+  const user = c.get("tgUser")
+  const checkChatId = c.req.query("check_chat_id")?.trim()
 
-  const candidateIds = new Set(await getAdminChatIds(env.RECHAT_KV, user.id));
+  const candidateIds = new Set(await getAdminChatIds(env.RECHAT_KV, user.id))
   if (checkChatId) {
-    candidateIds.add(checkChatId);
+    candidateIds.add(checkChatId)
   }
 
-  const results: ChatMeta[] = [];
+  const results: ChatMeta[] = []
   await Promise.all(
     Array.from(candidateIds).map(async (chatId) => {
-      const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+      const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
       if (!isAdminRole(role)) {
-        await removeAdminChatId(env.RECHAT_KV, user.id, chatId);
-        return;
+        await removeAdminChatId(env.RECHAT_KV, user.id, chatId)
+        return
       }
-      await addAdminChatId(env.RECHAT_KV, user.id, chatId);
-      const meta = await refreshChatMetaFromTelegram(env, chatId);
+      await addAdminChatId(env.RECHAT_KV, user.id, chatId)
+      const meta = await refreshChatMetaFromTelegram(env, chatId)
       if (meta) {
-        results.push(meta);
+        results.push(meta)
       }
-    }),
-  );
+    })
+  )
 
-  return c.json({ chats: results });
-});
+  return c.json({ chats: results })
+})
 
 apiRouter.get("/chats/:chatId/meta", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const chatId = c.req.param("chatId");
+  const env = c.env
+  const user = c.get("tgUser")
+  const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
   if (!isMemberRole(role)) {
-    return c.json({ detail: "Access restricted to members of this chat" }, 403);
+    return c.json({ detail: "Access restricted to members of this chat" }, 403)
   }
 
-  const meta = await refreshChatMetaFromTelegram(env, chatId);
+  const meta = await refreshChatMetaFromTelegram(env, chatId)
   if (!meta) {
-    return c.json({ detail: "Chat not found" }, 404);
+    return c.json({ detail: "Chat not found" }, 404)
   }
 
   return c.json({
     ...meta,
-    is_admin: isAdminRole(role),
-  });
-});
+    is_admin: isAdminRole(role)
+  })
+})
 
 apiRouter.post("/chats/:chatId/snapshot", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const chatId = c.req.param("chatId");
+  const env = c.env
+  const user = c.get("tgUser")
+  const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
   if (!isAdminRole(role)) {
-    return c.json({ detail: "Only chat administrators can upload statistics" }, 403);
+    return c.json({ detail: "Only chat administrators can upload statistics" }, 403)
   }
 
-  let body: { v?: number; iv?: string; ciphertext?: string; chat_title?: string };
+  let body: { v?: number; iv?: string; ciphertext?: string; chat_title?: string }
   try {
-    body = await c.req.json();
+    body = await c.req.json()
   } catch {
-    return c.json({ detail: "Invalid JSON payload" }, 400);
+    return c.json({ detail: "Invalid JSON payload" }, 400)
   }
 
   if (
@@ -151,15 +148,15 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
     typeof body.ciphertext !== "string" ||
     !body.ciphertext
   ) {
-    return c.json({ detail: "Missing iv or ciphertext" }, 400);
+    return c.json({ detail: "Missing iv or ciphertext" }, 400)
   }
 
   if (body.ciphertext.length > MAX_CIPHERTEXT_CHARS) {
-    return c.json({ detail: "Encrypted snapshot is too large" }, 413);
+    return c.json({ detail: "Encrypted snapshot is too large" }, 413)
   }
 
-  const ttl = Number(env.SNAPSHOT_TTL_SECONDS || "2592000") || 2592000;
-  const nowIso = new Date().toISOString();
+  const ttl = Number(env.SNAPSHOT_TTL_SECONDS || "2592000") || 2592000
+  const nowIso = new Date().toISOString()
 
   await putEncryptedSnapshot(
     env.RECHAT_KV,
@@ -168,13 +165,13 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
       v: Number(body.v || 1),
       iv: body.iv,
       ciphertext: body.ciphertext,
-      updated_at: nowIso,
+      updated_at: nowIso
     },
-    ttl,
-  );
+    ttl
+  )
 
-  await addAdminChatId(env.RECHAT_KV, user.id, chatId);
-  const existing = await refreshChatMetaFromTelegram(env, chatId);
+  await addAdminChatId(env.RECHAT_KV, user.id, chatId)
+  const existing = await refreshChatMetaFromTelegram(env, chatId)
   if (!existing) {
     await putChatMeta(env.RECHAT_KV, {
       id: chatId,
@@ -182,137 +179,137 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
       type: "supergroup",
       has_photo: false,
       has_snapshot: true,
-      updated_at: nowIso,
-    });
+      updated_at: nowIso
+    })
   }
 
-  return c.json({ ok: true, updated_at: nowIso, expires_in_seconds: ttl });
-});
+  return c.json({ ok: true, updated_at: nowIso, expires_in_seconds: ttl })
+})
 
 apiRouter.get("/chats/:chatId/snapshot", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const chatId = c.req.param("chatId");
+  const env = c.env
+  const user = c.get("tgUser")
+  const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
   if (!isMemberRole(role)) {
-    return c.json({ detail: "Access restricted to members of this chat" }, 403);
+    return c.json({ detail: "Access restricted to members of this chat" }, 403)
   }
 
   const [snapshot, meta] = await Promise.all([
     getEncryptedSnapshot(env.RECHAT_KV, chatId),
-    refreshChatMetaFromTelegram(env, chatId),
-  ]);
+    refreshChatMetaFromTelegram(env, chatId)
+  ])
 
   if (!snapshot) {
-    return c.json({ detail: "Snapshot not found or expired" }, 404);
+    return c.json({ detail: "Snapshot not found or expired" }, 404)
   }
 
   return c.json({
     chat: meta,
     is_admin: isAdminRole(role),
-    snapshot,
-  });
-});
+    snapshot
+  })
+})
 
 apiRouter.delete("/chats/:chatId/snapshot", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const chatId = c.req.param("chatId");
+  const env = c.env
+  const user = c.get("tgUser")
+  const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
   if (!isAdminRole(role)) {
-    return c.json({ detail: "Only chat administrators can delete statistics" }, 403);
+    return c.json({ detail: "Only chat administrators can delete statistics" }, 403)
   }
 
-  await deleteEncryptedSnapshot(env.RECHAT_KV, chatId);
-  await refreshChatMetaFromTelegram(env, chatId);
-  return c.json({ ok: true });
-});
+  await deleteEncryptedSnapshot(env.RECHAT_KV, chatId)
+  await refreshChatMetaFromTelegram(env, chatId)
+  return c.json({ ok: true })
+})
 
 apiRouter.get("/chats/:chatId/avatar", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const chatId = c.req.param("chatId");
+  const env = c.env
+  const user = c.get("tgUser")
+  const chatId = c.req.param("chatId")
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
   if (!isMemberRole(role)) {
-    return c.json({ detail: "Forbidden" }, 403);
+    return c.json({ detail: "Forbidden" }, 403)
   }
 
-  const cached = await getCachedAvatar(env.RECHAT_KV, "chat", chatId);
+  const cached = await getCachedAvatar(env.RECHAT_KV, "chat", chatId)
   if (cached) {
     return new Response(cached, {
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "private, max-age=86400",
-      },
-    });
+        "Cache-Control": "private, max-age=86400"
+      }
+    })
   }
 
-  const info = await getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId);
-  const fileId = info?.photo?.small_file_id;
+  const info = await getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId)
+  const fileId = info?.photo?.small_file_id
   if (!fileId) {
-    return c.json({ detail: "Chat has no photo" }, 404);
+    return c.json({ detail: "Chat has no photo" }, 404)
   }
 
-  const bytes = await downloadTelegramFileById(env.TELEGRAM_BOT_TOKEN, fileId);
+  const bytes = await downloadTelegramFileById(env.TELEGRAM_BOT_TOKEN, fileId)
   if (!bytes) {
-    return c.json({ detail: "Avatar unavailable" }, 404);
+    return c.json({ detail: "Avatar unavailable" }, 404)
   }
 
-  await putCachedAvatar(env.RECHAT_KV, "chat", chatId, bytes);
+  await putCachedAvatar(env.RECHAT_KV, "chat", chatId, bytes)
   return new Response(bytes, {
     headers: {
       "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400",
-    },
-  });
-});
+      "Cache-Control": "private, max-age=86400"
+    }
+  })
+})
 
 apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
-  const env = c.env;
-  const user = c.get("tgUser");
-  const chatId = c.req.param("chatId");
-  const rawTargetId = c.req.param("targetUserId");
+  const env = c.env
+  const user = c.get("tgUser")
+  const chatId = c.req.param("chatId")
+  const rawTargetId = c.req.param("targetUserId")
 
-  const digits = rawTargetId.startsWith("user") ? rawTargetId.slice(4) : rawTargetId;
+  const digits = rawTargetId.startsWith("user") ? rawTargetId.slice(4) : rawTargetId
   if (!/^\d+$/.test(digits)) {
-    return c.json({ detail: "Invalid user id" }, 404);
+    return c.json({ detail: "Invalid user id" }, 404)
   }
 
-  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id);
+  const role = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, user.id)
   if (!isMemberRole(role)) {
-    return c.json({ detail: "Forbidden" }, 403);
+    return c.json({ detail: "Forbidden" }, 403)
   }
 
-  const cached = await getCachedAvatar(env.RECHAT_KV, "user", digits);
+  const cached = await getCachedAvatar(env.RECHAT_KV, "user", digits)
   if (cached) {
     return new Response(cached, {
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "private, max-age=86400",
-      },
-    });
+        "Cache-Control": "private, max-age=86400"
+      }
+    })
   }
 
   // Ensure target user is actually a member of this chat before serving their avatar
-  const targetIdNum = Number(digits);
-  const targetRole = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, targetIdNum);
+  const targetIdNum = Number(digits)
+  const targetRole = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, targetIdNum)
   if (!isMemberRole(targetRole)) {
-    return c.json({ detail: "User not in chat" }, 404);
+    return c.json({ detail: "User not in chat" }, 404)
   }
 
-  const bytes = await fetchUserProfilePhotoBytes(env.TELEGRAM_BOT_TOKEN, targetIdNum);
+  const bytes = await fetchUserProfilePhotoBytes(env.TELEGRAM_BOT_TOKEN, targetIdNum)
   if (!bytes) {
-    return c.json({ detail: "No profile photo" }, 404);
+    return c.json({ detail: "No profile photo" }, 404)
   }
 
-  await putCachedAvatar(env.RECHAT_KV, "user", digits, bytes);
+  await putCachedAvatar(env.RECHAT_KV, "user", digits, bytes)
   return new Response(bytes, {
     headers: {
       "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400",
-    },
-  });
-});
+      "Cache-Control": "private, max-age=86400"
+    }
+  })
+})

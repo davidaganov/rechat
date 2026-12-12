@@ -5,6 +5,7 @@ export type {
   EmbeddedStickerAsset,
   EncryptedSnapshotPayload,
   ExportParseProgress,
+  FetchedEncryptedSnapshotResponse,
   GroupDuetStat,
   GroupReactionPair,
   GroupRecapResponse,
@@ -13,11 +14,14 @@ export type {
   LeaderboardEntry,
   MediaFileEntry,
   MyRecapResponse,
+  ParsedStartParam,
   PeriodDataSlice,
+  RawTelegramMessage,
   SavedChatVaultItem,
   StickerStat,
   TelegramUserInfo,
+  UploadedSnapshotMetaResponse,
   UserDuetStat,
   UserStats,
-  YearlyBreakdownItem,
-} from "./recap.interface";
+  YearlyBreakdownItem
+} from "./recap.interface"
