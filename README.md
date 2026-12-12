@@ -40,4 +40,4 @@ cd frontend && npm ci && npm run build
 cd ../worker && npm ci && npx wrangler deploy
 ```
 
-Auto-deploy is configured via `.github/workflows/deploy.yml`. Add `CLOUDFLARE_API_TOKEN` in **GitHub → Settings → Secrets and variables → Actions** to enable automatic deployments on push to `main`.
+Auto-deploy is configured via **Cloudflare Workers Builds** connected to the `main` branch (`cd frontend && npm ci && npm run build && cd ../worker && npm ci && npm run typecheck` → `cd worker && npx wrangler deploy`).
