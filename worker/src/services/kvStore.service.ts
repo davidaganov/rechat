@@ -6,6 +6,8 @@ const SNAPSHOT_PREFIX = "snapshot:"
 const DM_SNAPSHOT_PREFIX = "dm_snapshot:"
 const SHARE_IMG_PREFIX = "share_img:"
 const SHARE_IMG_TTL_SECONDS = 600
+const USER_AVATAR_PREFIX = "avatar_user:"
+const USER_AVATAR_TTL_SECONDS = 604800
 
 const isSameChatMeta = (a: ChatMeta, b: ChatMeta): boolean =>
   a.id === b.id &&
@@ -124,4 +126,31 @@ export const getTempShareImage = async (
   shareId: string
 ): Promise<ArrayBuffer | null> => {
   return await kv.get(`${SHARE_IMG_PREFIX}${shareId}`, "arrayBuffer")
+}
+
+export const putUserSyncedAvatar = async (
+  kv: KVNamespace,
+  userId: number | string,
+  bytes: ArrayBuffer,
+  contentType: string
+): Promise<void> => {
+  await kv.put(`${USER_AVATAR_PREFIX}${userId}`, bytes, {
+    expirationTtl: USER_AVATAR_TTL_SECONDS,
+    metadata: { contentType }
+  })
+}
+
+export const getUserSyncedAvatar = async (
+  kv: KVNamespace,
+  userId: number | string
+): Promise<{ bytes: ArrayBuffer; contentType: string } | null> => {
+  const { value, metadata } = await kv.getWithMetadata<{ contentType?: string }>(
+    `${USER_AVATAR_PREFIX}${userId}`,
+    "arrayBuffer"
+  )
+  if (!value || value.byteLength === 0) return null
+  return {
+    bytes: value,
+    contentType: metadata?.contentType || "image/jpeg"
+  }
 }

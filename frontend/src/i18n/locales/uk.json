@@ -126,11 +126,11 @@
   },
   "share": {
     "sentToChat": "Надіслано в чат ✓",
-    "sentToBotDm": "Картинку надіслано в чат із @tg_rechat_bot ✓",
+    "sentToBotDm": "Картинку надіслано в чат із {'@'}tg_rechat_bot ✓",
     "savedLocally": "Картинку збережено",
     "failed": "Не вдалося надіслати картинку",
-    "personalCaption": "📊 Мої підсумки в чаті · @tg_rechat_bot",
-    "groupCaption": "📊 Підсумки {target} · @tg_rechat_bot",
+    "personalCaption": "📊 Мої підсумки в чаті · {'@'}tg_rechat_bot",
+    "groupCaption": "📊 Підсумки {target} · {'@'}tg_rechat_bot",
     "groupCaptionDefault": "чату"
   },
   "chart": {
@@ -357,7 +357,7 @@
       "voiceTotal": "Голосові та кружечки"
     },
     "finale": {
-      "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
+      "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"
     }
   },
   "info": {
@@ -375,7 +375,7 @@
     "howStep4Body": "Увесь код мінізастосунку та серверного воркера відкритий на GitHub (davidaganov/rechat) — кожен може перевірити логіку парсингу, шифрування та зберігання.",
     "policyHeading": "2. Політика конфіденційності та умови",
     "clauseOperatorTitle": "Оператор і статус проєкту",
-    "clauseOperatorBody": "ReChat (@tg_rechat_bot) — незалежний некомерційний open-source сервіс, не афілійований з Telegram Messenger Inc. З питань приватності та видалення даних можна звернутися через GitHub Issues.",
+    "clauseOperatorBody": "ReChat ({'@'}tg_rechat_bot) — незалежний некомерційний open-source сервіс, не афілійований з Telegram Messenger Inc. З питань приватності та видалення даних можна звернутися через GitHub Issues.",
     "clauseConsentTitle": "Згода з умовами",
     "clauseConsentBody": "Відкриваючи мінізастосунок, додаючи бота в чат або завантажуючи файл експорту, ви підтверджуєте згоду з цією Політикою конфіденційності та умовами обробки даних.",
     "clauseDataTitle": "Які дані обробляються",

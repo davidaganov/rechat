@@ -126,11 +126,11 @@
   },
   "share": {
     "sentToChat": "Sent to chat ✓",
-    "sentToBotDm": "Image sent to @tg_rechat_bot chat ✓",
+    "sentToBotDm": "Image sent to {'@'}tg_rechat_bot chat ✓",
     "savedLocally": "Image saved",
     "failed": "Failed to send image",
-    "personalCaption": "📊 My chat recap · @tg_rechat_bot",
-    "groupCaption": "📊 {target} recap · @tg_rechat_bot",
+    "personalCaption": "📊 My chat recap · {'@'}tg_rechat_bot",
+    "groupCaption": "📊 {target} recap · {'@'}tg_rechat_bot",
     "groupCaptionDefault": "chat"
   },
   "chart": {
@@ -357,7 +357,7 @@
       "voiceTotal": "Voice & video notes"
     },
     "finale": {
-      "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
+      "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"
     }
   },
   "info": {
@@ -375,7 +375,7 @@
     "howStep4Body": "Both the Mini App and Worker backend are open source on GitHub (davidaganov/rechat) so anyone can inspect the parser, encryption, and storage logic.",
     "policyHeading": "2. Privacy Policy & Legal Terms",
     "clauseOperatorTitle": "Operator & project status",
-    "clauseOperatorBody": "ReChat (@tg_rechat_bot) is an independent, non-commercial open-source project not affiliated with Telegram Messenger Inc. Privacy inquiries and data requests can be submitted via GitHub Issues.",
+    "clauseOperatorBody": "ReChat ({'@'}tg_rechat_bot) is an independent, non-commercial open-source project not affiliated with Telegram Messenger Inc. Privacy inquiries and data requests can be submitted via GitHub Issues.",
     "clauseConsentTitle": "Consent & legal basis",
     "clauseConsentBody": "By opening the Mini App, adding the bot to a chat, or uploading a chat export, you acknowledge and agree to this Privacy Policy and the data practices described herein.",
     "clauseDataTitle": "Data we process and store",

@@ -34,10 +34,12 @@ const props = withDefaults(
 )
 
 const failed = ref(false)
+const photoUrlFailed = ref(false)
 const fetchedUrl = ref<string | null>(null)
 
 const effectiveChatId = computed(() => props.chatId || activeChatId.value)
-const resolvedSrc = computed(() => props.photoUrl || fetchedUrl.value || "")
+const activePhotoUrl = computed(() => (photoUrlFailed.value ? "" : props.photoUrl))
+const resolvedSrc = computed(() => activePhotoUrl.value || fetchedUrl.value || "")
 
 const initials = computed(() => {
   // Strip combining diacritics (e.g. Zalgo text) and leading @
@@ -65,7 +67,7 @@ const gradientClass = computed(() => {
 
 const loadAvatar = async () => {
   failed.value = false
-  if (props.photoUrl) {
+  if (activePhotoUrl.value) {
     fetchedUrl.value = null
     return
   }
@@ -81,8 +83,20 @@ const loadAvatar = async () => {
 }
 
 const handleError = () => {
+  if (activePhotoUrl.value) {
+    photoUrlFailed.value = true
+    void loadAvatar()
+    return
+  }
   failed.value = true
 }
+
+watch(
+  () => props.photoUrl,
+  () => {
+    photoUrlFailed.value = false
+  }
+)
 
 watch(
   [() => props.photoUrl, () => props.userId, effectiveChatId, () => props.kind],

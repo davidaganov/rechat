@@ -119,6 +119,18 @@ export const recapService = {
       body: { image_base64: imageBase64, caption }
     }),
 
+  syncSelfAvatar: async (photoUrl: string): Promise<void> => {
+    if (!photoUrl || !getInitData()) return
+    try {
+      await fetchJson<{ ok: boolean }>("/api/avatars/sync", {
+        method: "POST",
+        body: { photo_url: photoUrl }
+      })
+    } catch {
+      // Non-fatal
+    }
+  },
+
   fetchAvatarObjectUrl: (
     kind: "chat" | "member",
     chatId: string,
@@ -142,13 +154,14 @@ export const recapService = {
           headers: { "X-Telegram-Init-Data": getInitData() }
         })
         if (!res.ok) {
-          if (res.status >= 500 || res.status === 429) {
-            avatarCache.delete(cacheKey)
-          }
+          avatarCache.delete(cacheKey)
           return null
         }
         const blob = await res.blob()
-        if (blob.size === 0) return null
+        if (blob.size === 0) {
+          avatarCache.delete(cacheKey)
+          return null
+        }
         return URL.createObjectURL(blob)
       } catch {
         avatarCache.delete(cacheKey)

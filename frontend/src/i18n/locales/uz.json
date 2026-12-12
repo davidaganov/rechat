@@ -126,11 +126,11 @@
   },
   "share": {
     "sentToChat": "Chatga yuborildi ✓",
-    "sentToBotDm": "Rasm @tg_rechat_bot chatiga yuborildi ✓",
+    "sentToBotDm": "Rasm {'@'}tg_rechat_bot chatiga yuborildi ✓",
     "savedLocally": "Rasm saqlandi",
     "failed": "Rasmni yuborib boʻlmadi",
-    "personalCaption": "📊 Chatdagi shaxsiy yakunlarim · @tg_rechat_bot",
-    "groupCaption": "📊 {target} yakunlari · @tg_rechat_bot",
+    "personalCaption": "📊 Chatdagi shaxsiy yakunlarim · {'@'}tg_rechat_bot",
+    "groupCaption": "📊 {target} yakunlari · {'@'}tg_rechat_bot",
     "groupCaptionDefault": "chat"
   },
   "chart": {
@@ -357,7 +357,7 @@
       "voiceTotal": "Ovozli va doirachalar"
     },
     "finale": {
-      "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
+      "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"
     }
   },
   "info": {
@@ -375,7 +375,7 @@
     "howStep4Body": "Mini-ilova va server kodi GitHubda ochiq (davidaganov/rechat) — istagan kishi tahlil, shifrlash va saqlash mantiqini tekshirishi mumkin.",
     "policyHeading": "2. Maxfiylik siyosati va shartlar",
     "clauseOperatorTitle": "Operator va loyiha maqomi",
-    "clauseOperatorBody": "ReChat (@tg_rechat_bot) mustaqil notijorat open-source loyiha boʻlib, Telegram Messenger Inc. bilan bogʻliq emas. Maxfiylik va maʼlumotlarni oʻchirish boʻyicha murojaatlar GitHub Issues orqali qabul qilinadi.",
+    "clauseOperatorBody": "ReChat ({'@'}tg_rechat_bot) mustaqil notijorat open-source loyiha boʻlib, Telegram Messenger Inc. bilan bogʻliq emas. Maxfiylik va maʼlumotlarni oʻchirish boʻyicha murojaatlar GitHub Issues orqali qabul qilinadi.",
     "clauseConsentTitle": "Shartlarga rozilik",
     "clauseConsentBody": "Mini-ilovani ochish, botni chatga qoʻshish yoki eksport faylini yuklash orqali siz ushbu Maxfiylik siyosati va maʼlumotlarni qayta ishlash shartlariga rozilik bildirasiz.",
     "clauseDataTitle": "Qaysi maʼlumotlar qayta ishlanadi",

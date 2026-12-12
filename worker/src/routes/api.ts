@@ -12,17 +12,22 @@ import {
   getEncryptedSnapshot,
   putChatMetaIfChanged,
   putEncryptedSnapshot,
+  putUserSyncedAvatar,
   removeAdminChatId
 } from "../services/kvStore.service"
 import {
   downloadTelegramFileById,
-  fetchUserProfilePhotoBytes,
   getChatInfo,
   getChatMemberRole,
   isAdminRole,
   isMemberRole
 } from "../services/telegramApi.service"
 import type { ChatMeta, Env, TelegramInitUser } from "../types"
+import {
+  avatarBinaryResponse,
+  isAllowedTelegramPhotoUrl,
+  resolveMemberAvatarResponse
+} from "../utils/avatarResponse"
 import { verifyTelegramInitData } from "../utils/telegramAuth"
 import { dmRouter } from "./dm"
 import { shareRouter } from "./share"
@@ -33,14 +38,6 @@ interface Variables {
 
 const MAX_CIPHERTEXT_CHARS = 6_000_000
 const VALID_CHAT_ID_REGEX = /^-?\d{5,20}$/
-
-const avatarResponse = (bytes: ArrayBuffer): Response =>
-  new Response(bytes, {
-    headers: {
-      "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400"
-    }
-  })
 
 export const apiRouter = new Hono<{ Bindings: Env; Variables: Variables }>()
 
@@ -70,6 +67,39 @@ apiRouter.use("*", async (c, next) => {
 
 apiRouter.route("/share-card", shareRouter)
 apiRouter.route("/dm", dmRouter)
+
+apiRouter.post("/avatars/sync", async (c) => {
+  const user = c.get("tgUser")
+  let body: { photo_url?: unknown }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ detail: "Invalid JSON" }, 400)
+  }
+
+  if (typeof body.photo_url !== "string" || !isAllowedTelegramPhotoUrl(body.photo_url)) {
+    return c.json({ detail: "Invalid photo_url" }, 400)
+  }
+
+  try {
+    const resp = await fetch(body.photo_url, { redirect: "follow" })
+    if (!resp.ok) {
+      return c.json({ ok: false }, 200)
+    }
+    const contentType = (resp.headers.get("content-type") || "image/jpeg").split(";")[0].trim()
+    if (!contentType.startsWith("image/")) {
+      return c.json({ ok: false }, 200)
+    }
+    const bytes = await resp.arrayBuffer()
+    if (bytes.byteLength === 0 || bytes.byteLength > 1_500_000) {
+      return c.json({ ok: false }, 200)
+    }
+    await putUserSyncedAvatar(c.env.RECHAT_KV, user.id, bytes, contentType)
+    return c.json({ ok: true })
+  } catch {
+    return c.json({ ok: false }, 200)
+  }
+})
 
 apiRouter.use("/chats/:chatId/*", async (c, next) => {
   if (c.req.path === "/api/chats/admin") {
@@ -280,7 +310,7 @@ apiRouter.get("/chats/:chatId/avatar", async (c) => {
 
   const cached = await getEdgeCachedAvatar("chat", chatId)
   if (cached) {
-    return avatarResponse(cached)
+    return avatarBinaryResponse(cached)
   }
 
   const info = await getChatInfo(env.TELEGRAM_BOT_TOKEN, chatId)
@@ -295,7 +325,7 @@ apiRouter.get("/chats/:chatId/avatar", async (c) => {
   }
 
   await putEdgeCachedAvatar("chat", chatId, bytes)
-  return avatarResponse(bytes)
+  return avatarBinaryResponse(bytes)
 })
 
 apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
@@ -314,11 +344,6 @@ apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
     return c.json({ detail: "Forbidden" }, 403)
   }
 
-  const cached = await getEdgeCachedAvatar("user", digits)
-  if (cached) {
-    return avatarResponse(cached)
-  }
-
   // Ensure target user is actually a member of this chat before serving their avatar
   const targetIdNum = Number(digits)
   const targetRole = await getChatMemberRole(env.TELEGRAM_BOT_TOKEN, chatId, targetIdNum)
@@ -326,11 +351,9 @@ apiRouter.get("/chats/:chatId/members/:targetUserId/avatar", async (c) => {
     return c.json({ detail: "User not in chat" }, 404)
   }
 
-  const bytes = await fetchUserProfilePhotoBytes(env.TELEGRAM_BOT_TOKEN, targetIdNum)
-  if (!bytes) {
+  const response = await resolveMemberAvatarResponse(env, digits)
+  if (!response) {
     return c.json({ detail: "No profile photo" }, 404)
   }
-
-  await putEdgeCachedAvatar("user", digits, bytes)
-  return avatarResponse(bytes)
+  return response
 })

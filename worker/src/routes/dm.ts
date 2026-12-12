@@ -1,12 +1,8 @@
 import { Hono } from "hono"
-import {
-  consumeUploadRateLimit,
-  getEdgeCachedAvatar,
-  putEdgeCachedAvatar
-} from "../services/edgeCache.service"
+import { consumeUploadRateLimit } from "../services/edgeCache.service"
 import { deleteDmSnapshot, getDmSnapshot, putDmSnapshot } from "../services/kvStore.service"
-import { fetchUserProfilePhotoBytes } from "../services/telegramApi.service"
 import type { Env, TelegramInitUser } from "../types"
+import { resolveMemberAvatarResponse } from "../utils/avatarResponse"
 import { sha256Hex } from "../utils/telegramAuth"
 
 interface Variables {
@@ -16,14 +12,6 @@ interface Variables {
 const VALID_DM_ID_REGEX = /^dm_[A-Za-z0-9_-]{8,24}$/
 const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/
 const MAX_CIPHERTEXT_CHARS = 6_000_000
-
-const avatarResponse = (bytes: ArrayBuffer): Response =>
-  new Response(bytes, {
-    headers: {
-      "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400"
-    }
-  })
 
 export const dmRouter = new Hono<{ Bindings: Env; Variables: Variables }>()
 
@@ -191,16 +179,9 @@ dmRouter.get("/:dmId/members/:targetUserId/avatar", async (c) => {
     return c.json({ detail: "Forbidden" }, 403)
   }
 
-  const cached = await getEdgeCachedAvatar("user", digits)
-  if (cached) {
-    return avatarResponse(cached)
-  }
-
-  const bytes = await fetchUserProfilePhotoBytes(env.TELEGRAM_BOT_TOKEN, Number(digits))
-  if (!bytes) {
+  const response = await resolveMemberAvatarResponse(env, digits)
+  if (!response) {
     return c.json({ detail: "No profile photo" }, 404)
   }
-
-  await putEdgeCachedAvatar("user", digits, bytes)
-  return avatarResponse(bytes)
+  return response
 })

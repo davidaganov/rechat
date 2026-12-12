@@ -199,6 +199,9 @@ const openChatWithKey = async (
 
 const bootstrap = async () => {
   try {
+    if (currentUser.value.id && currentUser.value.photo_url) {
+      void recapService.syncSelfAvatar(currentUser.value.photo_url)
+    }
     const [, loadedVault] = await Promise.all([waitForFonts(), chatVaultService.loadItems()])
     vaultItems.value = loadedVault
 
