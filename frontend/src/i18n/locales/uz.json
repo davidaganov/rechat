@@ -11,9 +11,7 @@
     "yearLabel": "{year}-yil",
     "period": "Davr",
     "share": "Ulashish",
-    "preparingImage": "Rasm tayyorlanmoqda...",
-    "copiedCheck": "Nusxalandi ✓",
-    "copyLink": "Havolani nusxalang:"
+    "copiedCheck": "Nusxalandi ✓"
   },
   "units": {
     "secShort": "s",
@@ -264,7 +262,6 @@
     "groupMedia": {
       "stickerTitle": "Yil stikeri",
       "stickerSubtitle": "Chatning asosiy vizual memi",
-      "stickerTimes": "marta",
       "mediaTitle": "Chat mediasi",
       "mediaSubtitle": "Matndan tashqari ulashilganlar",
       "photosChip": "Rasm",

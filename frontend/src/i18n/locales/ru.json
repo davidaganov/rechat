@@ -11,9 +11,7 @@
     "yearLabel": "{year} год",
     "period": "Период",
     "share": "Поделиться",
-    "preparingImage": "Готовим картинку...",
-    "copiedCheck": "Скопировано ✓",
-    "copyLink": "Скопируйте ссылку:"
+    "copiedCheck": "Скопировано ✓"
   },
   "units": {
     "secShort": "с",
@@ -264,7 +262,6 @@
     "groupMedia": {
       "stickerTitle": "Стикер года",
       "stickerSubtitle": "Главный визуальный мем чата",
-      "stickerTimes": "раз",
       "mediaTitle": "Медиа чата",
       "mediaSubtitle": "Чем делились помимо текста",
       "photosChip": "Фото",

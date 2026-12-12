@@ -3,6 +3,7 @@ import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useSharePoster } from "@/composables/useSharePoster"
+import FinaleShareActions from "@/components/stories/FinaleShareActions.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import type { TelegramUserInfo, UserStats } from "@/types"
 import {
@@ -150,20 +151,10 @@ onMounted(() => {
       </div>
     </div>
 
-    <button
-      type="button"
-      class="font-display w-full max-w-sm rounded-full bg-white py-3.5 text-sm font-bold text-[#0b1220] shadow-xl transition-transform active:scale-[0.98] disabled:opacity-60"
-      :disabled="isExporting"
-      @click.stop="handleShare"
-    >
-      {{ isExporting ? t("common.preparingImage") : t("common.share") }}
-    </button>
-
-    <div
-      v-if="shareHint"
-      class="text-xs text-white/80"
-    >
-      {{ shareHint }}
-    </div>
+    <FinaleShareActions
+      :is-exporting="isExporting"
+      :share-hint="shareHint"
+      @share="handleShare"
+    />
   </div>
 </template>

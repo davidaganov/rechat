@@ -40,9 +40,10 @@ const isSubmitting = ref(false)
 const paidSuccess = ref(false)
 const errorText = ref("")
 const stickerBounce = ref(false)
+const backdropPointerDown = ref(false)
 
 const parsedAmount = computed(() => {
-  const digits = customAmountInput.value.replace(/[^\d]/g, "")
+  const digits = String(customAmountInput.value ?? "").replace(/[^\d]/g, "")
   return digits ? Number(digits) : 0
 })
 
@@ -116,8 +117,18 @@ const handleDonateStars = async () => {
 }
 
 const handleClose = () => {
+  backdropPointerDown.value = false
   vibration.light()
   emit("close")
+}
+
+const handleBackdropPointerDown = () => {
+  backdropPointerDown.value = true
+}
+
+const handleBackdropClick = () => {
+  if (!backdropPointerDown.value) return
+  handleClose()
 }
 </script>
 
@@ -130,7 +141,8 @@ const handleClose = () => {
       <div
         v-if="props.open"
         class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
-        @click.self="handleClose"
+        @pointerdown.self="handleBackdropPointerDown"
+        @click.self="handleBackdropClick"
       >
         <div
           role="dialog"
@@ -239,10 +251,9 @@ const handleClose = () => {
             >
               <input
                 v-model="customAmountInput"
-                type="number"
+                type="text"
                 inputmode="numeric"
-                :min="MIN_STARS"
-                :max="MAX_STARS"
+                pattern="[0-9]*"
                 :placeholder="t('support.customPlaceholder', { min: MIN_STARS })"
                 class="font-display w-full bg-transparent text-xs font-bold text-white outline-none placeholder:font-sans placeholder:font-normal placeholder:text-white/40"
               />

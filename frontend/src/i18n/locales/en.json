@@ -11,9 +11,7 @@
     "yearLabel": "{year}",
     "period": "Period",
     "share": "Share",
-    "preparingImage": "Preparing image...",
-    "copiedCheck": "Copied ✓",
-    "copyLink": "Copy link:"
+    "copiedCheck": "Copied ✓"
   },
   "units": {
     "secShort": "s",
@@ -264,7 +262,6 @@
     "groupMedia": {
       "stickerTitle": "Sticker of the year",
       "stickerSubtitle": "Main visual meme of the chat",
-      "stickerTimes": "times",
       "mediaTitle": "Chat media",
       "mediaSubtitle": "What was shared beyond text",
       "photosChip": "Photos",

@@ -11,9 +11,7 @@
     "yearLabel": "{year} рік",
     "period": "Період",
     "share": "Поділитися",
-    "preparingImage": "Готуємо картинку...",
-    "copiedCheck": "Скопійовано ✓",
-    "copyLink": "Скопіюйте посилання:"
+    "copiedCheck": "Скопійовано ✓"
   },
   "units": {
     "secShort": "с",
@@ -264,7 +262,6 @@
     "groupMedia": {
       "stickerTitle": "Стікер року",
       "stickerSubtitle": "Головний візуальний мем чату",
-      "stickerTimes": "разів",
       "mediaTitle": "Медіа чату",
       "mediaSubtitle": "Чим ділилися крім тексту",
       "photosChip": "Фото",
