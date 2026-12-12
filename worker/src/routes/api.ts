@@ -1,5 +1,9 @@
 import { Hono } from "hono"
-import { getEdgeCachedAvatar, putEdgeCachedAvatar } from "../services/edgeCache.service"
+import {
+  consumeUploadRateLimit,
+  getEdgeCachedAvatar,
+  putEdgeCachedAvatar
+} from "../services/edgeCache.service"
 import {
   addAdminChatId,
   deleteEncryptedSnapshot,
@@ -25,7 +29,8 @@ interface Variables {
   tgUser: TelegramInitUser
 }
 
-const MAX_CIPHERTEXT_CHARS = 12_000_000
+const MAX_CIPHERTEXT_CHARS = 6_000_000
+const VALID_CHAT_ID_REGEX = /^-?\d{5,20}$/
 
 const avatarResponse = (bytes: ArrayBuffer): Response =>
   new Response(bytes, {
@@ -61,6 +66,14 @@ apiRouter.use("*", async (c, next) => {
   }
 })
 
+apiRouter.use("/chats/:chatId/*", async (c, next) => {
+  const chatId = c.req.param("chatId")
+  if (!chatId || !VALID_CHAT_ID_REGEX.test(chatId)) {
+    return c.json({ detail: "Invalid chatId format" }, 400)
+  }
+  await next()
+})
+
 const refreshChatMetaFromTelegram = async (
   env: Env,
   chatId: string,
@@ -92,7 +105,7 @@ apiRouter.get("/chats/admin", async (c) => {
   const checkChatId = c.req.query("check_chat_id")?.trim()
 
   const candidateIds = new Set(await getAdminChatIds(env.RECHAT_KV, user.id))
-  if (checkChatId) {
+  if (checkChatId && VALID_CHAT_ID_REGEX.test(checkChatId)) {
     candidateIds.add(checkChatId)
   }
 
@@ -147,6 +160,11 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
     return c.json({ detail: "Only chat administrators can upload statistics" }, 403)
   }
 
+  const withinLimit = await consumeUploadRateLimit(user.id)
+  if (!withinLimit) {
+    return c.json({ detail: "Too many uploads, try again in a few minutes" }, 429)
+  }
+
   let body: { v?: number; iv?: string; ciphertext?: string; chat_title?: string }
   try {
     body = await c.req.json()
@@ -187,7 +205,10 @@ apiRouter.post("/chats/:chatId/snapshot", async (c) => {
   if (!existing) {
     await putChatMetaIfChanged(env.RECHAT_KV, {
       id: chatId,
-      title: body.chat_title || "Групповой чат",
+      title:
+        typeof body.chat_title === "string" && body.chat_title.trim()
+          ? body.chat_title.trim().slice(0, 128)
+          : "Групповой чат",
       type: "supergroup",
       has_photo: false,
       has_snapshot: true,

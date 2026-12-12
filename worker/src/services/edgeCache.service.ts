@@ -5,6 +5,8 @@ const AVATAR_TTL_SECONDS = 86400
 const ROLE_VALID_TTL_SECONDS = 300
 const ROLE_NONE_TTL_SECONDS = 20
 const CHAT_INFO_TTL_SECONDS = 300
+const UPLOAD_RATE_WINDOW_SECONDS = 600
+const MAX_UPLOADS_PER_WINDOW = 6
 
 const getEdgeCache = (): Cache | null => {
   try {
@@ -136,5 +138,31 @@ export const putEdgeCachedChatInfo = async (
     )
   } catch {
     // Ignore Cache API errors
+  }
+}
+
+export const consumeUploadRateLimit = async (userId: number): Promise<boolean> => {
+  const cache = getEdgeCache()
+  if (!cache) return true
+  try {
+    const bucket = Math.floor(Date.now() / 1000 / UPLOAD_RATE_WINDOW_SECONDS)
+    const url = `${CACHE_ORIGIN}/rate/upload/${userId}/${bucket}`
+    const hit = await cache.match(url)
+    const count = hit ? Number(await hit.text()) || 0 : 0
+    if (count >= MAX_UPLOADS_PER_WINDOW) {
+      return false
+    }
+    await cache.put(
+      url,
+      new Response(String(count + 1), {
+        headers: {
+          "Content-Type": "text/plain",
+          "Cache-Control": `public, max-age=${UPLOAD_RATE_WINDOW_SECONDS}`
+        }
+      })
+    )
+    return true
+  } catch {
+    return true
   }
 }

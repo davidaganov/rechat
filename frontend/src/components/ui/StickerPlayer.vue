@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import lottie from "lottie-web"
-import type { AnimationItem } from "lottie-web"
+import lottie from "lottie-web/build/player/lottie_light"
+import type { AnimationItem } from "lottie-web/build/player/lottie_light"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { activeSnapshotAssets } from "@/services/chatVault.service"
+
+const SAFE_IMAGE_DATA_URL = /^data:image\/(?:webp|png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=]+$/i
+const SAFE_VIDEO_DATA_URL = /^data:video\/(?:webm|mp4);base64,[A-Za-z0-9+/=]+$/i
 
 const props = withDefaults(
   defineProps<{
@@ -25,9 +28,13 @@ const asset = computed(() => {
   return map[props.file] || map[props.file.replace(/\\/g, "/")] || null
 })
 
-const stringSrc = computed(() =>
-  asset.value && typeof asset.value.data === "string" ? asset.value.data : ""
-)
+const stringSrc = computed(() => {
+  if (!asset.value || typeof asset.value.data !== "string") return ""
+  const val = asset.value.data
+  if (asset.value.kind === "image") return SAFE_IMAGE_DATA_URL.test(val) ? val : ""
+  if (asset.value.kind === "video") return SAFE_VIDEO_DATA_URL.test(val) ? val : ""
+  return ""
+})
 
 const destroyLottie = () => {
   if (animInstance) {
@@ -39,7 +46,12 @@ const destroyLottie = () => {
 const mountLottie = () => {
   destroyLottie()
   hasError.value = false
-  if (asset.value?.kind !== "lottie" || !lottieContainer.value || !asset.value.data) {
+  if (
+    asset.value?.kind !== "lottie" ||
+    !lottieContainer.value ||
+    typeof asset.value.data !== "object" ||
+    asset.value.data === null
+  ) {
     return
   }
 
@@ -84,7 +96,7 @@ onBeforeUnmount(destroyLottie)
     :class="props.sizeClass"
   >
     <span
-      v-if="!asset || hasError"
+      v-if="!asset || hasError || (asset.kind !== 'lottie' && !stringSrc)"
       class="text-3xl leading-none"
     >
       {{ props.emoji }}
@@ -95,7 +107,7 @@ onBeforeUnmount(destroyLottie)
       class="h-full w-full"
     />
     <video
-      v-else-if="asset.kind === 'video'"
+      v-else-if="asset.kind === 'video' && stringSrc"
       class="h-full w-full object-contain"
       autoplay
       loop
@@ -105,7 +117,7 @@ onBeforeUnmount(destroyLottie)
       @error="handleMediaError"
     />
     <img
-      v-else-if="asset.kind === 'image'"
+      v-else-if="asset.kind === 'image' && stringSrc"
       class="h-full w-full object-contain"
       alt="sticker"
       :src="stringSrc"

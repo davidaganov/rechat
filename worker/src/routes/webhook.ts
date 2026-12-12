@@ -8,6 +8,7 @@ import {
 } from "../services/kvStore.service"
 import { getChatMemberRole, isAdminRole, sendTelegramPhoto } from "../services/telegramApi.service"
 import type { Env } from "../types"
+import { deriveWebhookSecret, timingSafeEqualStrings } from "../utils/telegramAuth"
 
 interface TgUser {
   id: number
@@ -52,6 +53,12 @@ webhookRouter.post("/", async (c) => {
   const token = env.TELEGRAM_BOT_TOKEN
   if (!token) {
     return c.json({ ok: false, error: "TELEGRAM_BOT_TOKEN missing" }, 500)
+  }
+
+  const expectedSecret = await deriveWebhookSecret(token)
+  const receivedSecret = c.req.header("X-Telegram-Bot-Api-Secret-Token") || ""
+  if (!receivedSecret || !timingSafeEqualStrings(receivedSecret, expectedSecret)) {
+    return c.json({ ok: false, detail: "Forbidden" }, 401)
   }
 
   let update: TgUpdate

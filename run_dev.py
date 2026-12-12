@@ -7,6 +7,7 @@ Unified dev launcher for ReChat (Cloudflare Worker + Vue Mini App):
 4. Automatically updates Telegram Bot Webhook (`<tunnel>/webhook`) and Menu Button (`<tunnel>`).
 """
 
+import hashlib
 import json
 import os
 import re
@@ -82,6 +83,7 @@ def configure_telegram_endpoints(bot_token: str, tunnel_url: str) -> None:
 
     webhook_payload = {
         "url": f"{tunnel_url}/webhook",
+        "secret_token": hashlib.sha256(f"rechat-webhook:{bot_token}".encode("utf-8")).hexdigest()[:48],
         "allowed_updates": ["message", "my_chat_member"],
         "drop_pending_updates": False,
     }

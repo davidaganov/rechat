@@ -75,6 +75,19 @@ const refreshAllMetas = async (items: SavedChatVaultItem[]) => {
   chatMetaMap.value = nextMap
 }
 
+const isValidSnapshot = (val: unknown): val is ChatRecapSnapshot => {
+  if (typeof val !== "object" || val === null) return false
+  const rec = val as Record<string, unknown>
+  return (
+    typeof rec.version === "number" &&
+    typeof rec.lifetime === "object" &&
+    rec.lifetime !== null &&
+    typeof rec.yearly === "object" &&
+    rec.yearly !== null &&
+    Array.isArray(rec.availableYears)
+  )
+}
+
 const openChatWithKey = async (
   chatId: string,
   key: string,
@@ -97,7 +110,11 @@ const openChatWithKey = async (
       }
     } else {
       const fetched = await recapService.fetchEncryptedSnapshot(chatId)
-      snapshot = await decryptSnapshot<ChatRecapSnapshot>(fetched.snapshot, key)
+      const decrypted = await decryptSnapshot<unknown>(fetched.snapshot, key)
+      if (!isValidSnapshot(decrypted)) {
+        throw new Error("Повреждённый формат снимка")
+      }
+      snapshot = decrypted
       updatedAt = fetched.snapshot.updated_at
       if (fetched.chat) {
         meta = { ...fetched.chat, is_admin: fetched.is_admin }

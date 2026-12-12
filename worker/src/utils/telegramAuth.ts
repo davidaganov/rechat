@@ -7,13 +7,19 @@ const toHex = (buffer: ArrayBuffer): string =>
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("")
 
-const timingSafeEqualHex = (a: string, b: string): boolean => {
+export const timingSafeEqualStrings = (a: string, b: string): boolean => {
   if (a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i += 1) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
   }
   return diff === 0
+}
+
+export const deriveWebhookSecret = async (botToken: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(`rechat-webhook:${botToken}`)
+  const digest = await crypto.subtle.digest("SHA-256", bytes)
+  return toHex(digest).slice(0, 48)
 }
 
 export const verifyTelegramInitData = async (
@@ -34,14 +40,16 @@ export const verifyTelegramInitData = async (
   }
 
   const authDateRaw = params.get("auth_date")
-  if (authDateRaw) {
-    const authDate = Number(authDateRaw)
-    if (!Number.isFinite(authDate)) {
-      throw new Error("Invalid auth_date")
-    }
-    if (Date.now() / 1000 - authDate > INIT_DATA_MAX_AGE_SECONDS) {
-      throw new Error("Telegram session expired, reopen Mini App")
-    }
+  if (!authDateRaw) {
+    throw new Error("Invalid initData: missing auth_date")
+  }
+  const authDate = Number(authDateRaw)
+  const nowSec = Date.now() / 1000
+  if (!Number.isFinite(authDate) || authDate <= 0 || authDate - nowSec > 300) {
+    throw new Error("Invalid auth_date")
+  }
+  if (nowSec - authDate > INIT_DATA_MAX_AGE_SECONDS) {
+    throw new Error("Telegram session expired, reopen Mini App")
   }
 
   const pairs: string[] = []
@@ -72,7 +80,7 @@ export const verifyTelegramInitData = async (
   const signatureBytes = await crypto.subtle.sign("HMAC", secretKey, enc.encode(dataCheckString))
   const calculatedHash = toHex(signatureBytes)
 
-  if (!timingSafeEqualHex(calculatedHash, receivedHash)) {
+  if (!timingSafeEqualStrings(calculatedHash, receivedHash)) {
     throw new Error("Invalid initData signature")
   }
 
