@@ -2,6 +2,7 @@ import WebApp from "@twa-dev/sdk"
 import type {
   ChatMeta,
   EncryptedSnapshotPayload,
+  FetchedDmSnapshotResponse,
   FetchedEncryptedSnapshotResponse,
   HealthResponse,
   ParsedStartParam,
@@ -77,6 +78,26 @@ export const recapService = {
       method: "DELETE"
     }),
 
+  getDmMeta: (dmId: string): Promise<{ exists: boolean; updated_at?: string }> =>
+    fetchJson<{ exists: boolean; updated_at?: string }>(`/api/dm/${encodeURIComponent(dmId)}/meta`),
+
+  uploadDmSnapshot: (
+    dmId: string,
+    payload: EncryptedSnapshotPayload & { participant_hashes: string[] }
+  ): Promise<UploadedSnapshotMetaResponse> =>
+    fetchJson<UploadedSnapshotMetaResponse>(`/api/dm/${encodeURIComponent(dmId)}/snapshot`, {
+      method: "POST",
+      body: payload
+    }),
+
+  fetchDmSnapshot: (dmId: string): Promise<FetchedDmSnapshotResponse> =>
+    fetchJson<FetchedDmSnapshotResponse>(`/api/dm/${encodeURIComponent(dmId)}/snapshot`),
+
+  deleteDmSnapshot: (dmId: string): Promise<{ ok: boolean }> =>
+    fetchJson<{ ok: boolean }>(`/api/dm/${encodeURIComponent(dmId)}/snapshot`, {
+      method: "DELETE"
+    }),
+
   prepareShareCard: (
     imageBase64: string,
     caption?: string,
@@ -111,7 +132,9 @@ export const recapService = {
     const url =
       kind === "chat"
         ? `/api/chats/${encodeURIComponent(chatId)}/avatar`
-        : `/api/chats/${encodeURIComponent(chatId)}/members/${encodeURIComponent(String(userId ?? ""))}/avatar`
+        : chatId.startsWith("dm_")
+          ? `/api/dm/${encodeURIComponent(chatId)}/members/${encodeURIComponent(String(userId ?? ""))}/avatar`
+          : `/api/chats/${encodeURIComponent(chatId)}/members/${encodeURIComponent(String(userId ?? ""))}/avatar`
 
     const promise = (async (): Promise<string | null> => {
       try {
@@ -137,16 +160,22 @@ export const recapService = {
     return promise
   },
 
-  buildShareLink: (chatId: string, key: string): string =>
-    `https://t.me/tg_rechat_bot/rechat?startapp=c_${chatId}_${key}`,
+  buildShareLink: (chatId: string, key: string, kind: "group" | "dm" = "group"): string => {
+    const prefix = kind === "dm" ? "d" : "c"
+    return `https://t.me/tg_rechat_bot/rechat?startapp=${prefix}_${chatId}_${key}`
+  },
 
   parseStartParam: (rawParam?: string): ParsedStartParam => {
     const clean = (rawParam || "").trim()
     if (!clean) return null
 
+    const dmWithKey = clean.match(/^d_(dm_[A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)$/)
+    if (dmWithKey) {
+      return { action: "open_with_key", chatId: dmWithKey[1], key: dmWithKey[2], kind: "dm" }
+    }
     const withKey = clean.match(/^c_(-?\d+)_([A-Za-z0-9_-]+)$/)
     if (withKey) {
-      return { action: "open_with_key", chatId: withKey[1], key: withKey[2] }
+      return { action: "open_with_key", chatId: withKey[1], key: withKey[2], kind: "group" }
     }
     const uploadMatch = clean.match(/^u_(-?\d+)$/)
     if (uploadMatch) {

@@ -23,6 +23,14 @@ import StorySlideVolume from "@/components/stories/StorySlideVolume.vue"
 import StorySlideWords from "@/components/stories/StorySlideWords.vue"
 import SummaryGroupSection from "@/components/summary/SummaryGroupSection.vue"
 import SummaryPersonalSection from "@/components/summary/SummaryPersonalSection.vue"
+import SummaryDmSection from "@/components/summary/SummaryDmSection.vue"
+import StorySlideDmBalance from "@/components/stories/dm/StorySlideDmBalance.vue"
+import StorySlideDmFinale from "@/components/stories/dm/StorySlideDmFinale.vue"
+import StorySlideDmIntro from "@/components/stories/dm/StorySlideDmIntro.vue"
+import StorySlideDmMedia from "@/components/stories/dm/StorySlideDmMedia.vue"
+import StorySlideDmPeak from "@/components/stories/dm/StorySlideDmPeak.vue"
+import StorySlideDmSpeed from "@/components/stories/dm/StorySlideDmSpeed.vue"
+import StorySlideDmWords from "@/components/stories/dm/StorySlideDmWords.vue"
 import StoryBackdrop from "@/components/ui/StoryBackdrop.vue"
 import { useStoriesPlayer } from "@/composables/useStoriesPlayer"
 import { useVibration } from "@/composables/useVibration"
@@ -35,6 +43,7 @@ import type {
   TelegramUserInfo
 } from "@/types"
 import {
+  getVisibleDmSlides,
   getVisibleGroupSlides,
   getVisiblePersonalSlides,
   type SLIDE_ID,
@@ -106,9 +115,13 @@ const meData = computed<MyRecapResponse>(() => {
 
 const availableYears = computed(() => props.snapshot.availableYears || [])
 
+const isDm = computed(() => props.snapshot.chatKind === "dm")
 const hasPersonalStats = computed(() => Boolean(meData.value?.found && meData.value.stats))
 
 const slides = computed<SLIDE_ID[]>(() => {
+  if (isDm.value) {
+    return getVisibleDmSlides(activeSlice.value)
+  }
   if (mode.value === "me") {
     const s = meData.value?.stats
     return hasPersonalStats.value && s ? getVisiblePersonalSlides(s) : []
@@ -141,7 +154,7 @@ const stageStyle = computed(() => ({
 }))
 
 const syncModeForAvailability = () => {
-  if (!hasPersonalStats.value && mode.value === "me") {
+  if (!isDm.value && !hasPersonalStats.value && mode.value === "me") {
     mode.value = "group"
   }
   player.goTo(0)
@@ -314,7 +327,10 @@ onMounted(() => {
             </svg>
           </button>
 
-          <div class="inline-flex items-center rounded-full bg-black/25 p-0.5 backdrop-blur-md">
+          <div
+            v-if="!isDm"
+            class="inline-flex items-center rounded-full bg-black/25 p-0.5 backdrop-blur-md"
+          >
             <button
               type="button"
               class="rounded-full px-3 py-1 text-xs font-semibold transition-colors"
@@ -446,7 +462,7 @@ onMounted(() => {
       :class="viewMode === 'summary' ? 'h-[calc(100%-72px)] px-4 pt-2' : 'h-[calc(100%-62px)]'"
     >
       <div
-        v-if="mode === 'me' && !hasPersonalStats"
+        v-if="!isDm && mode === 'me' && !hasPersonalStats"
         class="flex h-full flex-col items-center justify-center px-6 text-center"
       >
         <div class="max-w-sm rounded-3xl bg-black/25 p-6 backdrop-blur-md">
@@ -467,8 +483,15 @@ onMounted(() => {
       </div>
 
       <template v-else-if="viewMode === 'summary'">
+        <SummaryDmSection
+          v-if="isDm"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+          :period-label="periodLabel"
+        />
         <SummaryPersonalSection
-          v-if="mode === 'me' && meData?.stats"
+          v-else-if="mode === 'me' && meData?.stats"
           :stats="meData.stats"
           :tg-user="meData.telegram_user"
           :daily-activity="meData.daily_activity || []"
@@ -592,6 +615,56 @@ onMounted(() => {
           :group="groupData"
           :period-label="periodLabel"
           :chat-title="chatTitle"
+        />
+        <StorySlideDmIntro
+          v-else-if="activeSlide === 'dm-intro'"
+          :key="`dm-intro-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+          :period-label="periodLabel"
+          @next="handleNextSlide"
+        />
+        <StorySlideDmBalance
+          v-else-if="activeSlide === 'dm-balance'"
+          :key="`dm-balance-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+        />
+        <StorySlideDmSpeed
+          v-else-if="activeSlide === 'dm-speed'"
+          :key="`dm-speed-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+        />
+        <StorySlideDmPeak
+          v-else-if="activeSlide === 'dm-peak'"
+          :key="`dm-peak-${selectedYear}`"
+          :group="groupData"
+        />
+        <StorySlideDmWords
+          v-else-if="activeSlide === 'dm-words'"
+          :key="`dm-words-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+        />
+        <StorySlideDmMedia
+          v-else-if="activeSlide === 'dm-media'"
+          :key="`dm-media-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+        />
+        <StorySlideDmFinale
+          v-else-if="activeSlide === 'dm-finale'"
+          :key="`dm-finale-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+          :period-label="periodLabel"
         />
       </template>
     </main>

@@ -65,7 +65,21 @@ const getRawStartParam = (): string => {
 
 const refreshAllMetas = async (items: SavedChatVaultItem[]) => {
   const results = await Promise.allSettled(
-    items.map((item) => recapService.getChatMeta(item.chatId))
+    items.map(async (item): Promise<ChatMeta & { is_admin?: boolean }> => {
+      if (item.kind === "dm" || item.chatId.startsWith("dm_")) {
+        const res = await recapService.getDmMeta(item.chatId).catch(() => ({ exists: false }))
+        return {
+          id: item.chatId,
+          title: item.title,
+          type: "personal_chat",
+          has_photo: false,
+          has_snapshot: Boolean(res.exists),
+          updated_at: "updated_at" in res ? res.updated_at : item.updatedAt,
+          is_admin: false
+        }
+      }
+      return await recapService.getChatMeta(item.chatId)
+    })
   )
   const nextMap: Record<string, ChatMeta & { is_admin?: boolean }> = { ...chatMetaMap.value }
   results.forEach((res, idx) => {
@@ -94,11 +108,13 @@ const isValidSnapshot = (val: unknown): val is ChatRecapSnapshot => {
 const openChatWithKey = async (
   chatId: string,
   key: string,
-  view: "stories" | "summary" = "stories"
+  view: "stories" | "summary" = "stories",
+  kindHint?: "group" | "dm"
 ) => {
   openingChatId.value = chatId
   bannerError.value = ""
   bannerInfo.value = ""
+  const isDm = kindHint === "dm" || chatId.startsWith("dm_")
 
   try {
     const cached = decryptedCache.get(chatId)
@@ -108,9 +124,31 @@ const openChatWithKey = async (
 
     if (cached) {
       snapshot = cached
-      if (!meta) {
+      if (!meta && !isDm) {
         meta = await recapService.getChatMeta(chatId).catch(() => null)
       }
+    } else if (isDm) {
+      const fetched = await recapService.fetchDmSnapshot(chatId)
+      const decrypted = await decryptSnapshot<unknown>(fetched.snapshot, key)
+      if (!isValidSnapshot(decrypted)) {
+        throw new Error("errors.corruptedSnapshot")
+      }
+      snapshot = decrypted
+      updatedAt = fetched.snapshot.updated_at
+      const pairTitle =
+        (snapshot.dmParticipants || []).length >= 2
+          ? (snapshot.dmParticipants || []).map((p) => p.name).join(" × ")
+          : snapshot.chatName || t("common.chat")
+      meta = {
+        id: chatId,
+        title: pairTitle,
+        type: "personal_chat",
+        has_photo: false,
+        has_snapshot: true,
+        updated_at: updatedAt,
+        is_admin: false
+      }
+      decryptedCache.set(chatId, snapshot)
     } else {
       const fetched = await recapService.fetchEncryptedSnapshot(chatId)
       const decrypted = await decryptSnapshot<unknown>(fetched.snapshot, key)
@@ -125,6 +163,7 @@ const openChatWithKey = async (
       decryptedCache.set(chatId, snapshot)
     }
 
+    const detectedKind = snapshot.chatKind === "dm" || isDm ? "dm" : "group"
     const title = meta?.title || snapshot.chatName || t("common.groupChat")
     if (meta) {
       chatMetaMap.value = { ...chatMetaMap.value, [chatId]: meta }
@@ -134,6 +173,8 @@ const openChatWithKey = async (
       chatId,
       key,
       title,
+      kind: detectedKind,
+      origin: meta?.is_admin ? "uploaded" : "invited",
       updatedAt: updatedAt || meta?.updated_at
     })
 
@@ -163,7 +204,7 @@ const bootstrap = async () => {
 
     const startParam = recapService.parseStartParam(getRawStartParam())
     if (startParam?.action === "open_with_key") {
-      await openChatWithKey(startParam.chatId, startParam.key, "stories")
+      await openChatWithKey(startParam.chatId, startParam.key, "stories", startParam.kind)
       void refreshAllMetas(vaultItems.value)
       return
     }
@@ -203,14 +244,32 @@ const handleUploadedChat = async (payload: {
   title: string
   updatedAt: string
   snapshot: ChatRecapSnapshot
+  kind: "group" | "dm"
 }) => {
   decryptedCache.set(payload.chatId, payload.snapshot)
   vaultItems.value = await chatVaultService.upsertItem({
     chatId: payload.chatId,
     key: payload.key,
     title: payload.title,
+    kind: payload.kind,
+    origin: "uploaded",
     updatedAt: payload.updatedAt
   })
+  if (payload.kind === "dm") {
+    chatMetaMap.value = {
+      ...chatMetaMap.value,
+      [payload.chatId]: {
+        id: payload.chatId,
+        title: payload.title,
+        type: "personal_chat",
+        has_photo: false,
+        has_snapshot: true,
+        updated_at: payload.updatedAt,
+        is_admin: false
+      }
+    }
+    return
+  }
   try {
     const freshMeta = await recapService.getChatMeta(payload.chatId)
     chatMetaMap.value = { ...chatMetaMap.value, [payload.chatId]: freshMeta }
@@ -223,7 +282,11 @@ const handleDeleteChat = async (chatId: string, remoteAlso: boolean) => {
   bannerError.value = ""
   try {
     if (remoteAlso) {
-      await recapService.deleteSnapshot(chatId)
+      if (chatId.startsWith("dm_")) {
+        await recapService.deleteDmSnapshot(chatId)
+      } else {
+        await recapService.deleteSnapshot(chatId)
+      }
     }
     decryptedCache.delete(chatId)
     vaultItems.value = await chatVaultService.removeItem(chatId)
@@ -278,6 +341,7 @@ onBeforeUnmount(() => {
       v-if="activeScreen === 'hub' || !activeSnapshot"
       :vault-items="vaultItems"
       :chat-meta-map="chatMetaMap"
+      :current-user="currentUser"
       :opening-chat-id="openingChatId"
       :initial-upload-chat-id="initialUploadChatId"
       :banner-error="bannerError"

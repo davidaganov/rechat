@@ -24,6 +24,7 @@ import {
 } from "../services/telegramApi.service"
 import type { ChatMeta, Env, TelegramInitUser } from "../types"
 import { verifyTelegramInitData } from "../utils/telegramAuth"
+import { dmRouter } from "./dm"
 import { shareRouter } from "./share"
 
 interface Variables {
@@ -68,6 +69,7 @@ apiRouter.use("*", async (c, next) => {
 })
 
 apiRouter.route("/share-card", shareRouter)
+apiRouter.route("/dm", dmRouter)
 
 apiRouter.use("/chats/:chatId/*", async (c, next) => {
   if (c.req.path === "/api/chats/admin") {

@@ -16,10 +16,15 @@ export const timingSafeEqualStrings = (a: string, b: string): boolean => {
   return diff === 0
 }
 
-export const deriveWebhookSecret = async (botToken: string): Promise<string> => {
-  const bytes = new TextEncoder().encode(`rechat-webhook:${botToken}`)
+export const sha256Hex = async (input: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(input)
   const digest = await crypto.subtle.digest("SHA-256", bytes)
-  return toHex(digest).slice(0, 48)
+  return toHex(digest)
+}
+
+export const deriveWebhookSecret = async (botToken: string): Promise<string> => {
+  const digestHex = await sha256Hex(`rechat-webhook:${botToken}`)
+  return digestHex.slice(0, 48)
 }
 
 export const verifyTelegramInitData = async (

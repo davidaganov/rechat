@@ -18,15 +18,17 @@ import type {
   ChatRecapSnapshot,
   ExportParseInput,
   ExportParseProgress,
-  SavedChatVaultItem
+  SavedChatVaultItem,
+  TelegramUserInfo
 } from "@/types"
-import { encryptSnapshot, generateChatKey } from "@/utils/crypto"
+import { encryptSnapshot, generateChatKey, generateDmId, hashDmParticipant } from "@/utils/crypto"
 import { formatNumber } from "@/utils/recap.utils"
 
 const props = withDefaults(
   defineProps<{
     open: boolean
     vaultItems: SavedChatVaultItem[]
+    currentUser: TelegramUserInfo
     presetChatId?: string
   }>(),
   {
@@ -43,6 +45,7 @@ const emit = defineEmits<{
       title: string
       updatedAt: string
       snapshot: ChatRecapSnapshot
+      kind: "group" | "dm"
     }
   ]
   openChat: [chatId: string]
@@ -50,6 +53,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const vibration = useVibration()
+const uploadKind = ref<"group" | "dm">("group")
 const isLoadingAdminChats = ref(false)
 const adminChats = ref<ChatMeta[]>([])
 const adminChatsError = ref("")
@@ -105,8 +109,16 @@ const resetState = (presetId: string) => {
   uploadSuccessChatId.value = ""
   uploadProgress.value = null
   copiedSuccess.value = false
-  selectedChatId.value = presetId
-  void loadAdminChats(presetId)
+  uploadKind.value = presetId.startsWith("dm_") ? "dm" : "group"
+  selectedChatId.value = presetId.startsWith("dm_") ? "" : presetId
+  void loadAdminChats(presetId.startsWith("dm_") ? undefined : presetId)
+}
+
+const handleSwitchUploadKind = (kind: "group" | "dm") => {
+  if (isUploading.value || uploadKind.value === kind) return
+  vibration.selection()
+  uploadKind.value = kind
+  uploadError.value = ""
 }
 
 const handleClose = () => {
@@ -143,10 +155,12 @@ const handleTriggerArchivePicker = () => {
 }
 
 const buildExportInput = (selection: FileList): ExportParseInput | null => {
+  const expectedKind = uploadKind.value
+  const currentUserId = props.currentUser.id || undefined
   if (selection.length === 1) {
     const single = selection[0]
     if (isArchiveFileName(single.name)) {
-      return { kind: "zip", archiveFile: single }
+      return { kind: "zip", expectedKind, currentUserId, archiveFile: single }
     }
     if (isUnsupportedArchiveFileName(single.name)) {
       uploadError.value = t("upload.onlyZipError")
@@ -159,12 +173,125 @@ const buildExportInput = (selection: FileList): ExportParseInput | null => {
     uploadError.value = t("upload.noResultJsonError")
     return null
   }
-  return { kind: "folder", resultFile, mediaFiles }
+  return { kind: "folder", expectedKind, currentUserId, resultFile, mediaFiles }
+}
+
+const runGroupUpload = async (targetChatId: string, snapshot: ChatRecapSnapshot) => {
+  if (snapshot.exportChatId && !normalizeExportChatId(snapshot.exportChatId, targetChatId)) {
+    uploadProgress.value = null
+    uploadError.value = t("upload.wrongChatError", {
+      name: snapshot.chatName || snapshot.exportChatId
+    })
+    return
+  }
+
+  uploadProgress.value = {
+    phase: "encrypting",
+    percent: 93,
+    messagesProcessed: snapshot.lifetime.group.summary.total_messages
+  }
+
+  const existingVault = props.vaultItems.find((v) => v.chatId === targetChatId)
+  const key = existingVault?.key || generateChatKey()
+  const encrypted = await encryptSnapshot(snapshot, key)
+
+  uploadProgress.value = {
+    phase: "uploading",
+    percent: 97,
+    messagesProcessed: snapshot.lifetime.group.summary.total_messages
+  }
+
+  const title = snapshot.chatName || selectedChatTitle.value
+  const uploaded = await recapService.uploadEncryptedSnapshot(targetChatId, {
+    ...encrypted,
+    chat_title: title
+  })
+
+  const shareUrl = recapService.buildShareLink(targetChatId, key, "group")
+  uploadSuccessLink.value = shareUrl
+  uploadSuccessChatId.value = targetChatId
+  try {
+    await navigator.clipboard.writeText(shareUrl)
+  } catch {
+    // Clipboard may require explicit click in WebView
+  }
+  vibration.success()
+  emit("uploaded", {
+    chatId: targetChatId,
+    key,
+    title,
+    updatedAt: uploaded.updated_at,
+    snapshot,
+    kind: "group"
+  })
+}
+
+const runDmUpload = async (snapshot: ChatRecapSnapshot) => {
+  const targetDmId = props.presetChatId?.startsWith("dm_") ? props.presetChatId : generateDmId()
+
+  const rawIds = new Set<string>()
+  if (props.currentUser.id > 0) rawIds.add(String(props.currentUser.id))
+  for (const p of snapshot.dmParticipants || []) {
+    const digits = p.userId.startsWith("user") ? p.userId.slice(4) : p.userId
+    if (/^\d+$/.test(digits)) rawIds.add(digits)
+  }
+  if (/^\d+$/.test(snapshot.exportChatId || "")) {
+    rawIds.add(snapshot.exportChatId)
+  }
+
+  const participantHashes = await Promise.all(
+    [...rawIds].slice(0, 2).map((uid) => hashDmParticipant(targetDmId, uid))
+  )
+
+  uploadProgress.value = {
+    phase: "encrypting",
+    percent: 93,
+    messagesProcessed: snapshot.lifetime.group.summary.total_messages
+  }
+
+  const existingVault = props.vaultItems.find((v) => v.chatId === targetDmId)
+  const key = existingVault?.key || generateChatKey()
+  const encrypted = await encryptSnapshot(snapshot, key)
+
+  uploadProgress.value = {
+    phase: "uploading",
+    percent: 97,
+    messagesProcessed: snapshot.lifetime.group.summary.total_messages
+  }
+
+  const uploaded = await recapService.uploadDmSnapshot(targetDmId, {
+    ...encrypted,
+    participant_hashes: participantHashes
+  })
+
+  const participants = snapshot.dmParticipants || []
+  const title =
+    participants.length >= 2
+      ? participants.map((p) => p.name).join(" × ")
+      : snapshot.chatName || t("hub.dmBadge")
+
+  const shareUrl = recapService.buildShareLink(targetDmId, key, "dm")
+  uploadSuccessLink.value = shareUrl
+  uploadSuccessChatId.value = targetDmId
+  try {
+    await navigator.clipboard.writeText(shareUrl)
+  } catch {
+    // Clipboard may require explicit click in WebView
+  }
+  vibration.success()
+  emit("uploaded", {
+    chatId: targetDmId,
+    key,
+    title,
+    updatedAt: uploaded.updated_at,
+    snapshot,
+    kind: "dm"
+  })
 }
 
 const runUploadPipeline = async (selection: FileList) => {
   const targetChatId = selectedChatId.value
-  if (!targetChatId) {
+  if (uploadKind.value === "group" && !targetChatId) {
     uploadError.value = t("upload.selectChatFirst")
     return
   }
@@ -181,48 +308,11 @@ const runUploadPipeline = async (selection: FileList) => {
       uploadProgress.value = p
     })
 
-    if (snapshot.exportChatId && !normalizeExportChatId(snapshot.exportChatId, targetChatId)) {
-      uploadProgress.value = null
-      uploadError.value = t("upload.wrongChatError", {
-        name: snapshot.chatName || snapshot.exportChatId
-      })
-      return
+    if (uploadKind.value === "dm") {
+      await runDmUpload(snapshot)
+    } else {
+      await runGroupUpload(targetChatId, snapshot)
     }
-
-    uploadProgress.value = {
-      phase: "encrypting",
-      percent: 93,
-      messagesProcessed: snapshot.lifetime.group.summary.total_messages
-    }
-
-    const existingVault = props.vaultItems.find((v) => v.chatId === targetChatId)
-    const key = existingVault?.key || generateChatKey()
-    const encrypted = await encryptSnapshot(snapshot, key)
-
-    uploadProgress.value = {
-      phase: "uploading",
-      percent: 97,
-      messagesProcessed: snapshot.lifetime.group.summary.total_messages
-    }
-
-    const title = snapshot.chatName || selectedChatTitle.value
-    const uploaded = await recapService.uploadEncryptedSnapshot(targetChatId, {
-      ...encrypted,
-      chat_title: title
-    })
-
-    const shareUrl = recapService.buildShareLink(targetChatId, key)
-    uploadSuccessLink.value = shareUrl
-    uploadSuccessChatId.value = targetChatId
-
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-    } catch {
-      // Clipboard may require explicit click in WebView
-    }
-
-    vibration.success()
-    emit("uploaded", { chatId: targetChatId, key, title, updatedAt: uploaded.updated_at, snapshot })
   } catch (err) {
     vibration.error()
     uploadError.value = translateError(err, "upload.parseFailed")
@@ -342,7 +432,29 @@ watch(
         </template>
 
         <template v-else>
-          <div class="mb-4">
+          <div class="mb-4 grid grid-cols-2 rounded-2xl bg-black/30 p-1 text-xs font-bold">
+            <button
+              type="button"
+              class="cursor-pointer rounded-xl py-2 transition-colors"
+              :class="uploadKind === 'group' ? 'bg-white text-[#0d192b]' : 'text-white/75'"
+              @click="() => handleSwitchUploadKind('group')"
+            >
+              {{ t("upload.kindGroup") }}
+            </button>
+            <button
+              type="button"
+              class="cursor-pointer rounded-xl py-2 transition-colors"
+              :class="uploadKind === 'dm' ? 'bg-white text-[#0d192b]' : 'text-white/75'"
+              @click="() => handleSwitchUploadKind('dm')"
+            >
+              {{ t("upload.kindDm") }}
+            </button>
+          </div>
+
+          <div
+            v-if="uploadKind === 'group'"
+            class="mb-4"
+          >
             <div class="mb-2 flex items-center justify-between">
               <span class="text-xs font-bold tracking-wider text-white/60 uppercase">
                 {{ t("upload.step1") }}
@@ -442,9 +554,16 @@ watch(
             </div>
           </div>
 
+          <div
+            v-if="uploadKind === 'dm'"
+            class="mb-4 rounded-2xl border border-rose-400/20 bg-rose-500/10 p-3.5 text-xs leading-relaxed text-white/85"
+          >
+            {{ t("upload.dmPrivacyNote") }}
+          </div>
+
           <div class="mb-4">
             <div class="mb-2 text-xs font-bold tracking-wider text-white/60 uppercase">
-              {{ t("upload.step2") }}
+              {{ uploadKind === "dm" ? t("upload.stepDmExport") : t("upload.step2") }}
             </div>
             <div class="flex flex-col gap-2 rounded-2xl bg-black/25 p-3.5 text-xs text-white/80">
               <div>
@@ -487,7 +606,7 @@ watch(
             <button
               type="button"
               class="font-display flex-1 cursor-pointer rounded-full bg-[#2aabee] py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50"
-              :disabled="isUploading || !selectedChatId"
+              :disabled="isUploading || (uploadKind === 'group' && !selectedChatId)"
               @click="handleTriggerFolderPicker"
             >
               {{ t("upload.chooseFolder") }}
@@ -495,7 +614,7 @@ watch(
             <button
               type="button"
               class="font-display flex-1 cursor-pointer rounded-full border border-white/15 bg-white/10 py-3.5 text-sm font-bold text-white transition-transform hover:bg-white/15 active:scale-[0.98] disabled:opacity-50"
-              :disabled="isUploading || !selectedChatId"
+              :disabled="isUploading || (uploadKind === 'group' && !selectedChatId)"
               @click="handleTriggerArchivePicker"
             >
               {{ t("upload.archive") }}

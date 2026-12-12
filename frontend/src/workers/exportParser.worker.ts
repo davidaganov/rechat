@@ -285,9 +285,30 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
 
     let metaName = ""
     let metaId = ""
+    let metaType = ""
+
+    const validateChatKind = (): void => {
+      if (metaType === "saved_messages") {
+        throw new Error("errors.dmSavedUnsupported")
+      }
+      if (input.expectedKind === "dm") {
+        if (metaType && metaType !== "personal_chat") {
+          throw new Error("errors.dmWrongType")
+        }
+        if (metaId && input.currentUserId && metaId === String(input.currentUserId)) {
+          throw new Error("errors.dmSavedUnsupported")
+        }
+        aggregator.setChatMeta({ name: metaName, id: metaId, kind: "dm" })
+      } else {
+        if (metaType === "personal_chat") {
+          throw new Error("errors.groupWrongType")
+        }
+        aggregator.setChatMeta({ name: metaName, id: metaId, kind: "group" })
+      }
+    }
 
     const parser = new JSONParser({
-      paths: ["$.name", "$.id", "$.messages.*"],
+      paths: ["$.name", "$.id", "$.type", "$.messages.*"],
       keepStack: false
     })
 
@@ -297,54 +318,68 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
     }
 
     parser.onValue = ({ value, key, stack }) => {
-      if (stack.length === 1 && key === "name" && typeof value === "string") {
-        metaName = value
-        aggregator.setChatMeta({ name: metaName, id: metaId })
-        return
-      }
-      if (
-        stack.length === 1 &&
-        key === "id" &&
-        (typeof value === "number" || typeof value === "string")
-      ) {
-        metaId = String(value)
-        aggregator.setChatMeta({ name: metaName, id: metaId })
-        return
-      }
-      if (stack.length === 2 && typeof key === "number" && isRecord(value)) {
-        aggregator.processMessage(toRawMessage(value))
-        messagesProcessed += 1
-        if (messagesProcessed % 3000 === 0) {
-          const pct = Math.min(75, Math.round((bytesRead / totalBytes) * 75))
-          postMessageTyped({
-            type: "progress",
-            progress: {
-              phase: "parsing",
-              percent: pct,
-              messagesProcessed
-            }
-          })
+      try {
+        if (stack.length === 1 && key === "name" && typeof value === "string") {
+          metaName = value
+          aggregator.setChatMeta({ name: metaName, id: metaId })
+          return
         }
+        if (
+          stack.length === 1 &&
+          key === "id" &&
+          (typeof value === "number" || typeof value === "string")
+        ) {
+          metaId = String(value)
+          validateChatKind()
+          return
+        }
+        if (stack.length === 1 && key === "type" && typeof value === "string") {
+          metaType = value
+          validateChatKind()
+          return
+        }
+        if (stack.length === 2 && typeof key === "number" && isRecord(value)) {
+          aggregator.processMessage(toRawMessage(value))
+          messagesProcessed += 1
+          if (messagesProcessed % 3000 === 0) {
+            const pct = Math.min(75, Math.round((bytesRead / totalBytes) * 75))
+            postMessageTyped({
+              type: "progress",
+              progress: {
+                phase: "parsing",
+                percent: pct,
+                messagesProcessed
+              }
+            })
+          }
+        }
+      } catch (err) {
+        parserError = err instanceof Error ? err : new Error("errors.parseGeneric")
       }
     }
 
     const reader = resultStream.getReader()
     const decoder = new TextDecoder("utf-8")
 
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      bytesRead += value.byteLength
-      parser.write(decoder.decode(value, { stream: true }))
-      if (parserError) throw parserError
-    }
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        bytesRead += value.byteLength
+        parser.write(decoder.decode(value, { stream: true }))
+        if (parserError) throw parserError
+      }
 
-    const tail = decoder.decode()
-    if (tail) parser.write(tail)
-    if (!parser.isEnded) {
-      parser.end()
+      const tail = decoder.decode()
+      if (tail) parser.write(tail)
+      if (!parser.isEnded) {
+        parser.end()
+      }
+      if (parserError) throw parserError
+    } catch (err) {
+      await reader.cancel().catch(() => undefined)
+      throw err
     }
-    if (parserError) throw parserError
 
     if (messagesProcessed === 0) {
       throw new Error("errors.noMessages")
@@ -356,6 +391,16 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
     })
 
     const baseSnapshot = aggregator.buildSnapshot()
+    if (input.expectedKind === "dm") {
+      const participants = baseSnapshot.dmParticipants || []
+      if (
+        participants.length <= 1 &&
+        input.currentUserId &&
+        (!participants[0] || participants[0].userId === `user${input.currentUserId}`)
+      ) {
+        throw new Error("errors.dmSavedUnsupported")
+      }
+    }
     const neededStickerPaths = new Set<string>()
     collectStickerPathsFromSlice(baseSnapshot.lifetime, neededStickerPaths)
     for (const yrSlice of Object.values(baseSnapshot.yearly)) {

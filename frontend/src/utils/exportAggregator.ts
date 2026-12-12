@@ -1,3 +1,4 @@
+import { DmPeriodTracker } from "@/utils/exportDmMetrics"
 import {
   createPeriodAcc,
   createUserAcc,
@@ -14,6 +15,7 @@ import {
 } from "@/utils/exportText"
 import type {
   ChatRecapSnapshot,
+  DmParticipantInfo,
   PeriodDataSlice,
   RawTelegramMessage,
   YearlyBreakdownItem
@@ -22,8 +24,11 @@ import type {
 export class ExportAggregator {
   private chatName = ""
   private exportChatId = ""
+  private chatKind: "group" | "dm" = "group"
   private lifetime = createPeriodAcc()
   private yearly = new Map<number, PeriodAccumulator>()
+  private dmLifetime: DmPeriodTracker | null = null
+  private dmYearly = new Map<number, DmPeriodTracker>()
   private userNames = new Map<string, { username: string; firstName: string }>()
   private msgAuthors = new Map<string, string>()
   private prevUserId: string | null = null
@@ -31,9 +36,24 @@ export class ExportAggregator {
   private currentRun = 0
   private currentYearRun = 0
 
-  setChatMeta = (info: { name?: string; id?: number | string }): void => {
+  setChatMeta = (info: { name?: string; id?: number | string; kind?: "group" | "dm" }): void => {
     if (info.name) this.chatName = info.name
     if (info.id !== undefined) this.exportChatId = String(info.id)
+    if (info.kind && info.kind !== this.chatKind) {
+      this.chatKind = info.kind
+      if (info.kind === "dm" && !this.dmLifetime) {
+        this.dmLifetime = new DmPeriodTracker()
+      }
+    }
+  }
+
+  private getDmYearTracker = (year: number): DmPeriodTracker => {
+    let t = this.dmYearly.get(year)
+    if (!t) {
+      t = new DmPeriodTracker()
+      this.dmYearly.set(year, t)
+    }
+    return t
   }
 
   private getOrCreateUser = (period: PeriodAccumulator, userId: string): UserAccumulator => {
@@ -225,6 +245,13 @@ export class ExportAggregator {
       if (day) incMap(u.dailyActivity, day)
     }
 
+    if (this.chatKind === "dm" && this.dmLifetime) {
+      this.dmLifetime.record(userId, dateStr)
+      if (yearPeriod) {
+        this.getDmYearTracker(year).record(userId, dateStr)
+      }
+    }
+
     this.recordConsecutiveAndReplies(msg, userId, year, lifeUser, yearUser, yearPeriod, targets)
 
     if (msg.forwarded_from || msg.saved_from) {
@@ -287,6 +314,10 @@ export class ExportAggregator {
         yearlyBreakdown: [],
         resolveName: this.resolveName
       })
+      const dmYear = this.dmYearly.get(yr)
+      if (this.chatKind === "dm" && dmYear) {
+        slice.dmMetrics = dmYear.buildMetrics(p.users)
+      }
       yearlySlices[String(yr)] = slice
       yearlyBreakdown.push({
         year: yr,
@@ -298,18 +329,44 @@ export class ExportAggregator {
       })
     }
 
+    const lifetimeSlice = serializePeriodSlice({
+      period: this.lifetime,
+      yearValue: "lifetime",
+      availableYears: yearsDesc,
+      yearlyBreakdown,
+      resolveName: this.resolveName
+    })
+    if (this.chatKind === "dm" && this.dmLifetime) {
+      lifetimeSlice.dmMetrics = this.dmLifetime.buildMetrics(this.lifetime.users)
+    }
+
+    let dmParticipants: DmParticipantInfo[] | undefined
+    if (this.chatKind === "dm") {
+      dmParticipants = [...this.lifetime.users.values()].slice(0, 2).map((u) => ({
+        userId: u.userId,
+        name: u.firstName || u.username || u.userId,
+        username: u.username || undefined
+      }))
+      if (
+        dmParticipants.length === 1 &&
+        this.exportChatId &&
+        `user${this.exportChatId}` !== dmParticipants[0].userId
+      ) {
+        dmParticipants.push({
+          userId: `user${this.exportChatId}`,
+          name: this.chatName || `user${this.exportChatId}`
+        })
+      }
+    }
+
     return {
       version: 1,
       chatName: this.chatName,
       exportChatId: this.exportChatId,
+      chatKind: this.chatKind,
+      dmParticipants,
       availableYears: yearsDesc,
-      lifetime: serializePeriodSlice({
-        period: this.lifetime,
-        yearValue: "lifetime",
-        availableYears: yearsDesc,
-        yearlyBreakdown,
-        resolveName: this.resolveName
-      }),
+      lifetime: lifetimeSlice,
       yearly: yearlySlices
     }
   }

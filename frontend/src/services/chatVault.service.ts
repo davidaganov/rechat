@@ -23,7 +23,9 @@ const isSavedChatVaultItem = (val: unknown): val is SavedChatVaultItem => {
     typeof rec.chatId === "string" &&
     typeof rec.key === "string" &&
     typeof rec.title === "string" &&
-    (rec.updatedAt === undefined || typeof rec.updatedAt === "string")
+    (rec.updatedAt === undefined || typeof rec.updatedAt === "string") &&
+    (rec.kind === undefined || rec.kind === "group" || rec.kind === "dm") &&
+    (rec.origin === undefined || rec.origin === "uploaded" || rec.origin === "invited")
   )
 }
 
@@ -115,8 +117,14 @@ export const chatVaultService = {
 
   upsertItem: async (item: SavedChatVaultItem): Promise<SavedChatVaultItem[]> => {
     const current = await chatVaultService.loadItems()
+    const prev = current.find((x) => x.chatId === item.chatId)
+    const nextItem: SavedChatVaultItem = {
+      ...prev,
+      ...item,
+      origin: prev?.origin === "uploaded" ? "uploaded" : (item.origin ?? prev?.origin)
+    }
     const filtered = current.filter((x) => x.chatId !== item.chatId)
-    const next = [item, ...filtered].slice(0, MAX_VAULT_ITEMS)
+    const next = [nextItem, ...filtered].slice(0, MAX_VAULT_ITEMS)
     writeLocalVault(next)
     await writeCloudVault(next)
     return next

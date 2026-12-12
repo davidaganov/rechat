@@ -36,6 +36,16 @@
     "updatedAt": "Updated {date}",
     "readyToView": "Ready to view",
     "adminBadge": "Admin",
+    "dmBadge": "DM",
+    "groupBadge": "Group",
+    "originUploaded": "Uploaded by me",
+    "originInvited": "Invited",
+    "filterAll": "All",
+    "filterGroups": "Groups",
+    "filterDms": "DMs",
+    "filterMine": "Mine",
+    "filterInvited": "Invited",
+    "filterEmpty": "No chats in this filter yet",
     "watch": "Watch",
     "list": "List",
     "shareLink": "Share link",
@@ -66,6 +76,10 @@
     "emptyHintTail": "there.",
     "supergroupHint": "In supergroups, grant the bot Admin status (all permissions can be off) so members can open recaps.",
     "addBotButton": "+ Add bot to chat",
+    "kindGroup": "Group",
+    "kindDm": "Private chat",
+    "dmPrivacyNote": "Only you and your chat partner can open the recap using the secret link (Saved Messages isn't supported).",
+    "stepDmExport": "Export from Telegram Desktop",
     "step2": "2. Export from Telegram Desktop",
     "formatLabel": "Format:",
     "formatHint": "(export folder or .zip archive)",
@@ -108,6 +122,9 @@
     "zipCompression": "ZIP compression method ({method}) is not supported. Use a standard .zip.",
     "zipNoResult": "result.json not found in archive. Make sure the export format is JSON.",
     "noMessages": "No chat messages found in file. Make sure you picked a chat result.json in JSON format.",
+    "dmSavedUnsupported": "Saved Messages isn't supported — pick a conversation with another person",
+    "dmWrongType": "This file looks like a group chat rather than a private conversation",
+    "groupWrongType": "This is a private conversation — switch the tab to «Private chat»",
     "parseGeneric": "Failed to parse chat export"
   },
   "share": {
@@ -315,6 +332,35 @@
       "mediaReactions": "Reactions",
       "mediaEdited": "Edits",
       "mediaLinks": "Links"
+    }
+  },
+  "dmSlides": {
+    "intro": {
+      "topLine": "Your dialog",
+      "bottomLine": "in numbers"
+    },
+    "balance": {
+      "charsUnit": "chars avg",
+      "starterTitle": "Conversation starter",
+      "startedPct": "{name} texts first {pct}% of the time"
+    },
+    "speed": {
+      "title": "Rhythm & reply speed",
+      "replyLabel": "Reply · {name}",
+      "nightLabel": "Night messages (00:00–06:00)"
+    },
+    "words": {
+      "title": "Dialog vocabulary",
+      "subtitle": "Shared words and personal favorites"
+    },
+    "media": {
+      "title": "Emotions & media",
+      "subtitle": "What you shared beyond text",
+      "topSticker": "Top pair sticker",
+      "voiceTotal": "Voice & video notes"
+    },
+    "finale": {
+      "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
     }
   }
 }

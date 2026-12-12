@@ -1,5 +1,5 @@
 import { getCleanTopWords, getNormalizedDomains } from "@/utils/recap.utils"
-import type { GroupRecapResponse, UserStats } from "@/types"
+import type { GroupRecapResponse, PeriodDataSlice, UserStats } from "@/types"
 
 export type SLIDE_ID =
   | "intro"
@@ -21,6 +21,13 @@ export type SLIDE_ID =
   | "group-forwards"
   | "group-media"
   | "group-finale"
+  | "dm-intro"
+  | "dm-balance"
+  | "dm-speed"
+  | "dm-peak"
+  | "dm-words"
+  | "dm-media"
+  | "dm-finale"
 
 export interface SlideThemeConfig {
   topHex: `#${string}`
@@ -73,7 +80,14 @@ export const SLIDE_THEMES: Record<SLIDE_ID, SlideThemeConfig> = {
     backdrop: "waves"
   },
   "group-media": { topHex: "#7332e6", midHex: "#541eb3", bottomHex: "#2b0d61", backdrop: "clean" },
-  "group-finale": { topHex: "#181d38", midHex: "#11152b", bottomHex: "#0b0e1f", backdrop: "clean" }
+  "group-finale": { topHex: "#181d38", midHex: "#11152b", bottomHex: "#0b0e1f", backdrop: "clean" },
+  "dm-intro": { topHex: "#e11d48", midHex: "#9f1239", bottomHex: "#4c0519", backdrop: "waves" },
+  "dm-balance": { topHex: "#1e88e5", midHex: "#1565c0", bottomHex: "#0b3b75", backdrop: "stripes" },
+  "dm-speed": { topHex: "#0e8f6e", midHex: "#09664f", bottomHex: "#043327", backdrop: "waves" },
+  "dm-peak": { topHex: "#1b47d6", midHex: "#1433a6", bottomHex: "#081759", backdrop: "arches" },
+  "dm-words": { topHex: "#c2410c", midHex: "#9a3412", bottomHex: "#431407", backdrop: "grid" },
+  "dm-media": { topHex: "#7332e6", midHex: "#541eb3", bottomHex: "#2b0d61", backdrop: "clean" },
+  "dm-finale": { topHex: "#122138", midHex: "#0d1829", bottomHex: "#09111f", backdrop: "clean" }
 }
 
 export const SUMMARY_THEME: SlideThemeConfig = {
@@ -138,5 +152,28 @@ export const getVisibleGroupSlides = (g: GroupRecapResponse): SLIDE_ID[] => {
     g.summary.total_edited > 0
   if (hasAnyMedia) list.push("group-media")
   list.push("group-finale")
+  return list
+}
+
+export const getVisibleDmSlides = (slice: PeriodDataSlice): SLIDE_ID[] => {
+  const g = slice.group
+  const list: SLIDE_ID[] = ["dm-intro", "dm-balance"]
+  const hasTimelineOrSpeed =
+    (g.daily_timeline?.length ?? 0) >= 2 ||
+    Object.values(slice.dmMetrics?.medianReplySecondsByUser || {}).some((v) => v > 0)
+  if (hasTimelineOrSpeed) list.push("dm-speed")
+  if (g.peak_day && g.peak_day.count >= 5) list.push("dm-peak")
+  if (getCleanTopWords(g.top_words, 3).length >= 3) list.push("dm-words")
+
+  const totalAudioSec =
+    (g.summary.total_voice_seconds || 0) + (g.summary.total_video_message_seconds || 0)
+  const hasDmMedia =
+    (g.top_stickers?.length ?? 0) >= 1 ||
+    g.summary.total_stickers >= 3 ||
+    g.summary.total_photos >= 3 ||
+    g.summary.total_reactions >= 3 ||
+    totalAudioSec >= 30
+  if (hasDmMedia) list.push("dm-media")
+  list.push("dm-finale")
   return list
 }

@@ -18,18 +18,37 @@ export interface SavedChatVaultItem {
   key: string
   title: string
   updatedAt?: string
+  kind?: "group" | "dm"
+  origin?: "uploaded" | "invited"
+}
+
+export interface DmParticipantInfo {
+  userId: string
+  name: string
+  username?: string
+}
+
+export interface DmPairMetrics {
+  initiationsByUser: Record<string, number>
+  medianReplySecondsByUser: Record<string, number>
+  nightMessagesByUser: Record<string, number>
+  hourlyDistribution: number[]
+  signatureWordsByUser: Record<string, Array<{ word: string; count: number }>>
 }
 
 export interface PeriodDataSlice {
   users: Record<string, UserStats>
   dailyByUser: Record<string, DailyActivityPoint[]>
   group: GroupRecapResponse
+  dmMetrics?: DmPairMetrics
 }
 
 export interface ChatRecapSnapshot {
   version: number
   chatName: string
   exportChatId: string
+  chatKind?: "group" | "dm"
+  dmParticipants?: DmParticipantInfo[]
   availableYears: number[]
   lifetime: PeriodDataSlice
   yearly: Record<string, PeriodDataSlice>
@@ -225,8 +244,19 @@ export interface MediaFileEntry {
 }
 
 export type ExportParseInput =
-  | { kind: "folder"; resultFile: File; mediaFiles: MediaFileEntry[] }
-  | { kind: "zip"; archiveFile: File }
+  | {
+      kind: "folder"
+      expectedKind: "group" | "dm"
+      currentUserId?: number
+      resultFile: File
+      mediaFiles: MediaFileEntry[]
+    }
+  | {
+      kind: "zip"
+      expectedKind: "group" | "dm"
+      currentUserId?: number
+      archiveFile: File
+    }
 
 export interface EncryptedSnapshotPayload {
   v: number
@@ -246,8 +276,12 @@ export interface FetchedEncryptedSnapshotResponse {
   snapshot: EncryptedSnapshotPayload & { updated_at: string }
 }
 
+export interface FetchedDmSnapshotResponse {
+  snapshot: EncryptedSnapshotPayload & { updated_at: string }
+}
+
 export type ParsedStartParam =
-  | { action: "open_with_key"; chatId: string; key: string }
+  | { action: "open_with_key"; chatId: string; key: string; kind?: "group" | "dm" }
   | { action: "open_saved"; chatId: string }
   | { action: "upload"; chatId: string }
   | null

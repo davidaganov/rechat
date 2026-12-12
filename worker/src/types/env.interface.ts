@@ -31,3 +31,7 @@ export interface EncryptedSnapshotRecord {
   ciphertext: string
   updated_at: string
 }
+
+export interface EncryptedDmRecord extends EncryptedSnapshotRecord {
+  participant_hashes: string[]
+}

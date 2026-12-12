@@ -1,8 +1,9 @@
-import type { ChatMeta, EncryptedSnapshotRecord } from "../types"
+import type { ChatMeta, EncryptedDmRecord, EncryptedSnapshotRecord } from "../types"
 
 const META_PREFIX = "chat_meta:"
 const ADMIN_CHATS_PREFIX = "admin_chats:"
 const SNAPSHOT_PREFIX = "snapshot:"
+const DM_SNAPSHOT_PREFIX = "dm_snapshot:"
 const SHARE_IMG_PREFIX = "share_img:"
 const SHARE_IMG_TTL_SECONDS = 600
 
@@ -84,6 +85,28 @@ export const putEncryptedSnapshot = async (
 
 export const deleteEncryptedSnapshot = async (kv: KVNamespace, chatId: string): Promise<void> => {
   await kv.delete(`${SNAPSHOT_PREFIX}${chatId}`)
+}
+
+export const getDmSnapshot = async (
+  kv: KVNamespace,
+  dmId: string
+): Promise<EncryptedDmRecord | null> => {
+  return await kv.get<EncryptedDmRecord>(`${DM_SNAPSHOT_PREFIX}${dmId}`, "json")
+}
+
+export const putDmSnapshot = async (
+  kv: KVNamespace,
+  dmId: string,
+  record: EncryptedDmRecord,
+  ttlSeconds: number
+): Promise<void> => {
+  await kv.put(`${DM_SNAPSHOT_PREFIX}${dmId}`, JSON.stringify(record), {
+    expirationTtl: Math.max(60, ttlSeconds)
+  })
+}
+
+export const deleteDmSnapshot = async (kv: KVNamespace, dmId: string): Promise<void> => {
+  await kv.delete(`${DM_SNAPSHOT_PREFIX}${dmId}`)
 }
 
 export const putTempShareImage = async (

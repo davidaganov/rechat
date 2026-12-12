@@ -13,7 +13,8 @@ import {
   type ChatMeta,
   type ChatRecapSnapshot,
   type Locale,
-  type SavedChatVaultItem
+  type SavedChatVaultItem,
+  type TelegramUserInfo
 } from "@/types"
 import { applyTelegramChromeColors } from "@/utils/telegramTheme"
 
@@ -26,6 +27,7 @@ const props = withDefaults(
   defineProps<{
     vaultItems: SavedChatVaultItem[]
     chatMetaMap: Record<string, ChatMeta & { is_admin?: boolean }>
+    currentUser: TelegramUserInfo
     openingChatId: string
     initialUploadChatId?: string
     bannerError?: string
@@ -47,6 +49,7 @@ const emit = defineEmits<{
       title: string
       updatedAt: string
       snapshot: ChatRecapSnapshot
+      kind: "group" | "dm"
     }
   ]
   deleteChat: [chatId: string, remoteAlso: boolean]
@@ -55,12 +58,15 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const vibration = useVibration()
 
+type HUB_FILTER = "all" | "group" | "dm" | "mine" | "invited"
+
 const isUploadSheetOpen = ref(false)
 const presetUploadChatId = ref("")
 const copiedChatId = ref("")
 const confirmDeleteChatId = ref("")
 const isLocaleMenuOpen = ref(false)
 const localeMenuRef = ref<HTMLElement | null>(null)
+const activeFilter = ref<HUB_FILTER>("all")
 
 onClickOutside(localeMenuRef, () => {
   isLocaleMenuOpen.value = false
@@ -72,6 +78,42 @@ const hubEntries = computed<HubChatEntry[]>(() => {
     meta: props.chatMetaMap[vault.chatId] || null
   }))
 })
+
+const isDmEntry = (entry: HubChatEntry): boolean =>
+  entry.vault.kind === "dm" || entry.vault.chatId.startsWith("dm_")
+
+const isMineEntry = (entry: HubChatEntry): boolean =>
+  entry.vault.origin === "uploaded" || Boolean(entry.meta?.is_admin)
+
+const filterTabs = computed(() => {
+  const entries = hubEntries.value
+  const dmCount = entries.filter(isDmEntry).length
+  const groupCount = entries.length - dmCount
+  const mineCount = entries.filter(isMineEntry).length
+  const invitedCount = entries.length - mineCount
+  return [
+    { id: "all" as const, label: t("hub.filterAll"), count: entries.length },
+    { id: "group" as const, label: t("hub.filterGroups"), count: groupCount },
+    { id: "dm" as const, label: t("hub.filterDms"), count: dmCount },
+    { id: "mine" as const, label: t("hub.filterMine"), count: mineCount },
+    { id: "invited" as const, label: t("hub.filterInvited"), count: invitedCount }
+  ]
+})
+
+const filteredEntries = computed<HubChatEntry[]>(() => {
+  const entries = hubEntries.value
+  if (activeFilter.value === "group") return entries.filter((e) => !isDmEntry(e))
+  if (activeFilter.value === "dm") return entries.filter(isDmEntry)
+  if (activeFilter.value === "mine") return entries.filter(isMineEntry)
+  if (activeFilter.value === "invited") return entries.filter((e) => !isMineEntry(e))
+  return entries
+})
+
+const handleSelectFilter = (next: HUB_FILTER) => {
+  if (activeFilter.value === next) return
+  vibration.selection()
+  activeFilter.value = next
+}
 
 const LOCALE_OPTIONS: Array<{ value: Locale; shortLabel: string; label: string }> = [
   { value: LOCALES.RU, shortLabel: "RU", label: "Русский" },
@@ -132,18 +174,20 @@ const handleUploaded = (payload: {
   title: string
   updatedAt: string
   snapshot: ChatRecapSnapshot
+  kind: "group" | "dm"
 }) => {
   emit("uploadedChat", payload)
 }
 
-const handleCopyShareLink = async (chatId: string, key: string) => {
-  const link = recapService.buildShareLink(chatId, key)
+const handleCopyShareLink = async (entry: HubChatEntry) => {
+  const kind = isDmEntry(entry) ? "dm" : "group"
+  const link = recapService.buildShareLink(entry.vault.chatId, entry.vault.key, kind)
   try {
     await navigator.clipboard.writeText(link)
     vibration.success()
-    copiedChatId.value = chatId
+    copiedChatId.value = entry.vault.chatId
     setTimeout(() => {
-      if (copiedChatId.value === chatId) copiedChatId.value = ""
+      if (copiedChatId.value === entry.vault.chatId) copiedChatId.value = ""
     }, 2200)
   } catch {
     window.prompt(t("hub.copyLinkPrompt"), link)
@@ -158,7 +202,9 @@ const handleDeleteClick = (entry: HubChatEntry) => {
   }
   vibration.medium()
   confirmDeleteChatId.value = ""
-  const canDeleteRemote = Boolean(entry.meta?.is_admin && entry.meta?.has_snapshot)
+  const canDeleteRemote = Boolean(
+    (isDmEntry(entry) || entry.meta?.is_admin) && entry.meta?.has_snapshot !== false
+  )
   emit("deleteChat", entry.vault.chatId, canDeleteRemote)
 }
 
@@ -222,7 +268,7 @@ onMounted(() => {
               <div
                 v-if="isLocaleMenuOpen"
                 role="listbox"
-                class="absolute right-0 z-30 mt-2 w-40 origin-top-right rounded-2xl border border-white/12 bg-[#132238]/95 p-1.5 shadow-2xl backdrop-blur-xl"
+                class="absolute right-0 z-30 mt-2 flex w-42 origin-top-right flex-col gap-1 rounded-2xl border border-white/12 bg-[#132238]/95 p-1.5 shadow-2xl backdrop-blur-xl"
               >
                 <button
                   v-for="opt in LOCALE_OPTIONS"
@@ -289,20 +335,61 @@ onMounted(() => {
         {{ props.bannerInfo }}
       </div>
 
-      <section
+      <div
         v-if="hubEntries.length > 0"
+        class="-mx-1 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [&::-webkit-scrollbar]:hidden"
+      >
+        <button
+          v-for="tab in filterTabs"
+          :key="tab.id"
+          type="button"
+          class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+          :class="
+            activeFilter === tab.id
+              ? 'bg-white text-[#0d192b] shadow-sm'
+              : tab.count > 0
+                ? 'bg-white/[0.08] text-white/80 hover:bg-white/[0.14]'
+                : 'bg-white/[0.04] text-white/40'
+          "
+          @click="() => handleSelectFilter(tab.id)"
+        >
+          <span>{{ tab.label }}</span>
+          <span
+            class="font-display text-[10px] font-bold tabular-nums"
+            :class="activeFilter === tab.id ? 'text-[#0d192b]/65' : 'text-white/50'"
+          >
+            {{ tab.count }}
+          </span>
+        </button>
+      </div>
+
+      <section
+        v-if="filteredEntries.length > 0"
         class="flex flex-col gap-3.5"
       >
         <div
-          v-for="entry in hubEntries"
+          v-for="entry in filteredEntries"
           :key="entry.vault.chatId"
-          class="rounded-[28px] bg-gradient-to-br from-[#1d7ce0] via-[#155db8] to-[#0d3b7d] p-5 shadow-2xl"
+          class="rounded-[28px] p-5 shadow-2xl"
+          :class="
+            isDmEntry(entry)
+              ? 'bg-gradient-to-br from-[#be123c] via-[#9f1239] to-[#58102a]'
+              : 'bg-gradient-to-br from-[#1d7ce0] via-[#155db8] to-[#0d3b7d]'
+          "
         >
-          <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start justify-between gap-2.5">
             <div class="flex min-w-0 items-center gap-3.5">
               <UserAvatar
+                v-if="!isDmEntry(entry)"
                 kind="chat"
                 :chat-id="entry.vault.chatId"
+                :name="entry.meta?.title || entry.vault.title"
+                size-class="w-13 h-13 rounded-2xl ring-2 ring-white/25"
+                text-class="text-base"
+              />
+              <UserAvatar
+                v-else
+                :user-id="props.currentUser.id"
                 :name="entry.meta?.title || entry.vault.title"
                 size-class="w-13 h-13 rounded-2xl ring-2 ring-white/25"
                 text-class="text-base"
@@ -330,12 +417,32 @@ onMounted(() => {
               </div>
             </div>
 
-            <span
-              v-if="entry.meta?.is_admin"
-              class="font-display shrink-0 rounded-full bg-[#ffeb3b] px-2.5 py-1 text-[10px] font-black tracking-wide text-[#0b2b5e] uppercase"
-            >
-              {{ t("hub.adminBadge") }}
-            </span>
+            <div class="flex shrink-0 flex-col items-end gap-1">
+              <span
+                class="font-display rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase"
+                :class="isDmEntry(entry) ? 'bg-white/20 text-white' : 'bg-black/25 text-white/90'"
+              >
+                {{ isDmEntry(entry) ? t("hub.dmBadge") : t("hub.groupBadge") }}
+              </span>
+              <span
+                class="font-display rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+                :class="
+                  entry.meta?.is_admin
+                    ? 'bg-[#ffeb3b] font-black text-[#0b2b5e]'
+                    : isMineEntry(entry)
+                      ? 'bg-emerald-400/25 text-emerald-100'
+                      : 'bg-white/12 text-white/80'
+                "
+              >
+                {{
+                  entry.meta?.is_admin
+                    ? t("hub.adminBadge")
+                    : isMineEntry(entry)
+                      ? t("hub.originUploaded")
+                      : t("hub.originInvited")
+                }}
+              </span>
+            </div>
           </div>
 
           <div
@@ -366,14 +473,14 @@ onMounted(() => {
             <button
               type="button"
               class="cursor-pointer rounded-full bg-white/12 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
-              @click="() => handleCopyShareLink(entry.vault.chatId, entry.vault.key)"
+              @click="() => handleCopyShareLink(entry)"
             >
               {{ copiedChatId === entry.vault.chatId ? t("hub.linkCopied") : t("hub.shareLink") }}
             </button>
 
             <div class="flex items-center gap-1.5">
               <button
-                v-if="entry.meta?.is_admin"
+                v-if="isDmEntry(entry) || entry.meta?.is_admin"
                 type="button"
                 class="cursor-pointer rounded-full bg-white/12 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
                 @click="() => handleOpenUploadModal(entry.vault.chatId)"
@@ -392,7 +499,8 @@ onMounted(() => {
               >
                 {{
                   confirmDeleteChatId === entry.vault.chatId
-                    ? entry.meta?.is_admin && entry.meta?.has_snapshot
+                    ? (isDmEntry(entry) || entry.meta?.is_admin) &&
+                      entry.meta?.has_snapshot !== false
                       ? t("hub.deleteFromServerConfirm")
                       : t("hub.removeConfirm")
                     : t("hub.delete")
@@ -402,6 +510,13 @@ onMounted(() => {
           </div>
         </div>
       </section>
+
+      <div
+        v-else-if="hubEntries.length > 0"
+        class="rounded-[24px] border border-white/10 bg-white/[0.04] px-5 py-7 text-center text-xs text-white/65"
+      >
+        {{ t("hub.filterEmpty") }}
+      </div>
 
       <div
         v-else
@@ -433,6 +548,7 @@ onMounted(() => {
     <ChatUploadSheet
       :open="isUploadSheetOpen"
       :vault-items="props.vaultItems"
+      :current-user="props.currentUser"
       :preset-chat-id="presetUploadChatId"
       @close="handleCloseUploadModal"
       @uploaded="handleUploaded"

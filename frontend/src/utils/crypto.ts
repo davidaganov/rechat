@@ -58,6 +58,22 @@ export const generateChatKey = (): string => {
   return toBase64Url(bytes)
 }
 
+export const generateDmId = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(new ArrayBuffer(9)))
+  return `dm_${toBase64Url(bytes)}`
+}
+
+export const hashDmParticipant = async (
+  dmId: string,
+  numericUserId: string | number
+): Promise<string> => {
+  const bytes = toOwnedUint8(new TextEncoder().encode(`${dmId}:${String(numericUserId)}`))
+  const digest = await crypto.subtle.digest("SHA-256", bytes)
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+}
+
 export const encryptSnapshot = async <T>(
   data: T,
   keyB64Url: string

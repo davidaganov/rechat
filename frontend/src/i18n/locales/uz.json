@@ -36,6 +36,16 @@
     "updatedAt": "Yangilandi: {date}",
     "readyToView": "Koʻrishga tayyor",
     "adminBadge": "Admin",
+    "dmBadge": "Shaxsiy",
+    "groupBadge": "Guruh",
+    "originUploaded": "Men yuklagan",
+    "originInvited": "Taklif",
+    "filterAll": "Barchasi",
+    "filterGroups": "Guruhlar",
+    "filterDms": "Shaxsiy",
+    "filterMine": "Meniki",
+    "filterInvited": "Takliflar",
+    "filterEmpty": "Bu boʻlimda hozircha chatlar yoʻq",
     "watch": "Koʻrish",
     "list": "Roʻyxat",
     "shareLink": "Havolani ulashish",
@@ -66,6 +76,10 @@
     "emptyHintTail": "yuboring.",
     "supergroupHint": "Superguruhlarda aʼzolar natijani ochishi uchun botga admin maqomini bering (barcha huquqlarni oʻchirib qoʻyish mumkin).",
     "addBotButton": "+ Botni chatga qoʻshish",
+    "kindGroup": "Guruh",
+    "kindDm": "Shaxsiy chat",
+    "dmPrivacyNote": "Yakunlarga faqat siz va suhbatdoshingiz maxfiy havola orqali kira olasiz (Saqlangan xabarlar qoʻllab-quvvatlanmaydi).",
+    "stepDmExport": "Telegram Desktopʼdan eksport",
     "step2": "2. Telegram Desktopʼdan eksport",
     "formatLabel": "Format:",
     "formatHint": "(eksport papkasi yoki .zip arxiv)",
@@ -108,6 +122,9 @@
     "zipCompression": "ZIP siqish usuli ({method}) qoʻllab-quvvatlanmaydi. Oddiy .zip ishlating.",
     "zipNoResult": "Arxiv ichida result.json topilmadi. Eksport JSON formatida ekaniga ishonch hosil qiling.",
     "noMessages": "Faylda chat xabarlari topilmadi. Chatning JSON formatidagi result.json faylini tanlaganingizga ishonch hosil qiling.",
+    "dmSavedUnsupported": "Saqlangan xabarlar qoʻllab-quvvatlanmaydi — boshqa odam bilan yozishmani tanlang",
+    "dmWrongType": "Bu fayl shaxsiy chat emas, guruh chatiga oʻxshaydi",
+    "groupWrongType": "Bu shaxsiy chat — «Shaxsiy chat» boʻlimiga oʻting",
     "parseGeneric": "Chat eksportini oʻqib boʻlmadi"
   },
   "share": {
@@ -315,6 +332,35 @@
       "mediaReactions": "Reaksiya",
       "mediaEdited": "Tahrir",
       "mediaLinks": "Havola"
+    }
+  },
+  "dmSlides": {
+    "intro": {
+      "topLine": "Shaxsiy suhbat",
+      "bottomLine": "raqamlarda"
+    },
+    "balance": {
+      "charsUnit": "oʻrtacha belgi",
+      "starterTitle": "Suhbatni kim boshlaydi",
+      "startedPct": "{name} {pct}% hollarda birinchi yozadi"
+    },
+    "speed": {
+      "title": "Ritm va tezlik",
+      "replyLabel": "Javob · {name}",
+      "nightLabel": "Tungi xabarlar (00:00–06:00)"
+    },
+    "words": {
+      "title": "Suhbat lugʻati",
+      "subtitle": "Umumiy soʻzlar va oʻziga xos iboralar"
+    },
+    "media": {
+      "title": "His-tuygʻu va media",
+      "subtitle": "Matndan tashqari ulashilganlar",
+      "topSticker": "Juftlikning bosh stikeri",
+      "voiceTotal": "Ovozli va doirachalar"
+    },
+    "finale": {
+      "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
     }
   }
 }
