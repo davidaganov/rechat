@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import gsap from "gsap";
+import { computed, onMounted, ref } from "vue";
+import AnimatedCounter from "@/components/ui/AnimatedCounter.vue";
+import UserAvatar from "@/components/ui/UserAvatar.vue";
+import type { GroupRecapResponse } from "@/types";
+import { formatNumber, pluralize } from "@/utils/recap.utils";
+
+const props = defineProps<{
+  group: GroupRecapResponse;
+}>();
+
+const rootEl = ref<HTMLDivElement | null>(null);
+
+const allDuets = computed(() => {
+  const list = (props.group.top_duets || []).slice(0, 4);
+  const max = Math.max(1, ...list.map((d) => d.interactions));
+  return list.map((d) => ({
+    ...d,
+    widthPct: Math.max(20, Math.round((d.interactions / max) * 100)),
+  }));
+});
+
+const heroDuet = computed(() => allDuets.value[0] ?? null);
+const otherDuets = computed(() => allDuets.value.slice(1, 4));
+const replyWord = computed(() =>
+  heroDuet.value ? pluralize(heroDuet.value.interactions, "ответ", "ответа", "ответов") : "ответов",
+);
+
+onMounted(() => {
+  if (!rootEl.value) return;
+  const tl = gsap.timeline();
+  tl.fromTo(
+    rootEl.value.querySelectorAll(".anim-hero"),
+    { scale: 0.85, y: 24, opacity: 0 },
+    { scale: 1, y: 0, opacity: 1, duration: 0.65, ease: "back.out(1.5)" },
+  ).fromTo(
+    rootEl.value.querySelectorAll(".duet-bar"),
+    { scaleX: 0, transformOrigin: "left center" },
+    { scaleX: 1, duration: 0.7, stagger: 0.09, ease: "power3.out" },
+    "-=0.3",
+  );
+});
+</script>
+
+<template>
+  <div ref="rootEl" class="min-h-full flex flex-col justify-between px-6 py-7">
+    <div class="pt-1">
+      <h2 class="font-display text-3xl font-black text-[#ffeb3b] tracking-tight">
+        Дуэты чата
+      </h2>
+      <p class="text-base text-white/85 mt-1">Пары, которые отвечали друг другу чаще всех</p>
+    </div>
+
+    <div class="my-auto py-4 flex flex-col gap-5">
+      <div
+        v-if="heroDuet"
+        class="anim-hero rounded-3xl bg-[#ffeb3b] text-[#3b0764] p-6 shadow-2xl"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <div class="text-xs font-bold uppercase tracking-wider opacity-70">Дуэт #1</div>
+          <div class="flex items-center -space-x-3 shrink-0">
+            <UserAvatar
+              :user-id="heroDuet.user_a"
+              :name="heroDuet.name_a"
+              size-class="w-12 h-12 ring-2 ring-[#ffeb3b]"
+              text-class="text-xs"
+            />
+            <UserAvatar
+              :user-id="heroDuet.user_b"
+              :name="heroDuet.name_b"
+              size-class="w-12 h-12 ring-2 ring-[#ffeb3b]"
+              text-class="text-xs"
+            />
+          </div>
+        </div>
+
+        <div class="font-display text-xl font-black leading-snug mt-2 break-words">
+          {{ heroDuet.name_a }}
+          <span class="opacity-60 mx-1">×</span>
+          {{ heroDuet.name_b }}
+        </div>
+        <div class="flex items-baseline gap-2.5 mt-4">
+          <span class="font-display text-5xl font-black leading-none">
+            <AnimatedCounter :value="heroDuet.interactions" />
+          </span>
+          <span class="text-sm font-bold opacity-80">{{ replyWord }}</span>
+        </div>
+      </div>
+
+      <div v-if="otherDuets.length" class="flex flex-col gap-4">
+        <div v-for="(duet, idx) in otherDuets" :key="`${duet.user_a}-${duet.user_b}`" class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 text-sm font-bold">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-center -space-x-2 shrink-0">
+                <UserAvatar
+                  :user-id="duet.user_a"
+                  :name="duet.name_a"
+                  size-class="w-6 h-6 ring-1 ring-black/30"
+                  text-class="text-[9px]"
+                />
+                <UserAvatar
+                  :user-id="duet.user_b"
+                  :name="duet.name_b"
+                  size-class="w-6 h-6 ring-1 ring-black/30"
+                  text-class="text-[9px]"
+                />
+              </div>
+              <span class="truncate">
+                <span class="text-[#ffeb3b] mr-1">{{ idx + 2 }}.</span>
+                {{ duet.name_a }} × {{ duet.name_b }}
+              </span>
+            </div>
+            <span class="font-display text-base font-extrabold text-[#ffeb3b] tabular-nums shrink-0">
+              {{ formatNumber(duet.interactions) }}
+            </span>
+          </div>
+          <div class="w-full h-4 rounded-full bg-black/30 overflow-hidden">
+            <div
+              class="duet-bar h-full rounded-full bg-white/85"
+              :style="{ width: `${duet.widthPct}%` }"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="h-1" />
+  </div>
+</template>

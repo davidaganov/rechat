@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import gsap from "gsap";
+import { computed, onMounted, ref } from "vue";
+import ActivityChart from "@/components/ui/ActivityChart.vue";
+import AnimatedCounter from "@/components/ui/AnimatedCounter.vue";
+import type { DailyActivityPoint, UserStats } from "@/types";
+import { pluralize } from "@/utils/recap.utils";
+
+const props = defineProps<{
+  stats: UserStats;
+  dailyActivity: DailyActivityPoint[];
+}>();
+
+const rootEl = ref<HTMLDivElement | null>(null);
+
+const consistencyPct = computed(() => {
+  const total = Math.max(props.stats.total_days_in_period || 1, 1);
+  return Math.round(((props.stats.active_days || 0) / total) * 100);
+});
+
+const streakWord = computed(() =>
+  pluralize(props.stats.longest_streak, "день подряд", "дня подряд", "дней подряд"),
+);
+
+onMounted(() => {
+  if (!rootEl.value) return;
+  gsap.fromTo(
+    rootEl.value.querySelectorAll(".anim-up"),
+    { y: 26, opacity: 0 },
+    { y: 0, opacity: 1, duration: 0.55, stagger: 0.08, ease: "power3.out" },
+  );
+});
+</script>
+
+<template>
+  <div ref="rootEl" class="min-h-full flex flex-col justify-between px-6 py-7">
+    <div class="anim-up pt-1">
+      <div class="text-sm font-bold text-white/80">Ваш ритм</div>
+      <div class="font-display text-[68px] font-black leading-none text-[#a7f3d0] mt-2">
+        <AnimatedCounter :value="props.stats.longest_streak >= 2 ? props.stats.longest_streak : props.stats.active_days" />
+      </div>
+      <div class="font-display text-2xl font-bold text-white mt-1.5">
+        {{ props.stats.longest_streak >= 2 ? streakWord : "активных дней" }}
+      </div>
+    </div>
+
+    <div class="anim-up my-auto py-4">
+      <div class="rounded-3xl bg-black/25 p-5">
+        <ActivityChart
+          :points="props.dailyActivity"
+          bar-color-class="bg-white/35"
+          peak-color-class="bg-[#a7f3d0]"
+          height-class="h-48"
+        />
+      </div>
+    </div>
+
+    <div class="anim-up flex items-center justify-between rounded-2xl bg-black/25 px-5 py-4 text-base">
+      <span class="font-semibold text-white/85">Регулярность</span>
+      <span class="font-display font-black text-[#a7f3d0] text-2xl">
+        {{ consistencyPct }}%
+      </span>
+    </div>
+  </div>
+</template>

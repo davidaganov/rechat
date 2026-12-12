@@ -1,0 +1,95 @@
+import type { TelegramInitUser } from "../types";
+
+const INIT_DATA_MAX_AGE_SECONDS = 86400;
+
+const toHex = (buffer: ArrayBuffer): string =>
+  Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+const timingSafeEqualHex = (a: string, b: string): boolean => {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+};
+
+export const verifyTelegramInitData = async (
+  initData: string,
+  botToken: string,
+): Promise<TelegramInitUser> => {
+  if (!botToken) {
+    throw new Error("TELEGRAM_BOT_TOKEN is not configured");
+  }
+  if (!initData) {
+    throw new Error("Missing X-Telegram-Init-Data header");
+  }
+
+  const params = new URLSearchParams(initData);
+  const receivedHash = params.get("hash");
+  if (!receivedHash) {
+    throw new Error("Invalid initData: missing hash");
+  }
+
+  const authDateRaw = params.get("auth_date");
+  if (authDateRaw) {
+    const authDate = Number(authDateRaw);
+    if (!Number.isFinite(authDate)) {
+      throw new Error("Invalid auth_date");
+    }
+    if (Date.now() / 1000 - authDate > INIT_DATA_MAX_AGE_SECONDS) {
+      throw new Error("Telegram session expired, reopen Mini App");
+    }
+  }
+
+  const pairs: string[] = [];
+  params.forEach((value, key) => {
+    if (key !== "hash") {
+      pairs.push(`${key}=${value}`);
+    }
+  });
+  pairs.sort();
+  const dataCheckString = pairs.join("\n");
+
+  const enc = new TextEncoder();
+  const webAppKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode("WebAppData"),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const secretKeyBytes = await crypto.subtle.sign("HMAC", webAppKey, enc.encode(botToken));
+  const secretKey = await crypto.subtle.importKey(
+    "raw",
+    secretKeyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signatureBytes = await crypto.subtle.sign("HMAC", secretKey, enc.encode(dataCheckString));
+  const calculatedHash = toHex(signatureBytes);
+
+  if (!timingSafeEqualHex(calculatedHash, receivedHash)) {
+    throw new Error("Invalid initData signature");
+  }
+
+  const userRaw = params.get("user");
+  if (!userRaw) {
+    throw new Error("Missing user payload in initData");
+  }
+
+  const parsed: unknown = JSON.parse(userRaw);
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("id" in parsed) ||
+    typeof (parsed as { id: unknown }).id !== "number"
+  ) {
+    throw new Error("Malformed user payload in initData");
+  }
+
+  return parsed as TelegramInitUser;
+};

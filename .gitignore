@@ -1,0 +1,42 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+**/.dev.vars
+
+# Cloudflare Wrangler
+.wrangler/
+**/.wrangler/
+
+# Dependencies & build outputs
+node_modules/
+frontend/dist/
+
+# Telegram exports & local data
+ChatExport_*/
+result.json
+data/
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Legacy template docs
+docs/PERSONALITIES.md
+docs/QUICKSTART.md
+
+# Misc
+*.log
+checkpoint.json
+test_*.png

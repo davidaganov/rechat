@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import lottie from "lottie-web";
+import type { AnimationItem } from "lottie-web";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { activeSnapshotAssets } from "@/services/chatVault.service";
+
+const props = withDefaults(
+  defineProps<{
+    file: string;
+    emoji?: string;
+    sizeClass?: string;
+  }>(),
+  {
+    emoji: "✨",
+    sizeClass: "w-16 h-16",
+  },
+);
+
+const lottieContainer = ref<HTMLDivElement | null>(null);
+const hasError = ref(false);
+let animInstance: AnimationItem | null = null;
+
+const asset = computed(() => {
+  const map = activeSnapshotAssets.value;
+  return map[props.file] || map[props.file.replace(/\\/g, "/")] || null;
+});
+
+const stringSrc = computed(() =>
+  asset.value && typeof asset.value.data === "string" ? asset.value.data : "",
+);
+
+const destroyLottie = () => {
+  if (animInstance) {
+    animInstance.destroy();
+    animInstance = null;
+  }
+};
+
+const mountLottie = () => {
+  destroyLottie();
+  hasError.value = false;
+  if (asset.value?.kind !== "lottie" || !lottieContainer.value || !asset.value.data) {
+    return;
+  }
+
+  try {
+    animInstance = lottie.loadAnimation({
+      container: lottieContainer.value,
+      renderer: "svg",
+      loop: true,
+      autoplay: true,
+      animationData: asset.value.data,
+    });
+  } catch {
+    hasError.value = true;
+  }
+};
+
+const handleMediaError = () => {
+  hasError.value = true;
+};
+
+watch([() => props.file, asset], () => {
+  hasError.value = false;
+  if (asset.value?.kind === "lottie") {
+    void Promise.resolve().then(mountLottie);
+  } else {
+    destroyLottie();
+  }
+});
+
+onMounted(() => {
+  if (asset.value?.kind === "lottie") {
+    mountLottie();
+  }
+});
+
+onBeforeUnmount(destroyLottie);
+</script>
+
+<template>
+  <div class="inline-flex items-center justify-center shrink-0" :class="props.sizeClass">
+    <span v-if="!asset || hasError" class="text-3xl leading-none">{{ props.emoji }}</span>
+    <div v-else-if="asset.kind === 'lottie'" ref="lottieContainer" class="w-full h-full" />
+    <video
+      v-else-if="asset.kind === 'video'"
+      class="w-full h-full object-contain"
+      autoplay
+      loop
+      muted
+      playsinline
+      :src="stringSrc"
+      @error="handleMediaError"
+    />
+    <img
+      v-else-if="asset.kind === 'image'"
+      class="w-full h-full object-contain"
+      alt="sticker"
+      :src="stringSrc"
+      @error="handleMediaError"
+    />
+  </div>
+</template>

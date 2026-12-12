@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@property --slide-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1e88e5;
+}
+
+@property --slide-mid {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1565c0;
+}
+
+@property --slide-bot {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b3b75;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+select,
+a {
+  cursor: pointer;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0b3b75;
+  color: #ffffff;
+  font-family: "Onest Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.slide-stage {
+  background: linear-gradient(180deg, var(--slide-top) 0%, var(--slide-mid) 52%, var(--slide-bot) 100%);
+  transition:
+    --slide-top 0.32s ease,
+    --slide-mid 0.32s ease,
+    --slide-bot 0.32s ease;
+}
+
+.font-display {
+  font-family: "Unbounded Variable", "Onest Variable", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 28s linear infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+.poster-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.sticker-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.32) 0deg 12deg,
+    transparent 12deg 28deg
+  );
+  mask-image: radial-gradient(circle, black 12%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle, black 12%, transparent 68%);
+}
