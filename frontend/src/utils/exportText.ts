@@ -1,7 +1,9 @@
-import { eng, rus } from "stopword"
+import { eng, rus, ukr } from "stopword"
 import type { RawTelegramMessage } from "@/types"
 
-const STOP_WORDS = new Set<string>([...eng, ...rus])
+const STOP_WORDS = new Set<string>([...eng, ...rus, ...ukr])
+
+export const isStopWord = (rawWord: string): boolean => STOP_WORDS.has(rawWord.trim().toLowerCase())
 
 const URL_REGEX = /https?:\/\/\S+/gi
 const COMMAND_REGEX = /\/\w+/g

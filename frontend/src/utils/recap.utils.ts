@@ -1,6 +1,6 @@
 import { type LeaderboardEntry, LOCALES } from "@/types"
 import { getIntlLocale, i18n } from "@/i18n"
-import { isIgnoredTextEmoji, isLaughterOrNoiseWord } from "./exportText"
+import { isIgnoredTextEmoji, isLaughterOrNoiseWord, isStopWord } from "./exportText"
 
 export interface ReactionDisplayItem {
   key: string
@@ -175,6 +175,7 @@ export const getCleanTopWords = (
         word.length > 1 &&
         !/^\d+$/.test(word) &&
         !/^[—–\-.,!?]+$/.test(word) &&
+        !isStopWord(word) &&
         !isLaughterOrNoiseWord(word)
     )
     .slice(0, limit)
