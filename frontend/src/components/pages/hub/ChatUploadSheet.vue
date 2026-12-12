@@ -392,7 +392,7 @@ watch(
           class="sheet-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-[#132238] p-6 pb-8 text-white shadow-2xl"
         >
           <div class="mb-4 flex items-center justify-between">
-            <h2 class="font-display text-xl font-black">{{ t("upload.title") }}</h2>
+            <h2 class="font-display text-lg font-bold">{{ t("upload.title") }}</h2>
             <button
               type="button"
               class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80"

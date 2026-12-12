@@ -350,10 +350,13 @@
       "title": "Dialog vocabulary",
       "subtitle": "Shared words and personal favorites"
     },
+    "stickers": {
+      "title": "Dialog stickers"
+    },
     "media": {
       "title": "Emotions & media",
       "subtitle": "What you shared beyond text",
-      "topSticker": "Top pair sticker",
+      "topSticker": "Most popular sticker",
       "voiceTotal": "Voice & video notes"
     },
     "finale": {
@@ -363,8 +366,7 @@
   "info": {
     "title": "Privacy",
     "updatedLabel": "Effective Dec 12, 2026 · Open Source",
-    "howHeading": "1. Zero-Knowledge Architecture",
-    "howBadge": "Zero-Knowledge",
+    "howHeading": "How privacy works",
     "howStep1Title": "Parsed locally on your device",
     "howStep1Body": "Your Telegram Desktop export (result.json, .zip, stickers) is processed strictly inside your browser. Raw messages and media history are never sent to our server.",
     "howStep2Title": "AES-GCM encryption with client-side keys",
@@ -373,7 +375,7 @@
     "howStep3Body": "For group chats, the server verifies chat membership via Telegram Bot API. For 1-on-1 dialogs, only one-way SHA-256 participant hashes are stored, restricting access solely to the two conversation partners.",
     "howStep4Title": "Open source transparency",
     "howStep4Body": "Both the Mini App and Worker backend are open source on GitHub (davidaganov/rechat) so anyone can inspect the parser, encryption, and storage logic.",
-    "policyHeading": "2. Privacy Policy & Legal Terms",
+    "policyHeading": "Privacy Policy & Terms",
     "clauseOperatorTitle": "Operator & project status",
     "clauseOperatorBody": "ReChat ({'@'}tg_rechat_bot) is an independent, non-commercial open-source project not affiliated with Telegram Messenger Inc. Privacy inquiries and data requests can be submitted via GitHub Issues.",
     "clauseConsentTitle": "Consent & legal basis",

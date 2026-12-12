@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import type { GroupRecapResponse } from "@/types"
-import { formatNumber, getCleanTopWords } from "@/utils/recap.utils"
+import { formatNumber, getCleanTopEmojis, getCleanTopWords } from "@/utils/recap.utils"
 
 const props = defineProps<{
   group: GroupRecapResponse
@@ -18,14 +18,7 @@ const topWord = computed(() => cleanWords.value[0] ?? null)
 const cloudWords = computed(() => cleanWords.value.slice(1, 7))
 const timesWord = computed(() => t("units.timePlural", topWord.value?.[1] ?? 0))
 
-const topEmojis = computed(() => {
-  const seen = new Map<string, number>()
-  for (const [raw, count] of Object.entries(props.group.top_emojis || {})) {
-    const single = [...raw][0] || raw
-    seen.set(single, (seen.get(single) ?? 0) + count)
-  }
-  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
-})
+const topEmojis = computed(() => getCleanTopEmojis(props.group.top_emojis, 5))
 
 const CLOUD_STYLES = [
   "text-2xl font-black bg-white text-[#431407] -rotate-2",

@@ -30,6 +30,7 @@ import StorySlideDmIntro from "@/components/stories/dm/StorySlideDmIntro.vue"
 import StorySlideDmMedia from "@/components/stories/dm/StorySlideDmMedia.vue"
 import StorySlideDmPeak from "@/components/stories/dm/StorySlideDmPeak.vue"
 import StorySlideDmSpeed from "@/components/stories/dm/StorySlideDmSpeed.vue"
+import StorySlideDmStickers from "@/components/stories/dm/StorySlideDmStickers.vue"
 import StorySlideDmWords from "@/components/stories/dm/StorySlideDmWords.vue"
 import StoryBackdrop from "@/components/ui/StoryBackdrop.vue"
 import { useStoriesPlayer } from "@/composables/useStoriesPlayer"
@@ -647,6 +648,13 @@ onMounted(() => {
         <StorySlideDmWords
           v-else-if="activeSlide === 'dm-words'"
           :key="`dm-words-${selectedYear}`"
+          :snapshot="props.snapshot"
+          :slice="activeSlice"
+          :tg-user="props.currentUser"
+        />
+        <StorySlideDmStickers
+          v-else-if="activeSlide === 'dm-stickers'"
+          :key="`dm-stickers-${selectedYear}`"
           :snapshot="props.snapshot"
           :slice="activeSlice"
           :tg-user="props.currentUser"

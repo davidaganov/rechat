@@ -1,6 +1,6 @@
 import { type LeaderboardEntry, LOCALES } from "@/types"
 import { getIntlLocale, i18n } from "@/i18n"
-import { isLaughterOrNoiseWord } from "./exportText"
+import { isIgnoredTextEmoji, isLaughterOrNoiseWord } from "./exportText"
 
 export interface ReactionDisplayItem {
   key: string
@@ -178,6 +178,19 @@ export const getCleanTopWords = (
         !isLaughterOrNoiseWord(word)
     )
     .slice(0, limit)
+
+export const getCleanTopEmojis = (
+  topEmojis: Record<string, number> | undefined,
+  limit = 5
+): Array<[string, number]> => {
+  const seen = new Map<string, number>()
+  for (const [raw, count] of Object.entries(topEmojis || {})) {
+    const single = [...raw][0] || raw
+    if (isIgnoredTextEmoji(single)) continue
+    seen.set(single, (seen.get(single) ?? 0) + count)
+  }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit)
+}
 
 export const mapReactions = (
   source: Record<string, number> | undefined,

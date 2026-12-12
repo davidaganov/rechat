@@ -23,8 +23,7 @@ const dm = computed(() =>
   })
 )
 
-const heroSticker = computed(() => props.slice.group.top_stickers?.[0] ?? null)
-const topReactions = computed(() => mapReactions(props.slice.group.top_reactions, 4))
+const topReactions = computed(() => mapReactions(props.slice.group.top_reactions, 6))
 const totalAudioSec = computed(
   () =>
     (props.slice.group.summary.total_voice_seconds || 0) +
@@ -55,34 +54,8 @@ onMounted(() => {
 
     <div class="my-auto flex flex-col gap-4 py-4">
       <div
-        v-if="heroSticker"
-        class="anim-up flex items-center gap-4 rounded-3xl bg-black/25 p-5"
-      >
-        <StickerPlayer
-          :file="heroSticker.file"
-          :emoji="heroSticker.emoji"
-          size-class="w-20 h-20 shrink-0"
-        />
-        <div class="min-w-0">
-          <div class="text-xs font-semibold text-white/70">
-            {{ t("dmSlides.media.topSticker") }}
-          </div>
-          <div class="font-display mt-1 text-3xl font-black text-[#ffeb3b]">
-            ×{{ formatNumber(heroSticker.count) }}
-          </div>
-          <div class="mt-0.5 text-xs text-white/75">
-            {{
-              t("slides.stickers.totalSent", {
-                count: formatNumber(props.slice.group.summary.total_stickers)
-              })
-            }}
-          </div>
-        </div>
-      </div>
-
-      <div
         v-if="totalAudioSec >= 30"
-        class="anim-up rounded-3xl bg-[#ffeb3b] p-5 text-[#2b0d61] shadow-xl"
+        class="anim-up rounded-3xl bg-[#ffeb3b] p-5 text-[#1e1b4b] shadow-xl"
       >
         <div class="text-xs font-bold tracking-wider uppercase opacity-75">
           {{ t("dmSlides.media.voiceTotal") }}

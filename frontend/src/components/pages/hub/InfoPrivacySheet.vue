@@ -15,20 +15,20 @@ const { t } = useI18n()
 const vibration = useVibration()
 
 const howSteps = computed(() => [
-  { num: "01", title: t("info.howStep1Title"), body: t("info.howStep1Body") },
-  { num: "02", title: t("info.howStep2Title"), body: t("info.howStep2Body") },
-  { num: "03", title: t("info.howStep3Title"), body: t("info.howStep3Body") },
-  { num: "04", title: t("info.howStep4Title"), body: t("info.howStep4Body") }
+  { id: "local", title: t("info.howStep1Title"), body: t("info.howStep1Body") },
+  { id: "crypto", title: t("info.howStep2Title"), body: t("info.howStep2Body") },
+  { id: "access", title: t("info.howStep3Title"), body: t("info.howStep3Body") },
+  { id: "code", title: t("info.howStep4Title"), body: t("info.howStep4Body") }
 ])
 
 const policyClauses = computed(() => [
-  { title: t("info.clauseOperatorTitle"), body: t("info.clauseOperatorBody") },
-  { title: t("info.clauseConsentTitle"), body: t("info.clauseConsentBody") },
-  { title: t("info.clauseDataTitle"), body: t("info.clauseDataBody") },
-  { title: t("info.clauseInfraTitle"), body: t("info.clauseInfraBody") },
-  { title: t("info.clauseUserDutyTitle"), body: t("info.clauseUserDutyBody") },
-  { title: t("info.clauseRightsTitle"), body: t("info.clauseRightsBody") },
-  { title: t("info.clauseDisclaimerTitle"), body: t("info.clauseDisclaimerBody") }
+  { num: "01", title: t("info.clauseOperatorTitle"), body: t("info.clauseOperatorBody") },
+  { num: "02", title: t("info.clauseConsentTitle"), body: t("info.clauseConsentBody") },
+  { num: "03", title: t("info.clauseDataTitle"), body: t("info.clauseDataBody") },
+  { num: "04", title: t("info.clauseInfraTitle"), body: t("info.clauseInfraBody") },
+  { num: "05", title: t("info.clauseUserDutyTitle"), body: t("info.clauseUserDutyBody") },
+  { num: "06", title: t("info.clauseRightsTitle"), body: t("info.clauseRightsBody") },
+  { num: "07", title: t("info.clauseDisclaimerTitle"), body: t("info.clauseDisclaimerBody") }
 ])
 
 const handleClose = () => {
@@ -52,87 +52,154 @@ const handleClose = () => {
           role="dialog"
           aria-modal="true"
           :aria-label="t('info.title')"
-          class="sheet-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-[#132238] p-6 pb-8 text-white shadow-2xl"
+          class="sheet-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[24px] border-t border-white/10 bg-[#132238] px-6 pt-5 pb-8 text-white shadow-2xl"
         >
-          <div class="mb-4 flex items-start justify-between gap-3">
+          <header class="flex items-start justify-between gap-4 pb-5">
             <div>
-              <h2 class="font-display text-xl leading-tight font-black">{{ t("info.title") }}</h2>
-              <p class="mt-1 text-[11px] font-medium text-white/55">
+              <h2 class="font-display text-lg leading-snug font-bold text-white">
+                {{ t("info.title") }}
+              </h2>
+              <p class="mt-0.5 text-xs text-white/50">
                 {{ t("info.updatedLabel") }}
               </p>
             </div>
             <button
               type="button"
-              class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/15"
+              class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/[0.08] text-xs text-white/70 transition-colors hover:bg-white/15 hover:text-white"
               :aria-label="t('common.close')"
               @click="handleClose"
             >
               ✕
             </button>
-          </div>
+          </header>
 
           <section class="mb-6">
-            <div class="mb-2.5 flex items-center justify-between gap-2">
-              <h3 class="text-xs font-bold tracking-wider text-white/70 uppercase">
-                {{ t("info.howHeading") }}
-              </h3>
-              <span
-                class="font-display rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300"
-              >
-                {{ t("info.howBadge") }}
-              </span>
-            </div>
+            <h3 class="mb-3 text-[13px] font-semibold text-white/80">
+              {{ t("info.howHeading") }}
+            </h3>
 
-            <div class="flex flex-col gap-2">
+            <div
+              class="divide-y divide-white/[0.07] rounded-2xl border border-white/[0.08] bg-[#0d192b]/75"
+            >
               <div
                 v-for="step in howSteps"
-                :key="step.num"
-                class="rounded-2xl border border-white/10 bg-black/25 p-3.5"
+                :key="step.id"
+                class="flex items-start gap-3 px-4 py-3.5"
               >
-                <div class="flex items-start gap-3">
-                  <span
-                    class="font-display flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2aabee]/20 text-[10px] font-black text-[#5cc8ff]"
+                <div
+                  class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-[#5cc8ff]"
+                >
+                  <svg
+                    v-if="step.id === 'local'"
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
                   >
-                    {{ step.num }}
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="font-display text-xs font-bold text-white">{{ step.title }}</div>
-                    <p class="mt-1 text-xs leading-relaxed text-white/75">{{ step.body }}</p>
-                  </div>
+                    <rect
+                      x="3"
+                      y="4"
+                      width="18"
+                      height="12"
+                      rx="2"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      d="M8 20h8M12 16v4"
+                    />
+                  </svg>
+                  <svg
+                    v-else-if="step.id === 'crypto'"
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <rect
+                      x="5"
+                      y="11"
+                      width="14"
+                      height="9"
+                      rx="2"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      d="M8 11V7a4 4 0 118 0v4"
+                    />
+                  </svg>
+                  <svg
+                    v-else-if="step.id === 'access'"
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 3l7 3v5c0 4.97-3.05 9.25-7 10.75C8.05 20.25 5 15.97 5 11V6l7-3z"
+                    />
+                  </svg>
+                  <svg
+                    v-else
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"
+                    />
+                  </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] font-semibold text-white">{{ step.title }}</div>
+                  <p class="mt-0.5 text-xs leading-relaxed text-white/65">{{ step.body }}</p>
                 </div>
               </div>
             </div>
           </section>
 
           <section class="mb-6">
-            <h3 class="mb-2.5 text-xs font-bold tracking-wider text-white/70 uppercase">
+            <h3 class="mb-2 text-[13px] font-semibold text-white/80">
               {{ t("info.policyHeading") }}
             </h3>
 
-            <div class="flex flex-col gap-2">
+            <div class="divide-y divide-white/[0.07] border-t border-b border-white/[0.07]">
               <div
-                v-for="(clause, idx) in policyClauses"
-                :key="idx"
-                class="rounded-2xl border border-white/10 bg-black/20 p-3.5"
+                v-for="clause in policyClauses"
+                :key="clause.num"
+                class="flex items-start gap-3 py-3.5"
               >
-                <div class="font-display text-xs font-bold text-white">{{ clause.title }}</div>
-                <p class="mt-1 text-xs leading-relaxed text-white/75">{{ clause.body }}</p>
+                <span class="w-5 shrink-0 pt-0.5 font-mono text-[11px] text-white/40 tabular-nums">
+                  {{ clause.num }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] font-semibold text-white/95">{{ clause.title }}</div>
+                  <p class="mt-1 text-xs leading-relaxed text-white/65">{{ clause.body }}</p>
+                </div>
               </div>
             </div>
           </section>
 
-          <div class="flex flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2.5">
             <a
               href="https://github.com/davidaganov/rechat"
               target="_blank"
               rel="noopener noreferrer"
-              class="font-display flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 py-3 text-xs font-bold text-white transition-colors hover:bg-white/15"
+              class="flex items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] py-3 text-xs font-semibold text-white/90 transition-colors hover:bg-white/12"
             >
               {{ t("info.openGithub") }}
             </a>
             <button
               type="button"
-              class="font-display w-full cursor-pointer rounded-full bg-white py-3 text-xs font-bold text-[#0d192b] transition-transform active:scale-[0.98]"
+              class="cursor-pointer rounded-xl bg-white py-3 text-xs font-semibold text-[#0d192b] transition-transform active:scale-[0.98]"
               @click="handleClose"
             >
               {{ t("common.close") }}

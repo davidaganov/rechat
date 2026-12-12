@@ -6,7 +6,7 @@ import AnimatedCounter from "@/components/ui/AnimatedCounter.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import type { ChatRecapSnapshot, PeriodDataSlice, TelegramUserInfo } from "@/types"
 import { resolveDmViewData } from "@/utils/dmPair.utils"
-import { formatNumber, getCleanTopWords } from "@/utils/recap.utils"
+import { formatNumber, getCleanTopEmojis, getCleanTopWords } from "@/utils/recap.utils"
 
 const props = defineProps<{
   snapshot: ChatRecapSnapshot
@@ -28,7 +28,7 @@ const cleanWords = computed(() => getCleanTopWords(props.slice.group.top_words, 
 const topWord = computed(() => cleanWords.value[0] ?? null)
 const cloudWords = computed(() => cleanWords.value.slice(1, 5))
 const timesWord = computed(() => t("units.timePlural", topWord.value?.[1] ?? 0))
-const topEmojis = computed(() => Object.entries(props.slice.group.top_emojis || {}).slice(0, 5))
+const topEmojis = computed(() => getCleanTopEmojis(props.slice.group.top_emojis, 5))
 
 const signatureColumns = computed(() =>
   [

@@ -13,6 +13,28 @@ const CYRILLIC_LAUGH_CHARS_REGEX = /^[аеиоуыэюяіїєґпх]{3,}$/i
 const CYRILLIC_Z_LAUGH_REGEX = /^(?:а*за(?:за)+з*|буга(?:га)+|г[ыи](?:г[ыи])+)$/i
 const LATIN_LAUGH_CHARS_REGEX = /^[aeiouypxh]{3,}$/i
 
+const IGNORED_TEXT_EMOJIS = new Set([
+  "➖",
+  "➕",
+  "✖",
+  "➗",
+  "▪",
+  "▫",
+  "◾",
+  "◽",
+  "◼",
+  "◻",
+  "⬛",
+  "⬜",
+  "🔳",
+  "🔲"
+])
+
+export const isIgnoredTextEmoji = (rawEmoji: string): boolean => {
+  const base = ([...rawEmoji][0] || rawEmoji).replace(/\uFE0F/g, "")
+  return IGNORED_TEXT_EMOJIS.has(base)
+}
+
 export const isLaughterOrNoiseWord = (rawWord: string): boolean => {
   const w = rawWord.trim().toLowerCase()
   if (!w) return true
@@ -91,7 +113,7 @@ export const analyzeMessageText = (text: string): TextMetricsSummary => {
   const letters = text.replace(/[^a-zA-Zа-яА-ЯёЁ]/g, "")
   const isCaps = letters.length >= 4 && text === text.toUpperCase() && text !== text.toLowerCase()
 
-  const emojis = text.match(EMOJI_REGEX) || []
+  const emojis = (text.match(EMOJI_REGEX) || []).filter((e) => !isIgnoredTextEmoji(e))
   const cleanedForWords = text
     .replace(URL_REGEX, " ")
     .replace(COMMAND_REGEX, " ")

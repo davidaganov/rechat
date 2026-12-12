@@ -3,7 +3,7 @@ import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import type { UserStats } from "@/types"
-import { formatNumber, getCleanTopWords } from "@/utils/recap.utils"
+import { formatNumber, getCleanTopEmojis, getCleanTopWords } from "@/utils/recap.utils"
 
 const props = defineProps<{
   stats: UserStats
@@ -13,7 +13,7 @@ const { t } = useI18n()
 const rootEl = ref<HTMLDivElement | null>(null)
 
 const topWords = computed(() => getCleanTopWords(props.stats.top_words, 5))
-const topEmojis = computed(() => Object.entries(props.stats.top_emojis || {}).slice(0, 5))
+const topEmojis = computed(() => getCleanTopEmojis(props.stats.top_emojis, 5))
 
 const WORD_STYLES = [
   "text-[48px] leading-none font-black text-[#ffeb3b]",

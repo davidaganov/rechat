@@ -26,6 +26,7 @@ export type SLIDE_ID =
   | "dm-speed"
   | "dm-peak"
   | "dm-words"
+  | "dm-stickers"
   | "dm-media"
   | "dm-finale"
 
@@ -86,7 +87,8 @@ export const SLIDE_THEMES: Record<SLIDE_ID, SlideThemeConfig> = {
   "dm-speed": { topHex: "#0e8f6e", midHex: "#09664f", bottomHex: "#043327", backdrop: "waves" },
   "dm-peak": { topHex: "#1b47d6", midHex: "#1433a6", bottomHex: "#081759", backdrop: "arches" },
   "dm-words": { topHex: "#c2410c", midHex: "#9a3412", bottomHex: "#431407", backdrop: "grid" },
-  "dm-media": { topHex: "#7332e6", midHex: "#541eb3", bottomHex: "#2b0d61", backdrop: "clean" },
+  "dm-stickers": { topHex: "#7332e6", midHex: "#541eb3", bottomHex: "#2b0d61", backdrop: "clean" },
+  "dm-media": { topHex: "#4338ca", midHex: "#312e81", bottomHex: "#1e1b4b", backdrop: "waves" },
   "dm-finale": { topHex: "#122138", midHex: "#0d1829", bottomHex: "#09111f", backdrop: "clean" }
 }
 
@@ -164,15 +166,12 @@ export const getVisibleDmSlides = (slice: PeriodDataSlice): SLIDE_ID[] => {
   if (hasTimelineOrSpeed) list.push("dm-speed")
   if (g.peak_day && g.peak_day.count >= 5) list.push("dm-peak")
   if (getCleanTopWords(g.top_words, 3).length >= 3) list.push("dm-words")
+  if ((g.top_stickers?.length ?? 0) >= 1) list.push("dm-stickers")
 
   const totalAudioSec =
     (g.summary.total_voice_seconds || 0) + (g.summary.total_video_message_seconds || 0)
   const hasDmMedia =
-    (g.top_stickers?.length ?? 0) >= 1 ||
-    g.summary.total_stickers >= 3 ||
-    g.summary.total_photos >= 3 ||
-    g.summary.total_reactions >= 3 ||
-    totalAudioSec >= 30
+    g.summary.total_photos >= 3 || g.summary.total_reactions >= 3 || totalAudioSec >= 30
   if (hasDmMedia) list.push("dm-media")
   list.push("dm-finale")
   return list

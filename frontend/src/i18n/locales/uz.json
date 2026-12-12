@@ -350,10 +350,13 @@
       "title": "Suhbat lugʻati",
       "subtitle": "Umumiy soʻzlar va oʻziga xos iboralar"
     },
+    "stickers": {
+      "title": "Suhbat stikerlari"
+    },
     "media": {
       "title": "His-tuygʻu va media",
       "subtitle": "Matndan tashqari ulashilganlar",
-      "topSticker": "Juftlikning bosh stikeri",
+      "topSticker": "Eng ommabop stiker",
       "voiceTotal": "Ovozli va doirachalar"
     },
     "finale": {
@@ -363,8 +366,7 @@
   "info": {
     "title": "Maxfiylik",
     "updatedLabel": "2026-yil 12-dekabr tahriri · Ochiq kod",
-    "howHeading": "1. Maxfiylik qanday ishlaydi",
-    "howBadge": "Zero-Knowledge",
+    "howHeading": "Maxfiylik qanday ishlaydi",
     "howStep1Title": "Tahlil faqat qurilmangizda",
     "howStep1Body": "Telegram Desktop eksporti (result.json, .zip va stikerlar) brauzerda lokal qayta ishlanadi. Xabarlar matni va media tarixi serverga yuborilmaydi.",
     "howStep2Title": "Kalitsiz AES-GCM shifrlash",
@@ -373,7 +375,7 @@
     "howStep3Body": "Guruhlar uchun server Telegram Bot API orqali aʼzolikni tekshiradi. Shaxsiy suhbatlar (1-ga-1) uchun faqat ikki ishtirokchining SHA-256 xeshlari saqlanadi — kirish huquqi faqat siz ikkingizda boʻladi.",
     "howStep4Title": "Ochiq manba kodi",
     "howStep4Body": "Mini-ilova va server kodi GitHubda ochiq (davidaganov/rechat) — istagan kishi tahlil, shifrlash va saqlash mantiqini tekshirishi mumkin.",
-    "policyHeading": "2. Maxfiylik siyosati va shartlar",
+    "policyHeading": "Maxfiylik siyosati va shartlar",
     "clauseOperatorTitle": "Operator va loyiha maqomi",
     "clauseOperatorBody": "ReChat ({'@'}tg_rechat_bot) mustaqil notijorat open-source loyiha boʻlib, Telegram Messenger Inc. bilan bogʻliq emas. Maxfiylik va maʼlumotlarni oʻchirish boʻyicha murojaatlar GitHub Issues orqali qabul qilinadi.",
     "clauseConsentTitle": "Shartlarga rozilik",
