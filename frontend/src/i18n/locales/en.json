@@ -55,7 +55,8 @@
     "deleteFromServerConfirm": "Delete from server?",
     "removeConfirm": "Remove?",
     "emptyState": "No open chats yet. Add the bot to your chat or open an invite link from a chat administrator.",
-    "copyLinkPrompt": "Copy the link for chat members:"
+    "copyLinkPrompt": "Copy the link for chat members:",
+    "infoFooter": "How it works & Privacy"
   },
   "upload": {
     "title": "Add chat",
@@ -362,5 +363,35 @@
     "finale": {
       "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
     }
+  },
+  "info": {
+    "title": "How It Works & Privacy",
+    "updatedLabel": "Effective Dec 12, 2026 · Open Source",
+    "howHeading": "1. Zero-Knowledge Architecture",
+    "howBadge": "Zero-Knowledge",
+    "howStep1Title": "Parsed locally on your device",
+    "howStep1Body": "Your Telegram Desktop export (result.json, .zip, stickers) is processed strictly inside your browser. Raw messages and media history are never sent to our server.",
+    "howStep2Title": "AES-GCM encryption with client-side keys",
+    "howStep2Body": "Only the compressed recap summary is encrypted with a random AES-GCM key generated on your device. The key stays inside the invite link and your local storage — the server cannot decrypt your data.",
+    "howStep3Title": "Telegram-verified access control",
+    "howStep3Body": "For group chats, the server verifies chat membership via Telegram Bot API. For 1-on-1 dialogs, only one-way SHA-256 participant hashes are stored, restricting access solely to the two conversation partners.",
+    "howStep4Title": "Open source transparency",
+    "howStep4Body": "Both the Mini App and Worker backend are open source on GitHub (davidaganov/rechat) so anyone can inspect the parser, encryption, and storage logic.",
+    "policyHeading": "2. Privacy Policy & Legal Terms",
+    "clauseOperatorTitle": "Operator & project status",
+    "clauseOperatorBody": "ReChat (@tg_rechat_bot) is an independent, non-commercial open-source project not affiliated with Telegram Messenger Inc. Privacy inquiries and data requests can be submitted via GitHub Issues.",
+    "clauseConsentTitle": "Consent & legal basis",
+    "clauseConsentBody": "By opening the Mini App, adding the bot to a chat, or uploading a chat export, you acknowledge and agree to this Privacy Policy and the data practices described herein.",
+    "clauseDataTitle": "Data we process and store",
+    "clauseDataBody": "1) Telegram initData (User ID, display name, username) solely to verify cryptographic session signatures and chat permissions. 2) Encrypted recap snapshots (without decryption keys) in Cloudflare KV for up to 30 days. 3) Group metadata (chat ID, title, type, updated timestamp, admin IDs) or, for 1-on-1 dialogs, only two SHA-256 hashes and timestamp. 4) When you tap Share, a generated JPEG card is stored for 10 minutes to deliver via Telegram; avatars are proxied from Bot API with up to 24-hour edge caching. 5) Decryption keys, saved chat list, and UI language remain on your device (Telegram CloudStorage and localStorage). No ad trackers or data sales.",
+    "clauseInfraTitle": "Infrastructure & cross-border processing",
+    "clauseInfraBody": "The service relies on Telegram (API, CloudStorage) and Cloudflare (Workers, KV). Encrypted snapshots and standard network logs may be processed across Cloudflare edge locations globally in accordance with their security policies.",
+    "clauseUserDutyTitle": "User responsibilities",
+    "clauseUserDutyBody": "By exporting a chat and sharing a recap link, you confirm that you have the right to process that conversation history and agree to respect the privacy and rights of other chat participants.",
+    "clauseRightsTitle": "Your rights & data deletion",
+    "clauseRightsBody": "A group administrator or either participant in a 1-on-1 dialog can permanently erase the encrypted snapshot at any time via 'Delete from server'. Removing the bot from a group automatically clears group metadata and snapshots. All snapshots expire permanently after 30 days.",
+    "clauseDisclaimerTitle": "Age limit, disclaimer & updates",
+    "clauseDisclaimerBody": "This service is intended for users meeting Telegram's minimum age requirement and is provided 'AS IS' without warranties of uninterrupted availability or recovery of lost secret links. Updates to this Policy take effect when published in the app and GitHub repository.",
+    "openGithub": "View source on GitHub"
   }
 }

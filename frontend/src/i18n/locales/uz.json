@@ -55,7 +55,8 @@
     "deleteFromServerConfirm": "Serverdan oʻchirilsinmi?",
     "removeConfirm": "Olib tashlansinmi?",
     "emptyState": "Hozircha ochiq chatlaringiz yoʻq. Botni chatingizga qoʻshing yoki chat adminidan taklif havolasini oching.",
-    "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:"
+    "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:",
+    "infoFooter": "Qanday ishlaydi va siyosat"
   },
   "upload": {
     "title": "Chat qoʻshish",
@@ -362,5 +363,35 @@
     "finale": {
       "shareCaption": "📊 {a} × {b} · @tg_rechat_bot"
     }
+  },
+  "info": {
+    "title": "Qanday ishlaydi va siyosat",
+    "updatedLabel": "2026-yil 12-dekabr tahriri · Ochiq kod",
+    "howHeading": "1. Maxfiylik qanday ishlaydi",
+    "howBadge": "Zero-Knowledge",
+    "howStep1Title": "Tahlil faqat qurilmangizda",
+    "howStep1Body": "Telegram Desktop eksporti (result.json, .zip va stikerlar) brauzerda lokal qayta ishlanadi. Xabarlar matni va media tarixi serverga yuborilmaydi.",
+    "howStep2Title": "Kalitsiz AES-GCM shifrlash",
+    "howStep2Body": "Yakunlardan siqilgan nusxa olinib, qurilmada yaratilgan tasodifiy AES-GCM kaliti bilan shifrlanadi. Kalit taklif havolasi va shaxsiy xotirangizda qoladi — server uni oʻqiy olmaydi.",
+    "howStep3Title": "Telegram orqali kirish nazorati",
+    "howStep3Body": "Guruhlar uchun server Telegram Bot API orqali aʼzolikni tekshiradi. Shaxsiy suhbatlar (1-ga-1) uchun faqat ikki ishtirokchining SHA-256 xeshlari saqlanadi — kirish huquqi faqat siz ikkingizda boʻladi.",
+    "howStep4Title": "Ochiq manba kodi",
+    "howStep4Body": "Mini-ilova va server kodi GitHubda ochiq (davidaganov/rechat) — istagan kishi tahlil, shifrlash va saqlash mantiqini tekshirishi mumkin.",
+    "policyHeading": "2. Maxfiylik siyosati va shartlar",
+    "clauseOperatorTitle": "Operator va loyiha maqomi",
+    "clauseOperatorBody": "ReChat (@tg_rechat_bot) mustaqil notijorat open-source loyiha boʻlib, Telegram Messenger Inc. bilan bogʻliq emas. Maxfiylik va maʼlumotlarni oʻchirish boʻyicha murojaatlar GitHub Issues orqali qabul qilinadi.",
+    "clauseConsentTitle": "Shartlarga rozilik",
+    "clauseConsentBody": "Mini-ilovani ochish, botni chatga qoʻshish yoki eksport faylini yuklash orqali siz ushbu Maxfiylik siyosati va maʼlumotlarni qayta ishlash shartlariga rozilik bildirasiz.",
+    "clauseDataTitle": "Qaysi maʼlumotlar qayta ishlanadi",
+    "clauseDataBody": "1) Telegram initData sessiyasi (User ID, ism, username) — imzo va kirish huquqini tekshirish uchun. 2) Kalitsiz shifrlangan yakun nusxalari Cloudflare KV xotirasida 30 kungacha saqlanadi. 3) Guruhlar uchun chat ID, nomi, turi, yangilangan sana va adminlar IDsi; shaxsiy suhbatlar uchun esa faqat ikkita SHA-256 xesh va sana. 4) «Ulashish» tugmasi bosilganda rasm Telegram orqali yuborish uchun 10 daqiqa saqlanadi; avatarlar Bot API orqali 24 soatgacha keshlanadi. 5) Shifr kalitlari, chatlar roʻyxati va til qurilmangizda (Telegram CloudStorage va localStorage) saqlanadi. Reklama trekerlari va maʼlumot sotish mavjud emas.",
+    "clauseInfraTitle": "Infratuzilma va transchegaraviy uzatish",
+    "clauseInfraBody": "Xizmat Telegram (API, CloudStorage) va Cloudflare (Workers, KV) infratuzilmasidan foydalanadi. Shifrlangan maʼlumotlar va texnik tarmoq jurnallari Cloudflare edge-tarmogʻining turli mamlakatlardagi tugunlarida ularning xavfsizlik siyosatiga muvofiq qayta ishlanishi mumkin.",
+    "clauseUserDutyTitle": "Foydalanuvchi masʼuliyati",
+    "clauseUserDutyBody": "Chat tarixini eksport qilish va yakun havolasini ulashish orqali siz ushbu maʼlumotlardan foydalanish huquqiga ega ekanligingizni hamda boshqa ishtirokchilarning maxfiyligini hurmat qilishni tasdiqlaysiz.",
+    "clauseRightsTitle": "Huquqlar va maʼlumotlarni oʻchirish",
+    "clauseRightsBody": "Guruh admini yoki shaxsiy suhbatning har ikki ishtirokchisi istalgan vaqtda «Serverdan oʻchirilsinmi?» orqali nusxani oʻchirishi mumkin. Bot guruhdan chiqarilganda uning metamaʼlumotlari va nusxasi avtomatik tozalanadi. 30 kundan keyin barcha nusxalar butunlay oʻchiriladi.",
+    "clauseDisclaimerTitle": "Yosh cheklovi, kafolatdan voz kechish va yangilanishlar",
+    "clauseDisclaimerBody": "Xizmat Telegramdan foydalanishning minimal yoshiga yetgan foydalanuvchilar uchun moʻljallangan va maxfiy havola yoʻqolganda tiklash yoki uzluksiz ishlash kafolatisiz «boricha» (AS IS) taqdim etiladi. Siyosatning dolzarb tahriri ilova va GitHubda eʼlon qilinadi.",
+    "openGithub": "Kodni GitHubda koʻrish"
   }
 }

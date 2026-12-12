@@ -6,6 +6,7 @@ import { useVibration } from "@/composables/useVibration"
 import { getIntlLocale, setAppLocale } from "@/i18n"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
+import InfoPrivacySheet from "@/components/pages/hub/InfoPrivacySheet.vue"
 import RechatLogo from "@/components/ui/RechatLogo.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import {
@@ -61,6 +62,7 @@ const vibration = useVibration()
 type HUB_FILTER = "all" | "group" | "dm" | "mine" | "invited"
 
 const isUploadSheetOpen = ref(false)
+const isInfoSheetOpen = ref(false)
 const presetUploadChatId = ref("")
 const copiedChatId = ref("")
 const confirmDeleteChatId = ref("")
@@ -158,6 +160,15 @@ const handleCloseUploadModal = () => {
   isUploadSheetOpen.value = false
 }
 
+const handleOpenInfoModal = () => {
+  vibration.light()
+  isInfoSheetOpen.value = true
+}
+
+const handleCloseInfoModal = () => {
+  isInfoSheetOpen.value = false
+}
+
 const handleOpenStories = (chatId: string) => {
   vibration.light()
   emit("openChat", chatId, "stories")
@@ -235,6 +246,39 @@ onMounted(() => {
           {{ t("hub.title") }}
         </h1>
         <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-white/85 transition-colors hover:bg-white/[0.14] hover:text-white active:scale-[0.97]"
+            :aria-label="t('hub.infoFooter')"
+            :title="t('hub.infoFooter')"
+            @click="handleOpenInfoModal"
+          >
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 3l7 3v5c0 4.97-3.05 9.25-7 10.75C8.05 20.25 5 15.97 5 11V6l7-3z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 11v4"
+              />
+              <circle
+                cx="12"
+                cy="8"
+                r="0.75"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+          </button>
           <div
             ref="localeMenuRef"
             class="relative"
@@ -531,8 +575,15 @@ onMounted(() => {
       </div>
 
       <footer
-        class="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[11px] text-white/45"
+        class="mt-auto flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4 text-[11px] text-white/55"
       >
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
+          @click="handleOpenInfoModal"
+        >
+          {{ t("hub.infoFooter") }}
+        </button>
         <a
           href="https://github.com/davidaganov/rechat"
           target="_blank"
@@ -541,9 +592,13 @@ onMounted(() => {
         >
           GitHub · davidaganov/rechat
         </a>
-        <span class="font-display font-bold text-white/60">ReChat</span>
       </footer>
     </div>
+
+    <InfoPrivacySheet
+      :open="isInfoSheetOpen"
+      @close="handleCloseInfoModal"
+    />
 
     <ChatUploadSheet
       :open="isUploadSheetOpen"
