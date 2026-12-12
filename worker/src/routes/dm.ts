@@ -11,7 +11,7 @@ interface Variables {
 
 const VALID_DM_ID_REGEX = /^dm_[A-Za-z0-9_-]{8,24}$/
 const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/
-const MAX_CIPHERTEXT_CHARS = 6_000_000
+const MAX_CIPHERTEXT_CHARS = 10_000_000
 
 export const dmRouter = new Hono<{ Bindings: Env; Variables: Variables }>()
 

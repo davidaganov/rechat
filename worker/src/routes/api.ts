@@ -38,7 +38,7 @@ interface Variables {
   tgUser: TelegramInitUser
 }
 
-const MAX_CIPHERTEXT_CHARS = 6_000_000
+const MAX_CIPHERTEXT_CHARS = 10_000_000
 const VALID_CHAT_ID_REGEX = /^-?\d{5,20}$/
 
 export const apiRouter = new Hono<{ Bindings: Env; Variables: Variables }>()

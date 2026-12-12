@@ -122,7 +122,8 @@
     "dmSavedUnsupported": "Saved Messages isn't supported — pick a conversation with another person",
     "dmWrongType": "This file looks like a group chat rather than a private conversation",
     "groupWrongType": "This is a private conversation — switch the tab to «Private chat»",
-    "parseGeneric": "Failed to parse chat export"
+    "parseGeneric": "Failed to parse chat export",
+    "snapshotTooLarge": "The encrypted snapshot is too large to store. Try uploading the export without heavy sticker packs."
   },
   "share": {
     "sentToChat": "Sent to chat ✓",

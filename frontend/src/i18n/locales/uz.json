@@ -122,7 +122,8 @@
     "dmSavedUnsupported": "Saqlangan xabarlar qoʻllab-quvvatlanmaydi — boshqa odam bilan yozishmani tanlang",
     "dmWrongType": "Bu fayl shaxsiy chat emas, guruh chatiga oʻxshaydi",
     "groupWrongType": "Bu shaxsiy chat — «Shaxsiy chat» boʻlimiga oʻting",
-    "parseGeneric": "Chat eksportini oʻqib boʻlmadi"
+    "parseGeneric": "Chat eksportini oʻqib boʻlmadi",
+    "snapshotTooLarge": "Shifrlangan yakun saqlash uchun juda katta. Eksportni ogʻir stikerlarsiz yuklab koʻring."
   },
   "share": {
     "sentToChat": "Chatga yuborildi ✓",

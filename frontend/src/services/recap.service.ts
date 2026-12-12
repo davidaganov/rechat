@@ -32,6 +32,9 @@ const fetchJson = async <T>(
 
   const payload: unknown = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (response.status === 413) {
+      throw new Error("errors.snapshotTooLarge")
+    }
     const detail =
       typeof payload === "object" &&
       payload !== null &&

@@ -324,29 +324,32 @@ export class ExportAggregator {
     const yearlySlices: Record<string, PeriodDataSlice> = {}
     const yearlyBreakdown: YearlyBreakdownItem[] = []
 
-    for (const yr of yearsDesc) {
-      const p = this.yearly.get(yr)
-      if (!p) continue
-      const slice = serializePeriodSlice({
-        period: p,
-        yearValue: yr,
-        availableYears: yearsDesc,
-        yearlyBreakdown: [],
-        resolveName: this.resolveName
-      })
-      const dmYear = this.dmYearly.get(yr)
-      if (this.chatKind === "dm" && dmYear) {
-        slice.dmMetrics = dmYear.buildMetrics(p.users)
+    const hasMultipleYears = yearsDesc.length > 1
+    if (hasMultipleYears) {
+      for (const yr of yearsDesc) {
+        const p = this.yearly.get(yr)
+        if (!p) continue
+        const slice = serializePeriodSlice({
+          period: p,
+          yearValue: yr,
+          availableYears: yearsDesc,
+          yearlyBreakdown: [],
+          resolveName: this.resolveName
+        })
+        const dmYear = this.dmYearly.get(yr)
+        if (this.chatKind === "dm" && dmYear) {
+          slice.dmMetrics = dmYear.buildMetrics(p.users)
+        }
+        yearlySlices[String(yr)] = slice
+        yearlyBreakdown.push({
+          year: yr,
+          active_users: slice.group.summary.active_users,
+          total_messages: slice.group.summary.total_messages,
+          total_photos: slice.group.summary.total_photos,
+          total_links: slice.group.summary.total_links,
+          total_reactions: slice.group.summary.total_reactions
+        })
       }
-      yearlySlices[String(yr)] = slice
-      yearlyBreakdown.push({
-        year: yr,
-        active_users: slice.group.summary.active_users,
-        total_messages: slice.group.summary.total_messages,
-        total_photos: slice.group.summary.total_photos,
-        total_links: slice.group.summary.total_links,
-        total_reactions: slice.group.summary.total_reactions
-      })
     }
 
     const lifetimeSlice = serializePeriodSlice({
@@ -356,6 +359,19 @@ export class ExportAggregator {
       yearlyBreakdown,
       resolveName: this.resolveName
     })
+    if (!hasMultipleYears && yearsDesc.length === 1) {
+      const s = lifetimeSlice.group.summary
+      lifetimeSlice.group.yearly_breakdown = [
+        {
+          year: yearsDesc[0],
+          active_users: s.active_users,
+          total_messages: s.total_messages,
+          total_photos: s.total_photos,
+          total_links: s.total_links,
+          total_reactions: s.total_reactions
+        }
+      ]
+    }
     if (this.chatKind === "dm" && this.dmLifetime) {
       lifetimeSlice.dmMetrics = this.dmLifetime.buildMetrics(this.lifetime.users)
     }

@@ -20,9 +20,12 @@ type WorkerOutputMessage =
   | { type: "done"; snapshot: ChatRecapSnapshot }
   | { type: "error"; message: string }
 
-const MAX_EMBEDDED_ASSETS = 120
-const MAX_VIDEO_ASSET_BYTES = 512 * 1024
-const MAX_IMAGE_ASSET_BYTES = 1024 * 1024
+const MAX_EMBEDDED_ASSETS = 80
+const MAX_TOTAL_ASSET_CHARS = 3_200_000
+const MAX_VIDEO_ASSET_BYTES = 220 * 1024
+const MAX_IMAGE_ASSET_BYTES = 512 * 1024
+const IMAGE_DOWNSCALE_THRESHOLD_BYTES = 48 * 1024
+const MAX_CANVAS_IMAGE_SIDE = 192
 
 const postMessageTyped = (msg: WorkerOutputMessage): void => {
   self.postMessage(msg)
@@ -59,16 +62,17 @@ const collectStickerPathsFromSlice = (slice: PeriodDataSlice, out: Set<string>):
       out.add(pair.top_emoji.slice("custom_emoji:".length))
     }
   }
-  for (const user of Object.values(slice.users)) {
-    for (const s of user.top_stickers) {
+  const rankedUsers = Object.values(slice.users).sort((a, b) => b.total_messages - a.total_messages)
+  for (const user of rankedUsers) {
+    for (const s of user.top_stickers.slice(0, 4)) {
       if (s.file) out.add(s.file)
     }
-    for (const key of Object.keys(user.top_reactions_given)) {
+    for (const key of Object.keys(user.top_reactions_received)) {
       if (key.startsWith("custom_emoji:")) {
         out.add(key.slice("custom_emoji:".length))
       }
     }
-    for (const key of Object.keys(user.top_reactions_received)) {
+    for (const key of Object.keys(user.top_reactions_given)) {
       if (key.startsWith("custom_emoji:")) {
         out.add(key.slice("custom_emoji:".length))
       }
@@ -114,9 +118,40 @@ const findZipResultEntry = (entries: ZipEntry[]): ZipEntry | null => {
   return best
 }
 
+const downscaleRasterSticker = async (file: File): Promise<string | null> => {
+  if (
+    file.size <= IMAGE_DOWNSCALE_THRESHOLD_BYTES ||
+    typeof OffscreenCanvas === "undefined" ||
+    typeof createImageBitmap !== "function"
+  ) {
+    return null
+  }
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, MAX_CANVAS_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height))
+    const w = Math.max(1, Math.round(bitmap.width * scale))
+    const h = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = new OffscreenCanvas(w, h)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) {
+      bitmap.close()
+      return null
+    }
+    ctx.drawImage(bitmap, 0, 0, w, h)
+    bitmap.close()
+    const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.78 })
+    if (blob.size >= file.size) return null
+    const buf = await blob.arrayBuffer()
+    return `data:image/webp;base64,${bytesToBase64(buf)}`
+  } catch {
+    return null
+  }
+}
+
 const decodeStickerAsset = async (
   relPath: string,
-  file: File
+  file: File,
+  resolveMediaFile: (rawRel: string) => Promise<File | null>
 ): Promise<EmbeddedStickerAsset | null> => {
   const lower = relPath.toLowerCase()
   if (lower.endsWith(".tgs")) {
@@ -132,10 +167,19 @@ const decodeStickerAsset = async (
   }
 
   if (lower.endsWith(".webm") || lower.endsWith(".mp4")) {
-    if (file.size > MAX_VIDEO_ASSET_BYTES) return null
-    const mime = lower.endsWith(".mp4") ? "video/mp4" : "video/webm"
-    const buf = await file.arrayBuffer()
-    return { kind: "video", data: `data:${mime};base64,${bytesToBase64(buf)}` }
+    if (file.size <= MAX_VIDEO_ASSET_BYTES) {
+      const mime = lower.endsWith(".mp4") ? "video/mp4" : "video/webm"
+      const buf = await file.arrayBuffer()
+      return { kind: "video", data: `data:${mime};base64,${bytesToBase64(buf)}` }
+    }
+    const thumbFile = await resolveMediaFile(`${relPath}_thumb.jpg`)
+    if (thumbFile && thumbFile.size <= MAX_IMAGE_ASSET_BYTES) {
+      const compressed = await downscaleRasterSticker(thumbFile)
+      if (compressed) return { kind: "image", data: compressed }
+      const buf = await thumbFile.arrayBuffer()
+      return { kind: "image", data: `data:image/jpeg;base64,${bytesToBase64(buf)}` }
+    }
+    return null
   }
 
   const mimeMap: Record<string, string> = {
@@ -147,6 +191,10 @@ const decodeStickerAsset = async (
   }
   const ext = Object.keys(mimeMap).find((e) => lower.endsWith(e))
   if (!ext || file.size > MAX_IMAGE_ASSET_BYTES) return null
+  if (ext !== ".gif") {
+    const compressed = await downscaleRasterSticker(file)
+    if (compressed) return { kind: "image", data: compressed }
+  }
   const buf = await file.arrayBuffer()
   return { kind: "image", data: `data:${mimeMap[ext]};base64,${bytesToBase64(buf)}` }
 }
@@ -418,16 +466,25 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
     }
 
     const assets: Record<string, EmbeddedStickerAsset> = {}
+    let totalAssetChars = 0
 
     const pathsList = [...neededStickerPaths].slice(0, MAX_EMBEDDED_ASSETS)
     for (let i = 0; i < pathsList.length; i += 1) {
+      if (totalAssetChars >= MAX_TOTAL_ASSET_CHARS) break
       const rawRel = pathsList[i]
       const file = await resolveMediaFile(rawRel)
       if (!file) continue
 
-      const decoded = await decodeStickerAsset(rawRel, file)
+      const decoded = await decodeStickerAsset(rawRel, file, resolveMediaFile)
       if (decoded) {
-        assets[rawRel] = decoded
+        const estChars =
+          typeof decoded.data === "string"
+            ? decoded.data.length
+            : JSON.stringify(decoded.data).length
+        if (totalAssetChars + estChars <= MAX_TOTAL_ASSET_CHARS || totalAssetChars === 0) {
+          assets[rawRel] = decoded
+          totalAssetChars += estChars
+        }
       }
 
       if (i % 10 === 0) {
