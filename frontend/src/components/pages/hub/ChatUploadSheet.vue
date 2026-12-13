@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isLocalChat, readLocalGroup, saveLocalGroup } from "@/services/localRecaps"
+import { getPublication, isLocalChat, readLocalGroup, saveLocalGroup } from "@/services/localRecaps"
 import {
   Bot,
   Monitor,
@@ -428,6 +428,13 @@ const runUploadPipeline = async (selection: FileList) => {
     )
 
     if (uploadKind.value === "local") {
+      if (
+        snapshot.exportChatId &&
+        (await getPublication(props.currentUser.id, "local_" + snapshot.exportChatId))
+      ) {
+        uploadError.value = t("upload.revokeFirst")
+        return
+      }
       const item = await saveLocalGroup(
         props.currentUser.id,
         snapshot,

@@ -128,6 +128,23 @@ const openChatWithKey = async (
   const isDm = kindHint === "dm" || chatId.startsWith("dm_")
 
   try {
+    if (chatId.startsWith("share_")) {
+      const fetched = await recapService.readGroup(chatId.slice(6))
+      const shared = await decryptSnapshot<unknown>(fetched.snapshot, key)
+      if (
+        !isValidSnapshot(shared) ||
+        shared.chatKind === "dm" ||
+        !shared.lifetime.users["user" + currentUser.value.id]?.total_messages
+      )
+        throw new Error("errors.shareDenied")
+      setActiveChatContext("local_" + chatId, shared.assets || {})
+      activeSnapshot.value = shared
+      activeChatMeta.value = null
+      recapInitialView.value = view
+      activeScreen.value = "recap"
+      WebApp.BackButton.show()
+      return
+    }
     const cached = decryptedCache.get(chatId)
     let snapshot: ChatRecapSnapshot
     let meta: (ChatMeta & { is_admin?: boolean }) | null = chatMetaMap.value[chatId] || null

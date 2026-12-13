@@ -91,7 +91,7 @@
     "delete": "Oʻchirish",
     "deleteFromServerConfirm": "Serverdan oʻchirilsinmi?",
     "removeConfirm": "Olib tashlansinmi?",
-    "emptyState": "Natijalarni botsiz ko‘rish yoki bot bilan umumiy havola yaratish uchun qo‘shish tugmasini bosing.",
+    "emptyState": "Natijalarni bot bilan yoki botsiz ulashish uchun «Qo‘shish»ni bosing.",
     "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:",
     "infoFooter": "Maxfiylik",
     "supportFooter": "Qoʻllab-quvvatlash",
@@ -126,12 +126,12 @@
     "replace": "Almashtirish va ulashish",
     "replaceHint": "Avvalgi natijalar almashtiriladi. Eski havolalar ishlamasligi mumkin.",
     "unmatched": "Guruh ID tasdiqlanmadi. Ulashib bo‘lmaydi.",
-    "localHint": "Natijalar faqat shu qurilmada saqlanadi. Ularni ulashib bo‘lmaydi.",
+    "localHint": "Natijalar qurilmada saqlanadi. Havolani keyin yaratish mumkin.",
     "localBadge": "Qurilmada",
     "localError": "Natijalar saqlanmadi. Qurilmadagi bo‘sh joyni tekshiring.",
     "shared": "Botli guruh",
     "sharedHint": "A’zolar havola orqali ko‘rishadi. Admin huquqlari kerak.",
-    "localNote": "Natijalar faqat shu qurilmada saqlanadi. Ularni ulashib bo‘lmaydi.",
+    "localNote": "Natijalar qurilmada saqlanadi. Havolani keyin yaratish mumkin.",
     "localQuotes": "Iqtiboslar shu qurilmada natijalar bilan birga saqlanadi.",
     "kindDm": "Shaxsiy chat",
     "dmPrivacyNote": "Havolani faqat ikkingiz ocha olasiz.",
@@ -161,7 +161,12 @@
     "guide2": "HTML o‘rniga JSON tanlang. Faqat stikerlarni qoldiring.",
     "guide3": "Eksportdan so‘ng result.json joylashgan papkani yoki ZIP arxivini tanlang.",
     "quotes": "Chatdan iqtiboslar qo‘shish",
-    "zip": "ZIP arxivini tanlash"
+    "zip": "ZIP arxivini tanlash",
+    "revokeFirst": "Natijalarni almashtirishdan oldin chat menyusidagi faol havolani bekor qiling.",
+    "shareWarning": "Shifrlangan nusxa 30 kunga yuklanadi. Havolasi bor eksportdagi xabar mualliflari, hatto chatdan chiqqanlar ham, natijalar va saqlangan iqtiboslarni ko‘ra oladi. Havolani shu qurilmada bekor qiling.",
+    "shareUntil": "Havola {date} gacha ishlaydi. Chatni o‘chirish yoki bot ulashdan oldin havolani bekor qiling.",
+    "revoke": "Havolani bekor qilish",
+    "revokeConfirm": "Bekor qilishni tasdiqlash"
   },
   "errors": {
     "parserWorker": "Fon parseri xatosi",
@@ -189,7 +194,10 @@
     "dmWrongType": "Bu fayl shaxsiy chat emas, guruh chatiga oʻxshaydi",
     "groupWrongType": "Bu shaxsiy chat — «Shaxsiy chat» boʻlimiga oʻting",
     "parseGeneric": "Chat eksportini oʻqib boʻlmadi",
-    "snapshotTooLarge": "Shifrlangan yakun saqlash uchun juda katta. Eksportni ogʻir stikerlarsiz yuklab koʻring."
+    "snapshotTooLarge": "Shifrlangan yakun saqlash uchun juda katta. Eksportni ogʻir stikerlarsiz yuklab koʻring.",
+    "shareFailed": "Havola yangilanmadi. Qayta urining.",
+    "shareDenied": "Faqat eksportdagi xabar mualliflari kira oladi.",
+    "shareGone": "Havola bekor qilingan yoki muddati tugagan."
   },
   "chart": {
     "byMonths": "Oylar boʻyicha",
@@ -435,7 +443,7 @@
     "clauseConsentTitle": "Shartlarga rozilik",
     "clauseConsentBody": "Mini-ilovani ochish, botni chatga qoʻshish yoki eksport faylini yuklash orqali siz ushbu Maxfiylik siyosati va maʼlumotlarni qayta ishlash shartlariga rozilik bildirasiz.",
     "clauseDataTitle": "Qaysi maʼlumotlar qayta ishlanadi",
-    "clauseDataBody": "1) Telegram initData sessiyasi (User ID, ism, username) — imzo va kirish huquqini tekshirish uchun. 2) Kalitsiz shifrlangan yakun nusxalari Cloudflare KV xotirasida 30 kungacha saqlanadi. 3) Guruhlar uchun chat ID, nomi, turi, yangilangan sana va adminlar IDsi; shaxsiy suhbatlar uchun esa faqat ikkita SHA-256 xesh va sana. 4) Avatarlar Bot API orqali 24 soatgacha keshlanadi. 5) Shifr kalitlari, chatlar roʻyxati va til qurilmangizda (Telegram CloudStorage va localStorage) saqlanadi. Reklama trekerlari va maʼlumot sotish mavjud emas.",
+    "clauseDataBody": "1) Telegram initData sessiyasi (User ID, ism, username) — imzo va kirish huquqini tekshirish uchun. 2) Kalitsiz shifrlangan yakun nusxalari Cloudflare KV xotirasida 30 kungacha saqlanadi. 3) Guruhlar uchun chat ID, nomi, turi, yangilangan sana va adminlar IDsi; shaxsiy suhbatlar uchun esa faqat ikkita SHA-256 xesh va sana. 4) Avatarlar Bot API orqali 24 soatgacha keshlanadi. 5) Shifr kalitlari, chatlar roʻyxati va til qurilmangizda (Telegram CloudStorage va localStorage) saqlanadi. Reklama trekerlari va maʼlumot sotish mavjud emas. Botsiz havolalar uchun shifrlangan natijalar va xabar mualliflarining tuzlangan ID xeshlari 30 kungacha saqlanadi. Havolali mualliflar chatdan chiqqach ham kira oladi. Yaratuvchi havolani nashr qilgan qurilmada bekor qilishi mumkin.",
     "clauseInfraTitle": "Infratuzilma va transchegaraviy uzatish",
     "clauseInfraBody": "Xizmat Telegram (API, CloudStorage) va Cloudflare (Workers, KV) infratuzilmasidan foydalanadi. Shifrlangan maʼlumotlar va texnik tarmoq jurnallari Cloudflare edge-tarmogʻining turli mamlakatlardagi tugunlarida ularning xavfsizlik siyosatiga muvofiq qayta ishlanishi mumkin.",
     "clauseUserDutyTitle": "Foydalanuvchi masʼuliyati",

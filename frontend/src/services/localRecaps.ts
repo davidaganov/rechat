@@ -33,6 +33,35 @@ function transaction<T>(
     }
   })
 }
+export type Publication = { id: string; key: string; expires: number }
+type LocalItem = SavedChatVaultItem & { publication?: Publication }
+export const getPublication = async (userId: number, id: string) => {
+  const item = await transaction<LocalItem | undefined>(userId, "readonly", (tx) =>
+    tx.objectStore("items").get(id)
+  )
+  return item?.publication && item.publication.expires > Date.now() ? item.publication : null
+}
+export const updatePublication = async (
+  userId: number,
+  id: string,
+  publication: Publication | null
+) => {
+  await transaction(userId, "readwrite", (tx) => {
+    const items = tx.objectStore("items")
+    const read = items.get(id)
+    read.onsuccess = () => {
+      const item: LocalItem | undefined = read.result
+      if (!item || (publication && item.publication && item.publication.expires > Date.now())) {
+        tx.abort()
+        return
+      }
+      if (publication) item.publication = publication
+      else delete item.publication
+      items.put(item)
+    }
+    return read
+  })
+}
 export const listLocalGroups = (userId: number): Promise<SavedChatVaultItem[]> =>
   transaction(userId, "readonly", (tx) => tx.objectStore("items").getAll())
 export const readLocalGroup = async (userId: number, id: string): Promise<ChatRecapSnapshot> => {
@@ -56,13 +85,31 @@ export const saveLocalGroup = async (
     updatedAt: new Date().toISOString()
   }
   await transaction(userId, "readwrite", (tx) => {
-    tx.objectStore("snapshots").put(snapshot, chatId)
-    return tx.objectStore("items").put(item)
+    const items = tx.objectStore("items")
+    const read = items.get(chatId)
+    read.onsuccess = () => {
+      if (read.result?.publication?.expires > Date.now()) {
+        tx.abort()
+        return
+      }
+      tx.objectStore("snapshots").put(snapshot, chatId)
+      items.put(item)
+    }
+    return read
   })
   return item
 }
 export const deleteLocalGroup = (userId: number, id: string) =>
   transaction(userId, "readwrite", (tx) => {
-    tx.objectStore("snapshots").delete(id)
-    return tx.objectStore("items").delete(id)
+    const items = tx.objectStore("items")
+    const read = items.get(id)
+    read.onsuccess = () => {
+      if (read.result?.publication?.expires > Date.now()) {
+        tx.abort()
+        return
+      }
+      tx.objectStore("snapshots").delete(id)
+      items.delete(id)
+    }
+    return read
   })

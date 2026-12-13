@@ -52,6 +52,12 @@ const fetchJson = async <T>(
 const avatarCache = new Map<string, Promise<string | null>>()
 
 export const recapService = {
+  publishGroup: (payload: EncryptedSnapshotPayload & { salt: string; authors: string[] }) =>
+    fetchJson<{ id: string; expires: number }>("/api/shared", { method: "POST", body: payload }),
+  revokeGroup: (id: string) =>
+    fetchJson<{ ok: boolean }>("/api/shared/" + encodeURIComponent(id), { method: "DELETE" }),
+  readGroup: (id: string) =>
+    fetchJson<{ snapshot: EncryptedSnapshotPayload }>("/api/shared/" + encodeURIComponent(id)),
   getHealth: (): Promise<HealthResponse> =>
     fetchJson<HealthResponse>("/api/health", { withAuth: false }),
 
@@ -172,6 +178,8 @@ export const recapService = {
     const clean = (rawParam || "").trim()
     if (!clean) return null
 
+    const shared = clean.match(/^c_(share_[a-f0-9-]{36})_([A-Za-z0-9_-]{22})$/)
+    if (shared) return { action: "open_with_key", chatId: shared[1], key: shared[2], kind: "group" }
     const dmWithKey = clean.match(/^d_(dm_[A-Za-z0-9_-]{12})_([A-Za-z0-9_-]+)$/)
     if (dmWithKey) {
       return { action: "open_with_key", chatId: dmWithKey[1], key: dmWithKey[2], kind: "dm" }

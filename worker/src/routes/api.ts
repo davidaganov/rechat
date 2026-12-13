@@ -32,6 +32,7 @@ import {
 } from "../utils/avatarResponse"
 import { verifyTelegramInitData } from "../utils/telegramAuth"
 import { dmRouter } from "./dm"
+import { sharedRouter } from "./shared"
 
 interface Variables {
   tgUser: TelegramInitUser
@@ -67,6 +68,7 @@ apiRouter.use("*", async (c, next) => {
 })
 
 apiRouter.route("/dm", dmRouter)
+apiRouter.route("/shared", sharedRouter)
 
 apiRouter.post("/donate/invoice", async (c) => {
   const user = c.get("tgUser")

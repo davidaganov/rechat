@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { isLocalChat } from "@/services/localRecaps"
+import {
+  isLocalChat,
+  getPublication,
+  updatePublication,
+  readLocalGroup,
+  type Publication
+} from "@/services/localRecaps"
 import {
   Plus,
   Check,
@@ -33,6 +39,7 @@ import ProfilePanel from "@/components/pages/ProfilePanel.vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
+import { generateChatKey, hashDmParticipant, encryptSnapshot } from "@/utils/crypto"
 import { getIntlLocale, setAppLocale } from "@/i18n"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
@@ -144,7 +151,28 @@ const actions = ref<HubChatEntry | null>(null)
 const query = ref("")
 const entryTitle = (entry: HubChatEntry) =>
   isDmEntry(entry) ? resolveDmPeerName(entry) : entry.meta?.title || entry.vault.title
-const openActions = (entry: HubChatEntry) => {
+const publication = ref<Publication | null>(null)
+const sharing = ref(false),
+  busy = ref(false),
+  shareError = ref(""),
+  confirmRevoke = ref(false)
+const openActions = async (entry: HubChatEntry) => {
+  if (busy.value) return
+  sharing.value = false
+  publication.value = null
+  shareError.value = ""
+  confirmRevoke.value = false
+  if (isLocalChat(entry.vault.chatId)) {
+    busy.value = true
+    try {
+      publication.value = await getPublication(props.currentUser.id, entry.vault.chatId)
+    } catch {
+      shareError.value = t("upload.localError")
+    } finally {
+      busy.value = false
+    }
+  }
+
   confirmDeleteChatId.value = ""
   actions.value = entry
 }
@@ -252,10 +280,67 @@ const handleUploaded = (payload: {
   emit("uploadedChat", { ...payload, localId: isLocalChat(preset) ? preset : undefined })
 }
 
+const manageLink = async (entry: HubChatEntry) => {
+  if (busy.value) return
+  const uid = props.currentUser.id,
+    id = entry.vault.chatId
+  shareError.value = ""
+  busy.value = true
+  try {
+    if (publication.value) {
+      await recapService.revokeGroup(publication.value.id)
+      await updatePublication(uid, id, null)
+      publication.value = null
+      confirmRevoke.value = false
+      sharing.value = false
+      copiedChatId.value = ""
+      return
+    }
+    const snapshot = await readLocalGroup(uid, id)
+    const ids = Object.entries(snapshot.lifetime.users)
+      .filter(([id, s]) => /^user[0-9]+$/.test(id) && s.total_messages > 0)
+      .map(([id]) => id.slice(4))
+    if (!ids.includes(String(uid))) {
+      shareError.value = t("errors.shareDenied")
+      return
+    }
+    const salt = generateChatKey(),
+      key = generateChatKey()
+    const authors: string[] = []
+    for (let i = 0; i < ids.length; i += 256)
+      authors.push(
+        ...(await Promise.all(ids.slice(i, i + 256).map((n) => hashDmParticipant(salt, n))))
+      )
+    const encrypted = await encryptSnapshot(snapshot, key)
+    const published = await recapService.publishGroup({ ...encrypted, salt, authors })
+    const link = { ...published, key }
+    try {
+      await updatePublication(uid, id, link)
+    } catch (error) {
+      await recapService.revokeGroup(link.id)
+      throw error
+    }
+    publication.value = link
+    sharing.value = false
+    vibration.success()
+  } catch (err) {
+    shareError.value = t(
+      err instanceof Error && err.message === "errors.snapshotTooLarge"
+        ? err.message
+        : "errors.shareFailed"
+    )
+  } finally {
+    busy.value = false
+  }
+}
 const handleCopyShareLink = async (entry: HubChatEntry) => {
-  if (isLocalChat(entry.vault.chatId)) return
+  const local = isLocalChat(entry.vault.chatId)
+  if (local && !publication.value) return
   const kind = isDmEntry(entry) ? "dm" : "group"
-  const link = recapService.buildShareLink(entry.vault.chatId, entry.vault.key, kind)
+  const link =
+    local && publication.value
+      ? recapService.buildShareLink("share_" + publication.value.id, publication.value.key)
+      : recapService.buildShareLink(entry.vault.chatId, entry.vault.key, kind)
   try {
     await navigator.clipboard.writeText(link)
     vibration.success()
@@ -553,7 +638,7 @@ onMounted(() => {
 
     <AppSheet
       :open="!!actions"
-      @close="actions = null"
+      @close="!busy && (actions = null)"
     >
       <div
         v-if="actions"
@@ -576,18 +661,71 @@ onMounted(() => {
           </div>
           <button
             :aria-label="t('common.close')"
+            :disabled="busy"
             @click="actions = null"
           >
             <X />
           </button>
         </div>
-        <button
-          v-if="isLocalChat(actions.vault.chatId)"
-          @click="editChat(actions)"
-        >
-          <Bot />
-          {{ t("upload.connect") }}
-        </button>
+        <template v-if="isLocalChat(actions.vault.chatId)">
+          <p
+            v-if="shareError"
+            role="alert"
+            class="text-sm text-red-300"
+          >
+            {{ shareError }}
+          </p>
+          <template v-if="publication">
+            <p class="text-sm text-white/75">
+              {{
+                t("upload.shareUntil", {
+                  date: new Date(publication.expires).toLocaleString(locale)
+                })
+              }}
+            </p>
+            <button
+              :disabled="busy"
+              @click="handleCopyShareLink(actions)"
+            >
+              <Link2 />
+              {{ t(copiedChatId === actions.vault.chatId ? "hub.linkCopied" : "hub.shareLink") }}
+            </button>
+            <button
+              :disabled="busy"
+              class="text-red-300"
+              @click="confirmRevoke ? manageLink(actions) : (confirmRevoke = true)"
+            >
+              <Trash2 />
+              {{ t(confirmRevoke ? "upload.revokeConfirm" : "upload.revoke") }}
+            </button>
+          </template>
+          <template v-else>
+            <p
+              v-if="sharing"
+              class="rounded-2xl bg-white/5 p-4 text-sm leading-relaxed text-white/85"
+            >
+              {{ t("upload.shareWarning") }}
+            </p>
+            <button
+              :disabled="busy"
+              @click="sharing ? manageLink(actions) : (sharing = true)"
+            >
+              <LoaderCircle
+                v-if="busy"
+                class="animate-spin"
+              />
+              <Link2 v-else />
+              {{ t(sharing ? "upload.publish" : "hub.shareLink") }}
+            </button>
+            <button
+              :disabled="busy"
+              @click="editChat(actions)"
+            >
+              <Bot />
+              {{ t("upload.connect") }}
+            </button>
+          </template>
+        </template>
         <button
           v-else-if="actions.meta?.has_snapshot !== false"
           @click="handleCopyShareLink(actions)"
@@ -604,6 +742,8 @@ onMounted(() => {
           {{ t("hub.update") }}
         </button>
         <button
+          v-if="!publication"
+          :disabled="busy"
           class="text-red-300"
           @click="handleDeleteClick(actions)"
         >
