@@ -58,8 +58,12 @@ export const recapService = {
     fetchJson<EncryptedSnapshotPayload>("/api/private/" + encodeURIComponent(id)),
   deletePrivate: (id: string) =>
     fetchJson("/api/private/" + encodeURIComponent(id), { method: "DELETE" }),
-  publishGroup: (payload: EncryptedSnapshotPayload & { salt: string; authors: string[] }) =>
-    fetchJson<{ id: string; expires: number }>("/api/shared", { method: "POST", body: payload }),
+  publishGroup: (
+    payload: (EncryptedSnapshotPayload | { remote: string; expires: number; replace?: string }) & {
+      salt: string
+      authors: string[]
+    }
+  ) => fetchJson<{ id: string; expires: number }>("/api/shared", { method: "POST", body: payload }),
   revokeGroup: (id: string) =>
     fetchJson<{ ok: boolean }>("/api/shared/" + encodeURIComponent(id), { method: "DELETE" }),
   readGroup: (id: string) =>

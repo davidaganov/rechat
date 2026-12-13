@@ -353,7 +353,10 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
       if (metaType === "saved_messages") {
         throw new Error("errors.dmSavedUnsupported")
       }
-      if (input.expectedKind === "dm") {
+      if (
+        input.expectedKind === "dm" ||
+        (input.expectedKind === "auto" && metaType === "personal_chat")
+      ) {
         if (metaType && metaType !== "personal_chat") {
           throw new Error("errors.dmWrongType")
         }
@@ -453,7 +456,7 @@ self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> =>
     })
 
     const baseSnapshot = aggregator.buildSnapshot()
-    if (input.expectedKind === "dm") {
+    if (baseSnapshot.chatKind === "dm") {
       const participants = baseSnapshot.dmParticipants || []
       if (
         participants.length <= 1 &&

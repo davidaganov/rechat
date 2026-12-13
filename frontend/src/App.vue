@@ -314,6 +314,12 @@ const handleUploadedChat = async (payload: {
     peerName: dmPeer?.name
   })
 
+  setActiveChatContext(payload.chatId, payload.snapshot.assets || {})
+  activeSnapshot.value = payload.snapshot
+  activeChatMeta.value = chatMetaMap.value[payload.chatId] ?? null
+  recapInitialView.value = "stories"
+  activeScreen.value = "recap"
+  WebApp.BackButton.show()
   const localId = payload.localId
   if (
     payload.kind === "group" &&
@@ -346,10 +352,17 @@ const handleUploadedChat = async (payload: {
         is_admin: false
       }
     }
+    if (activeSnapshot.value?.exportChatId === payload.snapshot.exportChatId)
+      activeChatMeta.value = chatMetaMap.value[payload.chatId]
     return
   }
   try {
     const freshMeta = await recapService.getChatMeta(payload.chatId)
+    if (
+      activeSnapshot.value?.exportChatId === payload.snapshot.exportChatId &&
+      activeScreen.value === "recap"
+    )
+      activeChatMeta.value = freshMeta
     chatMetaMap.value = { ...chatMetaMap.value, [payload.chatId]: freshMeta }
   } catch {
     // Non-fatal

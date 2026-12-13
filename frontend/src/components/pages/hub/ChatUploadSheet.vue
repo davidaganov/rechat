@@ -1,20 +1,6 @@
 <script setup lang="ts">
 import { getPublication, isLocalChat, readLocalGroup, saveLocalGroup } from "@/services/localRecaps"
-import {
-  Bot,
-  Monitor,
-  Check,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  MessageCircle,
-  RefreshCw,
-  FolderOpen,
-  FileArchive,
-  Plus,
-  ArrowRight,
-  ChevronDown
-} from "@lucide/vue"
+import { X, RefreshCw, FolderOpen, FileArchive, ArrowRight, ChevronDown } from "@lucide/vue"
 import { DialogTitle, SwitchRoot, SwitchThumb, ProgressRoot, ProgressIndicator } from "reka-ui"
 import AppSheet from "@/components/ui/AppSheet.vue"
 import AppDisclosure from "@/components/ui/AppDisclosure.vue"
@@ -75,9 +61,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const vibration = useVibration()
-const step = ref<"choose" | "files">("choose")
 const heading = ref<HTMLElement>()
-const uploadKind = ref<"group" | "dm" | "local">("group")
+const uploadKind = ref<"group" | "dm" | "local" | "auto">("group")
 const isLoadingAdminChats = ref(false)
 const adminChats = ref<ChatMeta[]>([])
 const adminChatsError = ref("")
@@ -87,14 +72,15 @@ const uploadProgress = ref<ExportParseProgress | null>(null)
 const uploadError = ref("")
 const excerpts = ref(false)
 const isHtmlExportError = ref(false)
-const uploadSuccessLink = ref("")
-const uploadSuccessChatId = ref("")
-const copiedSuccess = ref(false)
 const folderInputRef = ref<HTMLInputElement | null>(null)
 const archiveInputRef = ref<HTMLInputElement | null>(null)
 
 const selectedChatTitle = computed(() => {
-  if (uploadKind.value === "local") return t("upload.local")
+  if (uploadKind.value === "auto") return t("upload.files")
+  if (uploadKind.value === "local")
+    return (
+      props.vaultItems.find((v) => v.chatId === selectedChatId.value)?.title || t("upload.local")
+    )
   if (uploadKind.value === "dm")
     return (
       props.vaultItems.find((v) => v.chatId === selectedChatId.value)?.title || t("upload.kindDm")
@@ -132,14 +118,14 @@ const loadAdminChats = async (checkId?: string) => {
   }
 }
 
-const showStep = (next: "choose" | "files") => {
-  step.value = next
+const prepareFiles = () => {
   excerpts.value = false
   uploadError.value = ""
   isHtmlExportError.value = false
   void nextTick(() => heading.value?.focus())
 }
 
+const updatingPrivate = computed(() => props.presetChatId.startsWith("update_local_"))
 const connecting = computed(() => isLocalChat(props.presetChatId))
 const saved = shallowRef<ChatRecapSnapshot>()
 const matchingGroup = computed(() => {
@@ -171,46 +157,25 @@ const refreshConnection = async () => {
 
 const resetState = (presetId: string) => {
   saved.value = undefined
-  uploadSuccessLink.value = ""
-  uploadSuccessChatId.value = ""
   uploadProgress.value = null
-  copiedSuccess.value = false
-  uploadKind.value = presetId.startsWith("dm_") ? "dm" : "group"
-  selectedChatId.value = presetId
+  uploadKind.value = !presetId
+    ? "auto"
+    : updatingPrivate.value
+      ? "local"
+      : presetId.startsWith("dm_")
+        ? "dm"
+        : "group"
+  selectedChatId.value = updatingPrivate.value ? presetId.slice(7) : presetId
   adminChats.value = []
   adminChatsError.value = ""
-  showStep(presetId ? "files" : "choose")
+  prepareFiles()
   if (connecting.value) void refreshConnection()
   else if (presetId && uploadKind.value === "group") void loadAdminChats(presetId)
-}
-
-const handleBack = () => {
-  if (isUploading.value) return
-  selectedChatId.value = ""
-  showStep("choose")
-}
-
-const onGroupToggle = (open: boolean) => {
-  if (open && !adminChats.value.length && !isLoadingAdminChats.value) void loadAdminChats()
 }
 
 const handleClose = () => {
   if (isUploading.value) return
   emit("close")
-}
-
-const handleSelectChat = (chatId = "") => {
-  vibration.selection()
-  selectedChatId.value = chatId
-  uploadKind.value = chatId ? "group" : "dm"
-  showStep("files")
-}
-
-const handleLocal = () => {
-  vibration.selection()
-  selectedChatId.value = ""
-  uploadKind.value = "local"
-  showStep("files")
 }
 
 const handleOpenAddBot = () => {
@@ -235,7 +200,7 @@ const handleTriggerArchivePicker = () => {
 }
 
 const buildExportInput = (selection: FileList): ExportParseInput | null => {
-  const expectedKind = uploadKind.value === "dm" ? "dm" : "group"
+  const expectedKind = uploadKind.value === "local" ? "group" : uploadKind.value
   const currentUserId = props.currentUser.id || undefined
   if (selection.length === 1) {
     const single = selection[0]
@@ -292,9 +257,6 @@ const runGroupUpload = async (targetChatId: string, snapshot: ChatRecapSnapshot)
     chat_title: title
   })
 
-  const shareUrl = recapService.buildShareLink(targetChatId, key, "group")
-  uploadSuccessLink.value = shareUrl
-  uploadSuccessChatId.value = targetChatId
   vibration.success()
   emit("uploaded", {
     chatId: targetChatId,
@@ -304,11 +266,6 @@ const runGroupUpload = async (targetChatId: string, snapshot: ChatRecapSnapshot)
     snapshot,
     kind: "group"
   })
-  try {
-    await navigator.clipboard.writeText(shareUrl)
-  } catch {
-    // Clipboard may require explicit click in WebView
-  }
 }
 
 const publishLocal = async () => {
@@ -354,6 +311,11 @@ const runDmUpload = async (snapshot: ChatRecapSnapshot) => {
     rawIds.add(snapshot.exportChatId)
   }
 
+  const peer = props.vaultItems.find((v) => v.chatId === targetDmId)?.peerUserId
+  if (rawIds.size > 2 || (peer && !rawIds.has(peer.replace(/^user/, "")))) {
+    uploadError.value = t("errors.dmWrongType")
+    return
+  }
   const participantHashes = await Promise.all(
     [...rawIds].slice(0, 2).map((uid) => hashDmParticipant(targetDmId, uid))
   )
@@ -385,14 +347,6 @@ const runDmUpload = async (snapshot: ChatRecapSnapshot) => {
       ? participants.map((p) => p.name).join(" × ")
       : snapshot.chatName || t("hub.dmBadge")
 
-  const shareUrl = recapService.buildShareLink(targetDmId, key, "dm")
-  uploadSuccessLink.value = shareUrl
-  uploadSuccessChatId.value = targetDmId
-  try {
-    await navigator.clipboard.writeText(shareUrl)
-  } catch {
-    // Clipboard may require explicit click in WebView
-  }
   vibration.success()
   emit("uploaded", {
     chatId: targetDmId,
@@ -427,19 +381,53 @@ const runUploadPipeline = async (selection: FileList) => {
       }
     )
 
-    if (uploadKind.value === "local") {
+    if (uploadKind.value === "auto" && snapshot.chatKind === "dm") {
+      await runDmUpload(snapshot)
+      return
+    }
+    if (
+      uploadKind.value === "auto" &&
+      /^-?[1-9][0-9]*$/.test(snapshot.exportChatId) &&
+      props.currentUser.id
+    ) {
+      const existing = props.vaultItems.some((v) => v.chatId === "local_" + snapshot.exportChatId)
+      if (!existing) {
+        const groups = await recapService.getAdminChats().catch(() => ({ chats: [] }))
+        const matches = groups.chats.filter((c) =>
+          normalizeExportChatId(snapshot.exportChatId, c.id)
+        )
+        if (matches.length === 1) {
+          const group = matches[0]
+          if (group.has_snapshot && !window.confirm(group.title + "\n" + t("upload.replaceHint")))
+            return
+          await runGroupUpload(group.id, snapshot)
+          return
+        }
+      }
+    }
+    if (uploadKind.value === "auto" || uploadKind.value === "local") {
+      if (updatingPrivate.value && selectedChatId.value !== "local_" + snapshot.exportChatId) {
+        uploadError.value = t("upload.wrongChatError", { name: snapshot.chatName })
+        return
+      }
       if (
         snapshot.exportChatId &&
         (await getPublication(props.currentUser.id, "local_" + snapshot.exportChatId))
       ) {
-        uploadError.value = t("upload.revokeFirst")
-        return
+        if (!props.vaultItems.some((v) => v.chatId === "local_" + snapshot.exportChatId && v.key)) {
+          uploadError.value = t("upload.revokeFirst")
+          return
+        }
+        if (!window.confirm(t("upload.updateShared"))) return
       }
       const item = await saveLocalGroup(
         props.currentUser.id,
         snapshot,
         snapshot.chatName || t("common.groupChat")
-      ).catch(() => null)
+      ).catch((err) => {
+        if (err instanceof Error && err.message === "errors.shareDenied") throw err
+        return null
+      })
       if (!item) {
         uploadError.value = t("upload.localError")
         return
@@ -467,27 +455,6 @@ const handleFilesPicked = (event: Event) => {
   if (!input.files || input.files.length === 0) return
   void runUploadPipeline(input.files)
   input.value = ""
-}
-
-const handleCopySuccessLink = async () => {
-  if (!uploadSuccessLink.value) return
-  try {
-    await navigator.clipboard.writeText(uploadSuccessLink.value)
-    vibration.success()
-    copiedSuccess.value = true
-    setTimeout(() => {
-      copiedSuccess.value = false
-    }, 2000)
-  } catch {
-    window.prompt(t("upload.copyPrompt"), uploadSuccessLink.value)
-  }
-}
-
-const handleOpenUploaded = () => {
-  if (!uploadSuccessChatId.value) return
-  const target = uploadSuccessChatId.value
-  emit("close")
-  emit("openChat", target)
 }
 
 watch(
@@ -529,18 +496,6 @@ watch(
     @close="handleClose"
   >
     <div class="mb-5 flex items-center gap-3">
-      <button
-        v-if="!connecting && step === 'files' && !uploadSuccessLink && !isUploading"
-        type="button"
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-white/10"
-        :aria-label="t('upload.back')"
-        @click="handleBack"
-      >
-        <ChevronLeft
-          class="size-5"
-          aria-hidden="true"
-        />
-      </button>
       <DialogTitle as-child>
         <h2
           ref="heading"
@@ -549,15 +504,13 @@ watch(
         >
           {{
             t(
-              uploadSuccessLink
-                ? "upload.addedTitle"
-                : isUploading
-                  ? "upload.processing"
-                  : connecting
-                    ? "upload.connect"
-                    : step === "choose"
-                      ? "upload.pick"
-                      : "upload.files"
+              isUploading
+                ? "upload.processing"
+                : connecting
+                  ? "upload.connect"
+                  : props.presetChatId
+                    ? "hub.update"
+                    : "upload.files"
             )
           }}
         </h2>
@@ -575,38 +528,7 @@ watch(
         />
       </button>
     </div>
-    <template v-if="uploadSuccessLink">
-      <div class="mb-4 rounded-3xl border border-emerald-400/30 bg-emerald-500/15 p-5 text-center">
-        <p class="mb-3 text-xs leading-relaxed text-white/80">
-          {{ t("upload.addedDesc") }}
-        </p>
-        <div
-          class="mb-3 rounded-xl bg-black/35 p-2.5 font-mono text-[11px] break-all text-white/85 select-all"
-        >
-          {{ uploadSuccessLink }}
-        </div>
-        <button
-          type="button"
-          class="font-display mb-2 w-full cursor-pointer rounded-2xl bg-[#2aabee] py-3 text-xs font-bold text-white"
-          @click="handleCopySuccessLink"
-        >
-          <Check
-            v-if="copiedSuccess"
-            class="inline size-4"
-          />
-          {{ copiedSuccess ? t("common.copiedCheck") : t("upload.copy") }}
-        </button>
-        <button
-          type="button"
-          class="font-display w-full cursor-pointer rounded-2xl bg-white py-3 text-xs font-bold text-[#0d192b]"
-          @click="handleOpenUploaded"
-        >
-          {{ t("upload.openRecap") }}
-        </button>
-      </div>
-    </template>
-
-    <template v-else-if="connecting">
+    <template v-if="connecting">
       <div class="space-y-4">
         <div class="rounded-2xl bg-white/5 p-4">
           <h3 class="text-lg font-bold break-words">
@@ -688,182 +610,11 @@ watch(
       </div>
     </template>
     <template v-else>
-      <div
-        v-if="!isUploading"
-        class="mb-5 flex gap-1.5"
-        aria-hidden="true"
-      >
-        <span class="h-1 flex-1 rounded-full bg-[#56c5ff]" />
-        <span
-          class="h-1 flex-1 rounded-full"
-          :class="step === 'files' ? 'bg-[#56c5ff]' : 'bg-white/10'"
-        />
-      </div>
-      <div
-        v-if="step === 'choose'"
-        class="space-y-3"
-      >
-        <button
-          type="button"
-          class="flex w-full items-center gap-3 rounded-2xl bg-white/[0.06] p-3 text-left"
-          @click="handleLocal"
+      <template v-if="!isUploading">
+        <div
+          v-if="uploadKind !== 'auto'"
+          class="flex items-center gap-3"
         >
-          <span
-            class="grid size-10 shrink-0 place-items-center rounded-full bg-teal-400/20 text-teal-200"
-          >
-            <Monitor
-              aria-hidden="true"
-              class="size-5"
-            />
-          </span>
-          <span class="flex-1">
-            <b>{{ t("upload.local") }}</b>
-            <span class="mt-1 block text-sm leading-snug text-white/75">
-              {{ t("upload.localHint") }}
-            </span>
-          </span>
-          <ChevronRight
-            aria-hidden="true"
-            class="size-4 text-white/60"
-          />
-        </button>
-        <AppDisclosure
-          @update:open="onGroupToggle"
-          class="rounded-2xl bg-white/[0.06] px-3 [&>button]:gap-3 [&>button]:py-3"
-        >
-          <template #title>
-            <span
-              class="grid size-10 shrink-0 place-items-center rounded-full bg-sky-400/20 text-sky-200"
-            >
-              <Bot
-                aria-hidden="true"
-                class="size-5"
-              />
-            </span>
-            <span class="flex-1">
-              <b>{{ t("upload.shared") }}</b>
-              <span class="mt-1 block text-sm leading-snug font-normal text-white/75">
-                {{ t("upload.sharedHint") }}
-              </span>
-            </span>
-          </template>
-          <div class="space-y-3 pb-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-white/70">{{ t("upload.groups") }}</h3>
-              <button
-                type="button"
-                class="py-2 text-sm font-semibold text-[#65caff]"
-                :disabled="isLoadingAdminChats"
-                @click="() => loadAdminChats()"
-              >
-                <RefreshCw
-                  aria-hidden="true"
-                  class="mr-1 inline size-3.5"
-                  :class="{ 'animate-spin': isLoadingAdminChats }"
-                />
-                {{ t(isLoadingAdminChats ? "upload.checking" : "upload.refreshList") }}
-              </button>
-            </div>
-            <div
-              v-if="isLoadingAdminChats && !adminChats.length"
-              class="h-16 animate-pulse rounded-2xl bg-white/5"
-            />
-            <div
-              v-if="adminChats.length"
-              class="max-h-[35vh] divide-y divide-white/10 overflow-y-auto rounded-2xl bg-white/[0.06]"
-            >
-              <button
-                v-for="chat in adminChats"
-                :key="chat.id"
-                type="button"
-                class="flex w-full items-center gap-3 p-3 text-left hover:bg-white/5"
-                @click="() => handleSelectChat(chat.id)"
-              >
-                <UserAvatar
-                  kind="chat"
-                  :chat-id="chat.id"
-                  :name="chat.title"
-                  size-class="size-10"
-                />
-                <span class="min-w-0 flex-1 truncate font-bold">{{ chat.title }}</span>
-                <span
-                  v-if="chat.has_snapshot"
-                  class="text-xs text-white/60"
-                >
-                  {{ t("hub.update") }}
-                </span>
-                <ChevronRight
-                  class="size-5 shrink-0 text-white/55"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <p
-              v-if="adminChatsError"
-              role="alert"
-              class="text-sm text-red-200"
-            >
-              {{ adminChatsError }}
-            </p>
-            <button
-              v-if="!adminChats.length && !isLoadingAdminChats"
-              type="button"
-              class="w-full rounded-2xl bg-[#56c5ff] p-4 font-bold text-[#081c31]"
-              @click="handleOpenAddBot"
-            >
-              <Plus
-                class="mr-1 inline size-4"
-                aria-hidden="true"
-              />
-              {{ t("upload.addBotButton") }}
-            </button>
-            <AppDisclosure class="text-sm text-[#65caff]">
-              <template #title>
-                {{ t("upload.missing") }}
-              </template>
-              <div class="space-y-2 rounded-2xl bg-black/20 p-3">
-                <button
-                  v-if="adminChats.length"
-                  class="font-bold text-[#65caff]"
-                  @click="handleOpenAddBot"
-                >
-                  <Plus
-                    class="mr-1 inline size-4"
-                    aria-hidden="true"
-                  />
-                  {{ t("upload.addBotButton") }}
-                </button>
-                <p>
-                  {{ t("upload.command") }}
-                  <code class="break-all text-white select-all">/start@{{ botName }}</code>
-                </p>
-                <p>{{ t("upload.supergroupHint") }}</p>
-              </div>
-            </AppDisclosure>
-          </div>
-        </AppDisclosure>
-        <button
-          type="button"
-          class="flex w-full items-center gap-3 rounded-2xl bg-white/[0.06] p-3 text-left font-bold"
-          @click="() => handleSelectChat()"
-        >
-          <span
-            class="grid size-10 place-items-center rounded-full bg-violet-400/20 text-violet-200"
-          >
-            <MessageCircle
-              class="size-5"
-              aria-hidden="true"
-            />
-          </span>
-          <span class="flex-1">{{ t("upload.kindDm") }}</span>
-          <ChevronRight
-            class="size-5 shrink-0 text-white/55"
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-      <template v-else-if="!isUploading">
-        <div class="flex items-center gap-3">
           <UserAvatar
             v-if="uploadKind === 'group'"
             kind="chat"
@@ -880,7 +631,15 @@ watch(
           v-if="uploadKind !== 'group'"
           class="mt-2 text-sm text-white/75"
         >
-          {{ t(uploadKind === "local" ? "upload.localNote" : "upload.dmPrivacyNote") }}
+          {{
+            t(
+              uploadKind === "auto"
+                ? "upload.autoNote"
+                : uploadKind === "local"
+                  ? "upload.localNote"
+                  : "upload.dmPrivacyNote"
+            )
+          }}
         </p>
         <AppDisclosure
           class="my-3 rounded-2xl bg-white/[0.06] px-4 text-sm [&>button]:text-[#70cfff]"
@@ -968,7 +727,7 @@ watch(
       </div>
 
       <div
-        v-if="step === 'files' && !isUploading"
+        v-if="!isUploading"
         class="mt-4 flex flex-col gap-1"
       >
         <button

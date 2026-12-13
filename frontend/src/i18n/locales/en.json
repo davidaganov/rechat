@@ -103,7 +103,9 @@
     "compare": "Compare",
     "wordSource": "Counts from saved word rankings across selected chats.",
     "pickChats": "Select chats to compare.",
-    "noStats": "No personal stats available yet."
+    "noStats": "No personal stats available yet.",
+    "send": "Share",
+    "copy": "Copy link"
   },
   "upload": {
     "title": "Add chat",
@@ -122,8 +124,8 @@
     "dropQuotes": "If you leave quotes off, the saved excerpts will be lost.",
     "keepLocal": "Published, but the local copy was kept. Save the recap link.",
     "connectSteps": "Add the bot to this group and refresh. Admin rights required.",
-    "publish": "Create link",
-    "replace": "Replace and create link",
+    "publish": "Connect bot",
+    "replace": "Replace recap",
     "replaceHint": "This replaces the existing recap and may invalidate old links.",
     "unmatched": "Cannot verify the group ID. Publishing unavailable.",
     "localHint": "Private until you share a link.",
@@ -163,11 +165,13 @@
     "quotes": "Include message excerpts",
     "zip": "Choose ZIP archive",
     "revokeFirst": "Revoke the active link in the chat menu before replacing this recap.",
-    "shareWarning": "For 30 days, anyone in the export who wrote messages can use the link to see the recap and saved quotes, even after leaving.",
+    "shareWarning": "Message authors with the link can see the recap and quotes, even after leaving.",
     "shareUntil": "Link until {date}. Revoke it before deleting the chat or connecting a bot.",
     "revoke": "Revoke link",
     "revokeConfirm": "Confirm revocation",
-    "sync": "Sync for 30 days"
+    "sync": "Sync for 30 days",
+    "updateShared": "Update the existing link? Authors in the new export, including former members, will see the recap and any enabled quotes.",
+    "autoNote": "Choose a Telegram Desktop JSON export. We’ll detect the chat. Recaps last 30 days."
   },
   "errors": {
     "parserWorker": "Background parser error",

@@ -103,7 +103,9 @@
     "compare": "Taqqoslash",
     "wordSource": "Tanlangan chatlarning saqlangan so‘z reytinglari yig‘indisi.",
     "pickChats": "Taqqoslash uchun chatlarni tanlang.",
-    "noStats": "Shaxsiy statistikangiz hali mavjud emas."
+    "noStats": "Shaxsiy statistikangiz hali mavjud emas.",
+    "send": "Ulashish",
+    "copy": "Havolani nusxalash"
   },
   "upload": {
     "title": "Chat qoʻshish",
@@ -122,8 +124,8 @@
     "dropQuotes": "Iqtiboslar o‘chirilsa, saqlangan parchalar yo‘qoladi.",
     "keepLocal": "Natijalar e’lon qilindi, lekin mahalliy nusxa qoldi. Havolani saqlang.",
     "connectSteps": "Botni aynan shu guruhga qo‘shing va ro‘yxatni yangilang. Admin huquqlari kerak.",
-    "publish": "Havola yaratish",
-    "replace": "Almashtirish va ulashish",
+    "publish": "Botni ulash",
+    "replace": "Natijalarni almashtirish",
     "replaceHint": "Avvalgi natijalar almashtiriladi. Eski havolalar ishlamasligi mumkin.",
     "unmatched": "Guruh ID tasdiqlanmadi. Ulashib bo‘lmaydi.",
     "localHint": "Faqat siz uchun. Keyin ulashish mumkin.",
@@ -163,11 +165,13 @@
     "quotes": "Chatdan iqtiboslar qo‘shish",
     "zip": "ZIP arxivini tanlash",
     "revokeFirst": "Natijalarni almashtirishdan oldin chat menyusidagi faol havolani bekor qiling.",
-    "shareWarning": "Havola orqali xabar mualliflari, hatto chatdan chiqqanlar ham, 30 kun davomida natijalar va iqtiboslarni ko‘radi.",
+    "shareWarning": "Xabar mualliflari chatdan chiqqan bo‘lsa ham havola orqali natijalar va iqtiboslarni ko‘ra oladi.",
     "shareUntil": "Havola {date} gacha. Chatni o‘chirish yoki bot ulashdan oldin uni bekor qiling.",
     "revoke": "Havolani bekor qilish",
     "revokeConfirm": "Bekor qilishni tasdiqlash",
-    "sync": "30 kunga sinxronlash"
+    "sync": "30 kunga sinxronlash",
+    "updateShared": "Eski havola yangilansinmi? Yangi eksport mualliflari, jumladan sobiq a’zolar, natijalar va tanlangan iqtiboslarni ko‘radi.",
+    "autoNote": "Telegram Desktop JSON eksportini tanlang. Chat avtomatik aniqlanadi. Natijalar 30 kun saqlanadi."
   },
   "errors": {
     "parserWorker": "Fon parseri xatosi",

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import WebApp from "@twa-dev/sdk"
 import {
+  accessList,
+  lookup,
   syncDeviceGroup,
   isLocalChat,
   getPublication,
@@ -10,6 +13,7 @@ import {
 import {
   Plus,
   Check,
+  Send,
   CloudUpload,
   Monitor,
   Ellipsis,
@@ -41,7 +45,7 @@ import ProfilePanel from "@/components/pages/ProfilePanel.vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
-import { generateChatKey, hashDmParticipant, encryptSnapshot } from "@/utils/crypto"
+import { generateChatKey, encryptSnapshot } from "@/utils/crypto"
 import { getIntlLocale, setAppLocale } from "@/i18n"
 import { recapService } from "@/services/recap.service"
 import ChatUploadSheet from "@/components/pages/hub/ChatUploadSheet.vue"
@@ -155,8 +159,7 @@ const query = ref("")
 const entryTitle = (entry: HubChatEntry) =>
   isDmEntry(entry) ? resolveDmPeerName(entry) : entry.meta?.title || entry.vault.title
 const publication = ref<Publication | null>(null)
-const sharing = ref(false),
-  busy = ref(false),
+const busy = ref(false),
   shareError = ref(""),
   confirmRevoke = ref(false)
 const syncGroup = async (entry: HubChatEntry) => {
@@ -174,7 +177,7 @@ const syncGroup = async (entry: HubChatEntry) => {
 }
 const openActions = async (entry: HubChatEntry) => {
   if (busy.value) return
-  sharing.value = false
+
   publication.value = null
   shareError.value = ""
   confirmRevoke.value = false
@@ -192,9 +195,9 @@ const openActions = async (entry: HubChatEntry) => {
   confirmDeleteChatId.value = ""
   actions.value = entry
 }
-const editChat = (entry: HubChatEntry) => {
+const editChat = (entry: HubChatEntry, update = false) => {
   actions.value = null
-  handleOpenUploadModal(entry.vault.chatId)
+  handleOpenUploadModal((update ? "update_" : "") + entry.vault.chatId)
 }
 const matches = computed(() =>
   hubEntries.value.filter((e) =>
@@ -308,26 +311,17 @@ const manageLink = async (entry: HubChatEntry) => {
       await updatePublication(uid, id, null)
       publication.value = null
       confirmRevoke.value = false
-      sharing.value = false
+
       copiedChatId.value = ""
       return
     }
     const snapshot = await readLocalGroup(uid, id)
-    const ids = Object.entries(snapshot.lifetime.users)
-      .filter(([id, s]) => /^user[0-9]+$/.test(id) && s.total_messages > 0)
-      .map(([id]) => id.slice(4))
-    if (!ids.includes(String(uid))) {
-      shareError.value = t("errors.shareDenied")
-      return
-    }
-    const salt = generateChatKey(),
-      key = generateChatKey()
-    const authors: string[] = []
-    for (let i = 0; i < ids.length; i += 256)
-      authors.push(
-        ...(await Promise.all(ids.slice(i, i + 256).map((n) => hashDmParticipant(salt, n))))
-      )
-    const encrypted = await encryptSnapshot(snapshot, key)
+    const { salt, authors } = await accessList(snapshot, uid)
+    const synced = await lookup(uid, id)
+    const key = synced?.key || generateChatKey()
+    const encrypted = synced
+      ? { remote: synced.remote, expires: synced.expires }
+      : await encryptSnapshot(snapshot, key)
     const published = await recapService.publishGroup({ ...encrypted, salt, authors })
     const link = { ...published, key }
     try {
@@ -337,11 +331,12 @@ const manageLink = async (entry: HubChatEntry) => {
       throw error
     }
     publication.value = link
-    sharing.value = false
+
     vibration.success()
   } catch (err) {
     shareError.value = t(
-      err instanceof Error && err.message === "errors.snapshotTooLarge"
+      err instanceof Error &&
+        ["errors.snapshotTooLarge", "errors.shareDenied"].includes(err.message)
         ? err.message
         : "errors.shareFailed"
     )
@@ -349,14 +344,26 @@ const manageLink = async (entry: HubChatEntry) => {
     busy.value = false
   }
 }
-const handleCopyShareLink = async (entry: HubChatEntry) => {
+const share = async (entry: HubChatEntry, send: boolean) => {
+  if (busy.value) return
   const local = isLocalChat(entry.vault.chatId)
-  if (local && !publication.value) return
+  if (local && !publication.value) {
+    await manageLink(entry)
+    if (!publication.value) return
+  }
   const kind = isDmEntry(entry) ? "dm" : "group"
   const link =
     local && publication.value
       ? recapService.buildShareLink("share_" + publication.value.id, publication.value.key)
       : recapService.buildShareLink(entry.vault.chatId, entry.vault.key, kind)
+  if (send) {
+    try {
+      WebApp.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link))
+      return
+    } catch {
+      /* Clipboard fallback */
+    }
+  }
   try {
     await navigator.clipboard.writeText(link)
     vibration.success()
@@ -715,13 +722,7 @@ onMounted(() => {
                 })
               }}
             </p>
-            <button
-              :disabled="busy"
-              @click="handleCopyShareLink(actions)"
-            >
-              <Link2 />
-              {{ t(copiedChatId === actions.vault.chatId ? "hub.linkCopied" : "hub.shareLink") }}
-            </button>
+
             <button
               :disabled="busy"
               class="text-red-300"
@@ -731,40 +732,50 @@ onMounted(() => {
               {{ t(confirmRevoke ? "upload.revokeConfirm" : "upload.revoke") }}
             </button>
           </template>
-          <template v-else>
-            <p
-              v-if="sharing"
-              class="rounded-2xl bg-white/5 p-4 text-sm leading-relaxed text-white/85"
-            >
-              {{ t("upload.shareWarning") }}
-            </p>
-            <button
-              :disabled="busy"
-              @click="sharing ? manageLink(actions) : (sharing = true)"
-            >
-              <LoaderCircle
-                v-if="busy"
-                class="animate-spin"
-              />
-              <Link2 v-else />
-              {{ t(sharing ? "upload.publish" : "hub.shareLink") }}
-            </button>
-            <button
-              :disabled="busy"
-              @click="editChat(actions)"
-            >
-              <Bot />
-              {{ t("upload.connect") }}
-            </button>
-          </template>
+
+          <p
+            v-else
+            class="pb-4 text-sm text-white/75"
+          >
+            {{ t("upload.shareWarning") }}
+          </p>
+        </template>
+        <template v-if="actions.meta?.has_snapshot !== false">
+          <button
+            :disabled="busy"
+            @click="share(actions, true)"
+          >
+            <LoaderCircle
+              v-if="busy"
+              class="animate-spin"
+            />
+            <Send v-else />
+            {{ t("hub.send") }}
+          </button>
+          <button
+            :disabled="busy"
+            @click="share(actions, false)"
+          >
+            <Check v-if="copiedChatId === actions.vault.chatId" />
+            <Link2 v-else />
+            {{ t(copiedChatId === actions.vault.chatId ? "hub.linkCopied" : "hub.copy") }}
+          </button>
         </template>
         <button
-          v-else-if="actions.meta?.has_snapshot !== false"
-          @click="handleCopyShareLink(actions)"
+          v-if="isLocalChat(actions.vault.chatId) && (!publication || actions.vault.key)"
+          :disabled="busy"
+          @click="editChat(actions, true)"
         >
-          <Check v-if="copiedChatId === actions.vault.chatId" />
-          <Link2 v-else />
-          {{ t(copiedChatId === actions.vault.chatId ? "hub.linkCopied" : "hub.shareLink") }}
+          <RefreshCw />
+          {{ t("hub.update") }}
+        </button>
+        <button
+          v-if="isLocalChat(actions.vault.chatId) && !publication"
+          :disabled="busy"
+          @click="editChat(actions)"
+        >
+          <Bot />
+          {{ t("upload.connect") }}
         </button>
         <button
           v-if="isDmEntry(actions) || actions.meta?.is_admin"

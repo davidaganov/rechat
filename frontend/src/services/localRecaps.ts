@@ -1,5 +1,10 @@
 import WebApp from "@twa-dev/sdk"
-import { decryptSnapshot, encryptSnapshot, generateChatKey } from "@/utils/crypto"
+import {
+  decryptSnapshot,
+  encryptSnapshot,
+  generateChatKey,
+  hashDmParticipant
+} from "@/utils/crypto"
 import type { ChatRecapSnapshot, SavedChatVaultItem } from "@/types"
 import { recapService } from "./recap.service"
 
@@ -124,7 +129,7 @@ function request<T>(run: (callback: (err: string | null, value?: T) => void) => 
   })
 }
 const parse = (raw?: string): Synced | null => (raw ? JSON.parse(raw) : null)
-async function lookup(uid: number, id: string) {
+export async function lookup(uid: number, id: string) {
   if (!uid) return null
   const item = parse(
     await request<string>((cb) => cloud.getItem(slot(uid, id), (err, v) => cb(err, v ?? "")))
@@ -168,6 +173,19 @@ export async function getPublication(uid: number, id: string) {
   if (!item) return devicePublication(uid, id)
   return item.publication && item.publication.expires > Date.now() ? item.publication : null
 }
+export async function accessList(snapshot: ChatRecapSnapshot, uid: number) {
+  const ids = Object.entries(snapshot.lifetime.users)
+    .filter(([id, s]) => /^user[0-9]+$/.test(id) && s.total_messages > 0)
+    .map(([id]) => id.slice(4))
+  if (!ids.includes(String(uid))) throw Error("errors.shareDenied")
+  const salt = generateChatKey(),
+    authors: string[] = []
+  for (let i = 0; i < ids.length; i += 256)
+    authors.push(
+      ...(await Promise.all(ids.slice(i, i + 256).map((n) => hashDmParticipant(salt, n))))
+    )
+  return { salt, authors }
+}
 async function upload(uid: number, item: LocalItem, snapshot: ChatRecapSnapshot) {
   const key = generateChatKey()
   const result = await recapService.savePrivate(await encryptSnapshot(snapshot, key))
@@ -180,11 +198,7 @@ export async function updatePublication(uid: number, id: string, publication: Pu
   if (!item) return deviceUpdate(uid, id, publication)
   if (publication && item.publication && item.publication.expires > Date.now())
     throw Error("upload.localError")
-  if (publication) {
-    // Keep the owner copy and revocation controls available throughout the link lifetime.
-    await upload(uid, { ...item, publication }, await readLocalGroup(uid, id))
-    await recapService.deletePrivate(item.remote).catch(() => {})
-  } else await store(uid, { ...item, publication: undefined })
+  await store(uid, { ...item, publication: publication ?? undefined })
 }
 export async function syncDeviceGroup(uid: number, item: LocalItem) {
   if (!uid || (await lookup(uid, item.chatId))) throw Error("upload.localError")
@@ -205,6 +219,34 @@ export async function saveLocalGroup(
   if (!uid) return deviceSave(uid, snapshot, title)
   const chatId = "local_" + (snapshot.exportChatId || crypto.randomUUID())
   const old = await lookup(uid, chatId)
+  if (old?.publication && old.publication.expires > Date.now()) {
+    const { key, id } = old.publication
+    const access = await accessList(snapshot, uid)
+    const result = await recapService.savePrivate(await encryptSnapshot(snapshot, key))
+    const next = {
+      ...old,
+      key,
+      title,
+      updatedAt: new Date().toISOString(),
+      remote: result.id,
+      expires: result.expires,
+      publication: { id, key, expires: result.expires }
+    }
+    await store(uid, next)
+    try {
+      await recapService.publishGroup({
+        ...access,
+        remote: result.id,
+        expires: result.expires,
+        replace: id
+      })
+    } catch (err) {
+      await store(uid, old)
+      throw err
+    }
+    await recapService.deletePrivate(old.remote).catch(() => {})
+    return next
+  }
   const next = await upload(
     uid,
     { chatId, title, key: "", kind: "group", updatedAt: new Date().toISOString() },

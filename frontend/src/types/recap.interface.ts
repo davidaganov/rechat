@@ -282,7 +282,7 @@ export type ExportParseInput =
   | {
       kind: "folder"
       excerpts?: boolean
-      expectedKind: "group" | "dm"
+      expectedKind: "group" | "dm" | "auto"
       currentUserId?: number
       resultFile: File
       mediaFiles: MediaFileEntry[]
@@ -290,7 +290,7 @@ export type ExportParseInput =
   | {
       kind: "zip"
       excerpts?: boolean
-      expectedKind: "group" | "dm"
+      expectedKind: "group" | "dm" | "auto"
       currentUserId?: number
       archiveFile: File
     }
