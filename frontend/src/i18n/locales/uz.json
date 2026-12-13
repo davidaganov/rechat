@@ -171,7 +171,7 @@
     "revokeConfirm": "Bekor qilishni tasdiqlash",
     "sync": "30 kunga sinxronlash",
     "updateShared": "Eski havola yangilansinmi? Yangi eksport mualliflari, jumladan sobiq a’zolar, natijalar va tanlangan iqtiboslarni ko‘radi.",
-    "autoNote": "Telegram Desktop JSON eksportini tanlang. Chat avtomatik aniqlanadi. Natijalar 30 kun saqlanadi."
+    "autoNote": "Telegram Desktop JSON eksportini tanlang. Natijalar 30 kun saqlanadi."
   },
   "errors": {
     "parserWorker": "Fon parseri xatosi",

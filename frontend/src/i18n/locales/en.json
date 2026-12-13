@@ -171,7 +171,7 @@
     "revokeConfirm": "Confirm revocation",
     "sync": "Sync for 30 days",
     "updateShared": "Update the existing link? Authors in the new export, including former members, will see the recap and any enabled quotes.",
-    "autoNote": "Choose a Telegram Desktop JSON export. We’ll detect the chat. Recaps last 30 days."
+    "autoNote": "Choose a Telegram Desktop JSON export. Recaps last 30 days."
   },
   "errors": {
     "parserWorker": "Background parser error",
