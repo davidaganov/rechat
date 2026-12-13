@@ -11,17 +11,89 @@ import {
   analyzeMessageText,
   extractDomain,
   extractPlainTextAndLinks,
-  normalizeExportRelPath
+  normalizeExportRelPath,
+  phraseWeight
 } from "@/utils/exportText"
 import type {
   ChatRecapSnapshot,
   DmParticipantInfo,
+  Highlight,
   PeriodDataSlice,
   RawTelegramMessage,
   YearlyBreakdownItem
 } from "@/types"
 
+// Bounded heavy hitters keep phrase and month counters small on large exports.
+const frequent = (map: Map<string, number>, key: string, limit: number) => {
+  if (map.size < limit || map.has(key)) return incMap(map, key)
+  for (const [k, n] of map)
+    if (n <= 1) map.delete(k)
+    else map.set(k, n - 1)
+}
+const PERSONAL_HITS_LIMIT = 10
 export class ExportAggregator {
+  constructor(private readonly excerpts = false) {}
+  private recordHighlight(
+    msg: RawTelegramMessage,
+    author: string,
+    text: string,
+    targets: UserAccumulator[],
+    year: PeriodAccumulator | null
+  ) {
+    if (!msg.reactions?.length || !msg.id) return
+    const reactions = new Map<string, number>()
+    let total = 0
+    for (const r of msg.reactions)
+      if (r.count && r.count > 0) {
+        total += r.count
+        incMap(reactions, r.emoji || "✦", r.count)
+      }
+    if (!total) return
+    const h: Highlight = {
+      id: String(msg.id),
+      author,
+      date: msg.date?.slice(0, 10) || "",
+      kind: msg.photo
+        ? "photo"
+        : msg.media_type ||
+          (msg.video ? "video_file" : msg.file ? "file" : msg.poll ? "poll" : "text"),
+      duration: msg.duration_seconds,
+      emoji: msg.sticker_emoji,
+      file: msg.media_type === "sticker" && msg.file ? normalizeExportRelPath(msg.file) : undefined,
+      time: msg.date?.match(/T(\d{2}:\d{2})/)?.[1],
+      quoteHidden: (!this.excerpts && !!text.trim()) || undefined,
+      excerpt: this.excerpts ? text.trim().slice(0, 180) : undefined,
+      total,
+      reactions: Object.fromEntries(reactions)
+    }
+    for (const u of targets) {
+      const hits = (u.hits ??= [])
+      if (hits.length === PERSONAL_HITS_LIMIT && hits[PERSONAL_HITS_LIMIT - 1].total >= total)
+        continue
+      hits.push(h)
+      hits.sort((a, b) => b.total - a.total)
+      if (hits.length > PERSONAL_HITS_LIMIT) hits.pop()
+    }
+    for (const p of [this.lifetime, year])
+      if (p) {
+        for (const key of ["😂", "❤️", "🔥", "👍"]) {
+          if ((h.reactions[key] || 0) > (p.specials[key]?.reactions[key] || 0)) p.specials[key] = h
+        }
+        const tension = (item: Highlight) =>
+          Math.min(
+            (item.reactions["👍"] || 0) + (item.reactions["❤️"] || 0),
+            item.reactions["👎"] || 0
+          )
+        if (tension(h) > (p.specials["👍👎"] ? tension(p.specials["👍👎"]) : 0))
+          p.specials["👍👎"] = h
+        const list = p.highlights
+        if (list.length < 20 || total > list[list.length - 1].total) {
+          list.push(h)
+          list.sort((a, b) => b.total - a.total)
+          list.length = Math.min(20, list.length)
+        }
+      }
+  }
   private chatName = ""
   private exportChatId = ""
   private chatKind: "group" | "dm" = "group"
@@ -130,6 +202,29 @@ export class ExportAggregator {
     for (const u of targets) u.replyCount += 1
     if (!targetId || targetId === userId) return
 
+    const original = String(msg.reply_to_message_id)
+    for (const p of [this.lifetime, yearPeriod])
+      if (p) {
+        const previous = p.responders.get(original)
+        if (previous === userId) continue
+        const responders =
+          typeof previous === "string"
+            ? new Set([previous, userId])
+            : (previous?.add(userId) ?? userId)
+        p.responders.set(original, responders)
+        const replies = typeof responders === "string" ? 1 : responders.size
+        if (replies > (p.specials["↩"]?.replies || 0)) {
+          p.specials["↩"] = {
+            id: original,
+            author: targetId,
+            date: "",
+            kind: "text",
+            total: 0,
+            reactions: {},
+            replies
+          }
+        }
+      }
     const pairKey = userId < targetId ? `${userId}|${targetId}` : `${targetId}|${userId}`
     incMap(lifeUser.repliedTo, targetId)
     incMap(this.getOrCreateUser(this.lifetime, targetId).repliedFrom, userId)
@@ -291,6 +386,26 @@ export class ExportAggregator {
     const { text, links } = extractPlainTextAndLinks(msg)
     if (text) {
       const metrics = analyzeMessageText(text)
+      if (day && yearPeriod) {
+        const month = day.slice(0, 7)
+        let freq = yearPeriod.months.get(month)
+        if (!freq) {
+          freq = new Map()
+          yearPeriod.months.set(month, freq)
+          this.lifetime.months.set(month, freq)
+        }
+        for (const w of metrics.words) frequent(freq, w, 2048)
+      }
+      for (let i = 0; i < metrics.tokens.length - 1; i++) {
+        for (const length of [2, 3]) {
+          if (i + length > metrics.tokens.length) continue
+          const tokens = metrics.tokens.slice(i, i + length)
+          if (!phraseWeight(tokens)) continue
+          const phrase = tokens.join(" ")
+          if (phrase.length >= 6 && phrase.length <= 48)
+            for (const u of targets) frequent(u.phrases, phrase, 512)
+        }
+      }
       for (const u of targets) {
         u.textMessages += 1
         u.totalChars += metrics.charCount
@@ -316,6 +431,7 @@ export class ExportAggregator {
       }
     }
 
+    this.recordHighlight(msg, userId, text, targets, yearPeriod)
     this.recordReactions(msg, userId, yearPeriod, targets)
   }
 
@@ -399,6 +515,7 @@ export class ExportAggregator {
       version: 1,
       chatName: this.chatName,
       exportChatId: this.exportChatId,
+      excerptsEnabled: this.excerpts,
       chatKind: this.chatKind,
       dmParticipants,
       availableYears: yearsDesc,

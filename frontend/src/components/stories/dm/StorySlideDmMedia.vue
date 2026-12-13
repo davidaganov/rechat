@@ -129,10 +129,12 @@ onBeforeUnmount(() => {
     ref="rootEl"
     class="relative flex min-h-full flex-col justify-between px-6 py-7"
   >
-    <canvas
-      ref="canvasEl"
-      class="pointer-events-none fixed inset-0 z-20"
-    />
+    <Teleport to="body">
+      <canvas
+        ref="canvasEl"
+        class="pointer-events-none fixed inset-0 z-20"
+      />
+    </Teleport>
 
     <div class="anim-up relative z-10 pt-1">
       <h2 class="font-display text-3xl font-black tracking-tight text-[#ffeb3b]">

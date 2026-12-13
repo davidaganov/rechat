@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SummaryTile from "./SummaryTile.vue"
+import { ArrowRight, ArrowLeft } from "@lucide/vue"
+
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
@@ -9,7 +12,6 @@ import {
   formatDuration,
   formatLocalizedDate,
   formatNumber,
-  getCleanTopWords,
   getNormalizedDomains,
   mapReactions
 } from "@/utils/recap.utils"
@@ -47,8 +49,18 @@ const duetToPct = computed(() => {
 })
 
 const topStickers = computed(() => (props.stats.top_stickers || []).slice(0, 4))
-const topWords = computed(() => getCleanTopWords(props.stats.top_words, 8))
-const topReceived = computed(() => mapReactions(props.stats.top_reactions_received, 6))
+const reactionGroups = computed(() =>
+  [
+    {
+      title: t("summary.personal.receivedReactions"),
+      items: mapReactions(props.stats.top_reactions_received, 10)
+    },
+    {
+      title: t("summary.personal.givenCount", { count: formatNumber(props.stats.reactions_given) }),
+      items: mapReactions(props.stats.top_reactions_given, 10)
+    }
+  ].filter((group) => group.items.length)
+)
 const topDomains = computed(() => getNormalizedDomains(props.stats.top_domains, 4))
 
 const audioSec = computed(
@@ -103,7 +115,13 @@ const topForward = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 pb-10">
+  <SummaryTile
+    topic="activity"
+    :total="stats.total_messages"
+    :points="dailyActivity"
+    :title="displayName"
+    :period="periodLabel"
+  >
     <section class="rounded-[28px] bg-gradient-to-br from-[#1d7ce0] to-[#0f4896] p-5 shadow-xl">
       <div class="mb-5 flex items-center gap-3.5">
         <UserAvatar
@@ -152,7 +170,6 @@ const topForward = computed(() => {
         </div>
       </div>
     </section>
-
     <section class="grid grid-cols-2 gap-3">
       <div class="rounded-3xl bg-[#0e7c61] p-4">
         <div class="text-xs font-semibold text-white/80">
@@ -197,7 +214,6 @@ const topForward = computed(() => {
         </div>
       </div>
     </section>
-
     <section
       v-if="props.dailyActivity.length >= 2"
       class="rounded-3xl bg-white/[0.07] p-5"
@@ -212,10 +228,22 @@ const topForward = computed(() => {
         height-class="h-36"
       />
     </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="topDuet && topDuet.total >= 5"
+    topic="people"
+  >
+    <template #preview>
+      <UserAvatar
+        :user-id="topDuet.user_id"
+        :name="topDuet.name"
+        size-class="size-8"
+      />
+      <span class="truncate text-base">{{ topDuet.name }}</span>
+    </template>
     <section
       v-if="topDuet && topDuet.total >= 5"
-      class="rounded-3xl bg-[#ffeb3b] p-5 text-[#3b0764]"
+      class="duet-detail rounded-3xl bg-[#ffeb3b] p-5 text-[#3b0764]"
     >
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -252,9 +280,23 @@ const topForward = computed(() => {
 
       <div class="mt-3">
         <div class="mb-1 flex justify-between text-[11px] font-bold">
-          <span>{{ t("slides.duets.youArrow", { count: formatNumber(topDuet.replies_to) }) }}</span>
           <span>
-            {{ t("slides.duets.arrowYou", { count: formatNumber(topDuet.replies_from) }) }}
+            <i18n-t
+              keypath="slides.duets.youArrow"
+              scope="global"
+            >
+              <template #arrow><ArrowRight class="inline size-4" /></template>
+              <template #count>{{ formatNumber(topDuet.replies_to) }}</template>
+            </i18n-t>
+          </span>
+          <span>
+            <i18n-t
+              keypath="slides.duets.arrowYou"
+              scope="global"
+            >
+              <template #arrow><ArrowLeft class="inline size-4" /></template>
+              <template #count>{{ formatNumber(topDuet.replies_from) }}</template>
+            </i18n-t>
           </span>
         </div>
         <div class="flex h-2.5 overflow-hidden rounded-full bg-[#3b0764]/20">
@@ -279,7 +321,63 @@ const topForward = computed(() => {
         </span>
       </div>
     </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="reactionGroups.length"
+    topic="reactions"
+  >
+    <template #preview>
+      <span
+        v-for="item in reactionGroups[0].items.slice(0, 3)"
+        :key="item.key"
+      >
+        {{ item.emoji }}
+      </span>
+    </template>
+    <section
+      v-for="group in reactionGroups"
+      :key="group.title"
+      class="rounded-3xl bg-white/[0.07] p-5"
+    >
+      <div class="font-display mb-3 text-sm font-bold">
+        {{ group.title }}
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <div
+          v-for="item in group.items"
+          :key="item.key"
+          class="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-3.5 py-2"
+        >
+          <StickerPlayer
+            v-if="item.stickerFile"
+            :file="item.stickerFile"
+            :emoji="item.emoji"
+            size-class="w-6 h-6"
+          />
+          <span
+            v-else
+            class="text-xl leading-none"
+          >
+            {{ item.emoji }}
+          </span>
+          <span class="font-display text-sm font-bold tabular-nums">{{ item.count }}</span>
+        </div>
+      </div>
+    </section>
+  </SummaryTile>
+  <SummaryTile
+    v-if="topStickers.length"
+    topic="media"
+  >
+    <template #preview>
+      <StickerPlayer
+        v-for="st in topStickers.slice(0, 3)"
+        :key="st.file"
+        :file="st.file"
+        :emoji="st.emoji"
+        size-class="size-8"
+      />
+    </template>
     <section
       v-if="topStickers.length"
       class="rounded-3xl bg-[#5b21b6] p-5"
@@ -307,68 +405,22 @@ const topForward = computed(() => {
         </div>
       </div>
     </section>
-
-    <section
-      v-if="topWords.length"
-      class="rounded-3xl bg-[#27207a] p-5"
-    >
-      <div class="mb-3 flex items-baseline justify-between">
-        <span class="font-display text-base font-black text-[#ffeb3b]">
-          {{ t("summary.personal.topWords") }}
-        </span>
-        <span class="text-xs text-white/75">
-          {{
-            t("summary.personal.uniqueShort", {
-              count: formatNumber(props.stats.unique_word_count)
-            })
-          }}
-        </span>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <span
-          v-for="([word, count], idx) in topWords"
-          :key="word"
-          class="font-display inline-flex items-baseline gap-1.5 rounded-2xl px-3.5 py-1.5 font-bold"
-          :class="
-            idx === 0 ? 'bg-[#ffeb3b] text-base text-[#1a1454]' : 'bg-black/25 text-sm text-white'
-          "
-        >
-          <span>{{ word }}</span>
-          <span class="text-[11px] tabular-nums opacity-75">{{ formatNumber(count) }}</span>
-        </span>
-      </div>
-    </section>
-
-    <section
-      v-if="topReceived.length"
-      class="rounded-3xl bg-white/[0.07] p-5"
-    >
-      <div class="font-display mb-3 text-sm font-bold">
-        {{ t("summary.personal.receivedReactions") }}
-      </div>
-      <div class="flex flex-wrap gap-2.5">
-        <div
-          v-for="item in topReceived"
-          :key="item.key"
-          class="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-3.5 py-2"
-        >
-          <StickerPlayer
-            v-if="item.stickerFile"
-            :file="item.stickerFile"
-            :emoji="item.emoji"
-            size-class="w-6 h-6"
-          />
-          <span
-            v-else
-            class="text-xl leading-none"
-          >
-            {{ item.emoji }}
-          </span>
-          <span class="font-display text-sm font-bold tabular-nums">{{ item.count }}</span>
-        </div>
-      </div>
-    </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="habitChips.length || topDomains.length || topForward"
+    topic="habits"
+  >
+    <template #preview>
+      <span class="truncate text-base">
+        {{ habitChips[0]?.value || topDomains[0]?.[0] || topForward?.name }}
+      </span>
+      <small
+        v-if="habitChips[0]"
+        class="truncate"
+      >
+        {{ habitChips[0].label }}
+      </small>
+    </template>
     <section
       v-if="habitChips.length || topDomains.length || topForward"
       class="flex flex-col gap-4 rounded-3xl bg-white/[0.07] p-5"
@@ -417,5 +469,5 @@ const topForward = computed(() => {
         </span>
       </div>
     </section>
-  </div>
+  </SummaryTile>
 </template>

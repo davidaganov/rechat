@@ -108,6 +108,8 @@ const mergeVaultLists = (
 }
 
 export const chatVaultService = {
+  hasLocalKey: (chatId: string, key: string) =>
+    readLocalVault().some((item) => item.chatId === chatId && item.key === key),
   loadItems: async (): Promise<SavedChatVaultItem[]> => {
     const [cloud, local] = await Promise.all([readCloudVault(), Promise.resolve(readLocalVault())])
     const merged = mergeVaultLists(cloud, local)

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Forward } from "@lucide/vue"
+
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
@@ -97,24 +99,7 @@ onMounted(() => {
           class="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold"
           :class="item.preset.accent"
         >
-          <svg
-            class="h-3.5 w-3.5 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M15 10l5-5-5-5"
-            />
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M20 5H9a6 6 0 00-6 6v9"
-            />
-          </svg>
+          <Forward class="size-4 shrink-0" />
           <span>{{ t("slides.groupForwards.forwardedFromRank", { rank: item.rank }) }}</span>
         </div>
 
@@ -148,17 +133,6 @@ onMounted(() => {
             <template v-else>{{ formatNumber(item.count) }}</template>
           </div>
         </div>
-
-        <svg
-          class="absolute -bottom-[1px] h-5 w-5"
-          :class="item.rank === 2 ? '-right-2.5 scale-x-[-1]' : '-left-2.5'"
-          viewBox="0 0 20 20"
-        >
-          <path
-            d="M20 0 L20 20 L0 20 C10 18 16 10 20 0 Z"
-            :fill="item.preset.tailColor"
-          />
-        </svg>
       </div>
     </div>
 

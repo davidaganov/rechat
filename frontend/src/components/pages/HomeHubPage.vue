@@ -1,5 +1,35 @@
 <script setup lang="ts">
-import { onClickOutside } from "@vueuse/core"
+import { isLocalChat } from "@/services/localRecaps"
+import {
+  Plus,
+  Check,
+  Monitor,
+  Ellipsis,
+  List,
+  Search,
+  Bot,
+  RefreshCw,
+  Link2,
+  Trash2,
+  X,
+  ChevronLeft,
+  LoaderCircle
+} from "@lucide/vue"
+import {
+  RadioGroupRoot,
+  RadioGroupItem,
+  DialogRoot,
+  DialogPortal,
+  DialogContent,
+  DialogTitle,
+  DialogClose
+} from "reka-ui"
+import AppSheet from "@/components/ui/AppSheet.vue"
+import AppSelect from "@/components/ui/AppSelect.vue"
+
+import HubFooter from "./hub/HubFooter.vue"
+import ProfilePanel from "@/components/pages/ProfilePanel.vue"
+
 import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useVibration } from "@/composables/useVibration"
@@ -45,8 +75,10 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   openChat: [chatId: string, view: "stories" | "summary"]
+  localSaved: [item: SavedChatVaultItem]
   uploadedChat: [
     payload: {
+      localId?: string
       chatId: string
       key: string
       title: string
@@ -69,13 +101,7 @@ const isSupportSheetOpen = ref(false)
 const presetUploadChatId = ref("")
 const copiedChatId = ref("")
 const confirmDeleteChatId = ref("")
-const isLocaleMenuOpen = ref(false)
-const localeMenuRef = ref<HTMLElement | null>(null)
 const activeFilter = ref<HUB_FILTER>("all")
-
-onClickOutside(localeMenuRef, () => {
-  isLocaleMenuOpen.value = false
-})
 
 const hubEntries = computed<HubChatEntry[]>(() => {
   return props.vaultItems.map((vault) => ({
@@ -103,7 +129,7 @@ const resolveDmPeerName = (entry: HubChatEntry): string => {
 }
 
 const filterTabs = computed(() => {
-  const entries = hubEntries.value
+  const entries = matches.value
   const dmCount = entries.filter(isDmEntry).length
   const groupCount = entries.length - dmCount
   return [
@@ -113,14 +139,36 @@ const filterTabs = computed(() => {
   ]
 })
 
+const profileOpen = ref(false)
+const actions = ref<HubChatEntry | null>(null)
+const query = ref("")
+const entryTitle = (entry: HubChatEntry) =>
+  isDmEntry(entry) ? resolveDmPeerName(entry) : entry.meta?.title || entry.vault.title
+const openActions = (entry: HubChatEntry) => {
+  confirmDeleteChatId.value = ""
+  actions.value = entry
+}
+const editChat = (entry: HubChatEntry) => {
+  actions.value = null
+  handleOpenUploadModal(entry.vault.chatId)
+}
+const matches = computed(() =>
+  hubEntries.value.filter((e) =>
+    entryTitle(e).toLowerCase().includes(query.value.trim().toLowerCase())
+  )
+)
 const filteredEntries = computed<HubChatEntry[]>(() => {
-  const entries = hubEntries.value
+  const entries = matches.value
   if (activeFilter.value === "group") return entries.filter((e) => !isDmEntry(e))
   if (activeFilter.value === "dm") return entries.filter(isDmEntry)
   return entries
 })
 
-const handleSelectFilter = (next: HUB_FILTER) => {
+watch(hubEntries, (entries) => {
+  if (!entries.some(isDmEntry) || entries.every(isDmEntry)) activeFilter.value = "all"
+})
+const changeFilter = (next: unknown) => {
+  if (next !== "group" && next !== "dm" && next !== "all") return
   if (activeFilter.value === next) return
   vibration.selection()
   activeFilter.value = next
@@ -147,14 +195,9 @@ const formatUpdatedDate = (iso?: string): string => {
   }
 }
 
-const handleToggleLocaleMenu = () => {
-  vibration.light()
-  isLocaleMenuOpen.value = !isLocaleMenuOpen.value
-}
-
-const handleChooseLocale = (next: Locale) => {
-  isLocaleMenuOpen.value = false
-  if (locale.value === next) return
+const handleChooseLocale = (value: string) => {
+  const next = LOCALE_OPTIONS.find((opt) => opt.value === value)?.value
+  if (!next || locale.value === next) return
   vibration.selection()
   setAppLocale(next)
 }
@@ -205,10 +248,12 @@ const handleUploaded = (payload: {
   snapshot: ChatRecapSnapshot
   kind: "group" | "dm"
 }) => {
-  emit("uploadedChat", payload)
+  const preset = presetUploadChatId.value
+  emit("uploadedChat", { ...payload, localId: isLocalChat(preset) ? preset : undefined })
 }
 
 const handleCopyShareLink = async (entry: HubChatEntry) => {
+  if (isLocalChat(entry.vault.chatId)) return
   const kind = isDmEntry(entry) ? "dm" : "group"
   const link = recapService.buildShareLink(entry.vault.chatId, entry.vault.key, kind)
   try {
@@ -234,6 +279,7 @@ const handleDeleteClick = (entry: HubChatEntry) => {
   const canDeleteRemote = Boolean(
     (isDmEntry(entry) || entry.meta?.is_admin) && entry.meta?.has_snapshot !== false
   )
+  actions.value = null
   emit("deleteChat", entry.vault.chatId, canDeleteRemote)
 }
 
@@ -259,100 +305,84 @@ onMounted(() => {
     class="relative h-full w-full overflow-x-hidden overflow-y-auto bg-gradient-to-b from-[#0d192b] via-[#0a1526] to-[#070f1c] text-white"
   >
     <div
-      class="mx-auto flex min-h-full max-w-md flex-col gap-5 px-5 pt-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+      class="mx-auto flex min-h-full max-w-md flex-col gap-4 px-4 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
     >
-      <div class="flex items-center justify-between gap-3">
-        <h1 class="font-display text-3xl leading-tight font-black tracking-tight">
+      <div class="flex items-center justify-between gap-2">
+        <button
+          class="flex shrink-0 rounded-full ring-2 ring-sky-400/70 ring-offset-2 ring-offset-[#0d192b]"
+          :aria-label="t('extra.profile')"
+          @click="profileOpen = true"
+        >
+          <UserAvatar
+            :name="props.currentUser.first_name || t('common.you')"
+            :user-id="props.currentUser.id"
+            :photo-url="props.currentUser.photo_url"
+            size-class="size-9"
+          />
+        </button>
+        <h1
+          class="font-display ml-1 flex-1 text-[clamp(18px,5.5vw,23px)] leading-tight font-black tracking-tight"
+        >
           {{ t("hub.title") }}
         </h1>
         <div class="flex items-center gap-2">
-          <div
-            ref="localeMenuRef"
-            class="relative"
-          >
-            <button
-              type="button"
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.08] px-3 py-2 text-[11px] font-bold text-white/90 transition-colors hover:bg-white/[0.14] active:scale-[0.97]"
-              :aria-expanded="isLocaleMenuOpen"
-              aria-haspopup="listbox"
-              aria-label="Language"
-              @click="handleToggleLocaleMenu"
-            >
-              <span class="font-display">{{ currentShortLocale }}</span>
-              <svg
-                class="h-3 w-3 opacity-75 transition-transform duration-200"
-                :class="isLocaleMenuOpen ? 'rotate-180' : ''"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M6 9l6 6 6-6"
-                />
-              </svg>
-            </button>
-
-            <Transition name="dropdown-pop">
-              <div
-                v-if="isLocaleMenuOpen"
-                role="listbox"
-                class="absolute right-0 z-30 mt-2 flex w-42 origin-top-right flex-col gap-1 rounded-2xl border border-white/12 bg-[#132238]/95 p-1.5 shadow-2xl backdrop-blur-xl"
-              >
-                <button
-                  v-for="opt in LOCALE_OPTIONS"
-                  :key="opt.value"
-                  type="button"
-                  role="option"
-                  :aria-selected="locale === opt.value"
-                  class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors"
-                  :class="
-                    locale === opt.value
-                      ? 'bg-[#2aabee]/20 text-[#5cc8ff]'
-                      : 'text-white/85 hover:bg-white/10 hover:text-white'
-                  "
-                  @click="() => handleChooseLocale(opt.value)"
-                >
-                  <span>{{ opt.label }}</span>
-                  <span class="font-display text-[10px] font-extrabold opacity-65">
-                    {{ opt.shortLabel }}
-                  </span>
-                </button>
-              </div>
-            </Transition>
-          </div>
+          <AppSelect
+            label="Language"
+            :model-value="locale"
+            :options="LOCALE_OPTIONS"
+            :compact-label="currentShortLocale"
+            class="border border-white/10 bg-white/10"
+            @update:model-value="handleChooseLocale"
+          />
           <button
             type="button"
-            class="font-display inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#2aabee] px-3.5 py-2 text-xs font-bold text-white shadow-lg transition-transform hover:bg-[#229ed9] active:scale-[0.97]"
+            class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#2aabee] px-3 py-2 text-xs font-bold text-white shadow-lg transition-transform hover:bg-[#229ed9] active:scale-[0.97]"
+            :aria-label="t('hub.add')"
             @click="() => handleOpenUploadModal()"
           >
-            <svg
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-            >
-              <line
-                x1="12"
-                y1="5"
-                x2="12"
-                y2="19"
-              />
-              <line
-                x1="5"
-                y1="12"
-                x2="19"
-                y2="12"
-              />
-            </svg>
-            <span>{{ t("hub.add") }}</span>
+            <Plus
+              class="size-4"
+              aria-hidden="true"
+            />
+            <span class="max-[350px]:hidden">{{ t("hub.add") }}</span>
           </button>
         </div>
       </div>
 
+      <DialogRoot v-model:open="profileOpen">
+        <DialogPortal>
+          <DialogContent
+            :aria-describedby="undefined"
+            class="profile-page fixed inset-0 z-40 overflow-y-auto bg-[#0a1526] text-white outline-none"
+          >
+            <div
+              class="mx-auto flex min-h-full max-w-md flex-col gap-3 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))]"
+            >
+              <div
+                class="sticky top-0 z-10 flex items-center gap-3 bg-[#0a1526]/95 py-4 backdrop-blur"
+              >
+                <DialogClose
+                  class="grid size-10 place-items-center rounded-full bg-white/10"
+                  :aria-label="t('common.back')"
+                >
+                  <ChevronLeft />
+                </DialogClose>
+                <DialogTitle class="font-display text-xl font-bold">
+                  {{ t("extra.profile") }}
+                </DialogTitle>
+              </div>
+              <ProfilePanel
+                :items="props.vaultItems"
+                :me="props.currentUser"
+              />
+              <HubFooter
+                @info="handleOpenInfoModal"
+                @support="handleOpenSupportModal"
+              />
+            </div>
+          </DialogContent>
+        </DialogPortal>
+      </DialogRoot>
       <div
         v-if="props.bannerError"
         class="rounded-3xl border border-red-400/25 bg-red-500/15 p-4 text-xs text-red-100"
@@ -366,11 +396,28 @@ onMounted(() => {
         {{ props.bannerInfo }}
       </div>
 
-      <div
-        v-if="hubEntries.length > 0"
+      <label
+        v-if="hubEntries.length >= 6 || query"
+        class="flex items-center gap-2 rounded-2xl bg-white/[0.07] px-3 text-white/60"
+      >
+        <Search class="size-4" />
+        <input
+          type="search"
+          class="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-white outline-none"
+          :placeholder="t('hub.search')"
+          :aria-label="t('hub.search')"
+          v-model="query"
+        />
+      </label>
+      <RadioGroupRoot
+        orientation="horizontal"
+        :model-value="activeFilter"
+        @update:model-value="changeFilter"
+        v-if="hubEntries.some(isDmEntry) && hubEntries.some((e) => !isDmEntry(e))"
         class="-mx-1 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [&::-webkit-scrollbar]:hidden"
       >
-        <button
+        <RadioGroupItem
+          :value="tab.id"
           v-for="tab in filterTabs"
           :key="tab.id"
           type="button"
@@ -382,7 +429,6 @@ onMounted(() => {
                 ? 'bg-white/[0.08] text-white/80 hover:bg-white/[0.14]'
                 : 'bg-white/[0.04] text-white/40'
           "
-          @click="() => handleSelectFilter(tab.id)"
         >
           <span>{{ tab.label }}</span>
           <span
@@ -391,31 +437,35 @@ onMounted(() => {
           >
             {{ tab.count }}
           </span>
-        </button>
-      </div>
+        </RadioGroupItem>
+      </RadioGroupRoot>
 
       <section
-        v-if="filteredEntries.length > 0"
-        class="flex flex-col gap-3.5"
+        v-if="filteredEntries.length"
+        class="divide-y divide-white/[.07] overflow-hidden rounded-3xl bg-[#15243a]"
       >
         <div
           v-for="entry in filteredEntries"
           :key="entry.vault.chatId"
-          class="rounded-[28px] p-5 shadow-2xl"
-          :class="
-            isDmEntry(entry)
-              ? 'bg-gradient-to-br from-[#be123c] via-[#9f1239] to-[#58102a]'
-              : 'bg-gradient-to-br from-[#1d7ce0] via-[#155db8] to-[#0d3b7d]'
-          "
+          class="chat-row flex items-center gap-1 px-2 py-2 transition-colors focus-within:bg-white/[0.045] hover:bg-white/[0.045]"
         >
-          <div class="flex items-start justify-between gap-2.5">
-            <div class="flex min-w-0 items-center gap-3.5">
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-3 py-0.5 pl-1 text-left"
+            :disabled="props.openingChatId === entry.vault.chatId"
+            @click="
+              entry.meta?.has_snapshot === false
+                ? openActions(entry)
+                : handleOpenStories(entry.vault.chatId)
+            "
+          >
+            <span class="relative flex shrink-0">
               <UserAvatar
                 v-if="!isDmEntry(entry)"
                 kind="chat"
                 :chat-id="entry.vault.chatId"
                 :name="entry.meta?.title || entry.vault.title"
-                size-class="w-13 h-13 rounded-2xl ring-2 ring-white/25"
+                size-class="size-10"
                 text-class="text-base"
               />
               <DmSplitAvatar
@@ -428,110 +478,51 @@ onMounted(() => {
                 :self-photo-url="props.currentUser.photo_url"
                 :peer-user-id="entry.vault.peerUserId"
                 :peer-name="resolveDmPeerName(entry)"
-                size-class="w-13 h-13"
+                size-class="size-10"
               />
-              <div class="min-w-0">
-                <div class="font-display truncate text-lg leading-snug font-black">
-                  {{ entry.meta?.title || entry.vault.title }}
-                </div>
-                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
-                  <span
-                    v-if="entry.meta && !entry.meta.has_snapshot"
-                    class="font-semibold text-amber-200"
-                  >
-                    {{ t("hub.snapshotMissing") }}
-                  </span>
-                  <span v-else-if="entry.meta?.updated_at || entry.vault.updatedAt">
-                    {{
-                      t("hub.updatedAt", {
-                        date: formatUpdatedDate(entry.meta?.updated_at || entry.vault.updatedAt)
-                      })
-                    }}
-                  </span>
-                  <span v-else>{{ t("hub.readyToView") }}</span>
-                </div>
-              </div>
-            </div>
 
-            <div class="flex shrink-0 flex-col items-end gap-1">
               <span
-                class="font-display rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase"
-                :class="isDmEntry(entry) ? 'bg-white/20 text-white' : 'bg-black/25 text-white/90'"
+                v-if="isLocalChat(entry.vault.chatId)"
+                class="absolute -right-1 -bottom-1 grid size-[19px] place-items-center rounded-full bg-[#293e57] text-sky-100 ring-2 ring-[#15243a]"
+                :title="t('upload.localBadge')"
               >
-                {{ isDmEntry(entry) ? t("hub.dmBadge") : t("hub.groupBadge") }}
+                <Monitor
+                  class="size-3"
+                  :aria-label="t('upload.localBadge')"
+                />
               </span>
+            </span>
+            <span class="min-w-0 flex-1">
+              <b class="block truncate text-[15px]">{{ entryTitle(entry) }}</b>
               <span
-                v-if="entry.meta?.is_admin"
-                class="font-display rounded-full bg-[#ffeb3b] px-2.5 py-0.5 text-[10px] font-black text-[#0b2b5e]"
+                v-if="entry.meta?.has_snapshot === false"
+                class="block truncate text-xs text-amber-300"
               >
-                {{ t("hub.adminBadge") }}
+                {{ t("hub.snapshotMissing") }}
               </span>
-            </div>
-          </div>
+            </span>
 
-          <div
+            <LoaderCircle
+              v-if="props.openingChatId === entry.vault.chatId"
+              class="size-4 animate-spin"
+            />
+          </button>
+          <button
             v-if="entry.meta?.has_snapshot !== false"
-            class="mt-4 grid grid-cols-2 gap-2.5"
+            class="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-400/10 text-sky-300 hover:bg-sky-400/20 active:scale-95"
+            :aria-label="t('stories.allButton') + ' · ' + entryTitle(entry)"
+            :disabled="props.openingChatId === entry.vault.chatId"
+            @click="handleOpenSummary(entry.vault.chatId)"
           >
-            <button
-              type="button"
-              class="font-display cursor-pointer rounded-2xl bg-white py-3 text-xs font-bold text-[#0d3b7d] shadow-md transition-transform active:scale-[0.98] disabled:opacity-60"
-              :disabled="props.openingChatId === entry.vault.chatId"
-              @click="() => handleOpenStories(entry.vault.chatId)"
-            >
-              {{ t("hub.watch") }}
-            </button>
-            <button
-              type="button"
-              class="font-display cursor-pointer rounded-2xl bg-black/25 py-3 text-xs font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
-              :disabled="props.openingChatId === entry.vault.chatId"
-              @click="() => handleOpenSummary(entry.vault.chatId)"
-            >
-              {{ t("hub.list") }}
-            </button>
-          </div>
-
-          <div
-            class="mt-3 flex items-center justify-between gap-2 border-t border-white/15 pt-3 text-[11px]"
+            <List class="size-5" />
+          </button>
+          <button
+            class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/5 text-white/75 hover:bg-white/10 active:scale-95"
+            :aria-label="t('hub.actions') + ' · ' + entryTitle(entry)"
+            @click="openActions(entry)"
           >
-            <button
-              type="button"
-              class="cursor-pointer rounded-full bg-white/12 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
-              @click="() => handleCopyShareLink(entry)"
-            >
-              {{ copiedChatId === entry.vault.chatId ? t("hub.linkCopied") : t("hub.shareLink") }}
-            </button>
-
-            <div class="flex items-center gap-1.5">
-              <button
-                v-if="isDmEntry(entry) || entry.meta?.is_admin"
-                type="button"
-                class="cursor-pointer rounded-full bg-white/12 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
-                @click="() => handleOpenUploadModal(entry.vault.chatId)"
-              >
-                {{ t("hub.update") }}
-              </button>
-              <button
-                type="button"
-                class="cursor-pointer rounded-full px-2.5 py-1.5 font-semibold transition-colors"
-                :class="
-                  confirmDeleteChatId === entry.vault.chatId
-                    ? 'bg-red-500 text-white'
-                    : 'bg-black/20 text-white/75 hover:text-white'
-                "
-                @click="() => handleDeleteClick(entry)"
-              >
-                {{
-                  confirmDeleteChatId === entry.vault.chatId
-                    ? (isDmEntry(entry) || entry.meta?.is_admin) &&
-                      entry.meta?.has_snapshot !== false
-                      ? t("hub.deleteFromServerConfirm")
-                      : t("hub.removeConfirm")
-                    : t("hub.delete")
-                }}
-              </button>
-            </div>
-          </div>
+            <Ellipsis class="size-5" />
+          </button>
         </div>
       </section>
 
@@ -554,26 +545,82 @@ onMounted(() => {
         <span>{{ t("hub.emptyState") }}</span>
       </div>
 
-      <footer
-        class="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 pb-2 text-[11px] text-white/55"
-      >
-        <button
-          type="button"
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]"
-          @click="handleOpenInfoModal"
-        >
-          {{ t("hub.infoFooter") }}
-        </button>
-        <button
-          type="button"
-          class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#ffeb3b]/25 bg-[#ffeb3b]/10 px-3 py-1.5 font-semibold text-[#ffeb3b] transition-colors hover:bg-[#ffeb3b]/20 active:scale-[0.98]"
-          @click="handleOpenSupportModal"
-        >
-          {{ t("hub.supportFooter") }}
-        </button>
-      </footer>
+      <HubFooter
+        @info="handleOpenInfoModal"
+        @support="handleOpenSupportModal"
+      />
     </div>
 
+    <AppSheet
+      :open="!!actions"
+      @close="actions = null"
+    >
+      <div
+        v-if="actions"
+        class="actions"
+      >
+        <div class="mb-3 flex items-center gap-3">
+          <div class="min-w-0 flex-1">
+            <DialogTitle class="truncate text-lg font-bold">{{ entryTitle(actions) }}</DialogTitle>
+            <p class="text-xs text-white/60">
+              <span v-if="isLocalChat(actions.vault.chatId)">{{ t("upload.localBadge") }} ·</span>
+              <span v-if="actions.meta?.is_admin">{{ t("hub.adminBadge") }} ·</span>
+              <span v-if="actions.meta?.updated_at || actions.vault.updatedAt">
+                {{
+                  t("hub.updatedAt", {
+                    date: formatUpdatedDate(actions.meta?.updated_at || actions.vault.updatedAt)
+                  })
+                }}
+              </span>
+            </p>
+          </div>
+          <button
+            :aria-label="t('common.close')"
+            @click="actions = null"
+          >
+            <X />
+          </button>
+        </div>
+        <button
+          v-if="isLocalChat(actions.vault.chatId)"
+          @click="editChat(actions)"
+        >
+          <Bot />
+          {{ t("upload.connect") }}
+        </button>
+        <button
+          v-else-if="actions.meta?.has_snapshot !== false"
+          @click="handleCopyShareLink(actions)"
+        >
+          <Check v-if="copiedChatId === actions.vault.chatId" />
+          <Link2 v-else />
+          {{ t(copiedChatId === actions.vault.chatId ? "hub.linkCopied" : "hub.shareLink") }}
+        </button>
+        <button
+          v-if="isDmEntry(actions) || actions.meta?.is_admin"
+          @click="editChat(actions)"
+        >
+          <RefreshCw />
+          {{ t("hub.update") }}
+        </button>
+        <button
+          class="text-red-300"
+          @click="handleDeleteClick(actions)"
+        >
+          <Trash2 />
+          {{
+            t(
+              confirmDeleteChatId !== actions.vault.chatId
+                ? "hub.delete"
+                : (isDmEntry(actions) || actions.meta?.is_admin) &&
+                    actions.meta?.has_snapshot !== false
+                  ? "hub.deleteFromServerConfirm"
+                  : "hub.removeConfirm"
+            )
+          }}
+        </button>
+      </div>
+    </AppSheet>
     <InfoPrivacySheet
       :open="isInfoSheetOpen"
       @close="handleCloseInfoModal"
@@ -590,6 +637,7 @@ onMounted(() => {
       :current-user="props.currentUser"
       :preset-chat-id="presetUploadChatId"
       @close="handleCloseUploadModal"
+      @local-saved="emit('localSaved', $event)"
       @uploaded="handleUploaded"
       @open-chat="handleOpenStories"
     />
@@ -597,16 +645,16 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.dropdown-pop-enter-active,
-.dropdown-pop-leave-active {
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
+.actions > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  width: 100%;
+  font-weight: 600;
+  border-top: 1px solid #ffffff13;
 }
-
-.dropdown-pop-enter-from,
-.dropdown-pop-leave-to {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.95);
+.actions > button svg {
+  width: 19px;
 }
 </style>

@@ -1,8 +1,10 @@
+import { weight } from "@/utils/exportText"
 import type {
   DailyActivityPoint,
   GroupDuetStat,
   GroupReactionPair,
   GroupRecapResponse,
+  Highlight,
   LeaderboardEntry,
   PeriodDataSlice,
   StickerStat,
@@ -37,6 +39,8 @@ export interface UserAccumulator {
   totalWordCount: number
   emojiCount: number
   dailyActivity: Map<string, number>
+  hits?: Highlight[]
+  phrases: Map<string, number>
   wordFreq: Map<string, number>
   emojiUsage: Map<string, number>
   reactionsGiven: Map<string, number>
@@ -50,6 +54,10 @@ export interface UserAccumulator {
 
 export interface PeriodAccumulator {
   users: Map<string, UserAccumulator>
+  months: Map<string, Map<string, number>>
+  specials: Record<string, Highlight>
+  responders: Map<string, string | Set<string>>
+  highlights: Highlight[]
   duets: Map<string, number>
   reactionPairs: Map<string, Map<string, number>>
   pollCount: number
@@ -93,6 +101,7 @@ export const createUserAcc = (userId: string): UserAccumulator => ({
   totalWordCount: 0,
   emojiCount: 0,
   dailyActivity: new Map(),
+  phrases: new Map(),
   wordFreq: new Map(),
   emojiUsage: new Map(),
   reactionsGiven: new Map(),
@@ -106,6 +115,10 @@ export const createUserAcc = (userId: string): UserAccumulator => ({
 
 export const createPeriodAcc = (): PeriodAccumulator => ({
   users: new Map(),
+  months: new Map(),
+  specials: {},
+  responders: new Map(),
+  highlights: [],
   duets: new Map(),
   reactionPairs: new Map(),
   pollCount: 0,
@@ -172,6 +185,13 @@ export const serializePeriodSlice = (params: {
   const groupReactionsMap = new Map<string, number>()
   const groupForwardsMap = new Map<string, number>()
 
+  const allPhrases = new Map<string, number>()
+  for (const u of period.users.values()) {
+    for (const [w, n] of u.wordFreq) incMap(groupWordsMap, w, n)
+    for (const [w, n] of u.phrases) if (n >= 2) incMap(allPhrases, w, n)
+  }
+  const ranked = (m: Map<string, number>) =>
+    Object.fromEntries([...m].sort(([a, x], [b, y]) => weight(b) * y - weight(a) * x).slice(0, 40))
   let activeUsersCount = 0
   let totalMessages = 0
   let totalChars = 0
@@ -245,19 +265,18 @@ export const serializePeriodSlice = (params: {
       })
       .filter((d) => d.total > 0)
       .sort((a, b) => b.total - a.total)
-      .slice(0, 5)
+      .slice(0, 15)
 
-    const topWords = topMapEntries(acc.wordFreq, 25)
+    const topWords = ranked(acc.wordFreq)
     const topEmojis = topMapEntries(acc.emojiUsage, 10)
     const topReactionsReceived = topMapEntries(acc.reactionsReceived, 10)
     const topReactionsGiven = topMapEntries(acc.reactionsGiven, 10)
     const topDomains = topMapEntries(acc.domains, 10)
     const topForwarded = topMapEntries(acc.forwardedFrom, 5)
 
-    for (const [w, c] of Object.entries(topWords)) incMap(groupWordsMap, w, c)
     for (const [e, c] of Object.entries(topEmojis)) incMap(groupEmojisMap, e, c)
     for (const [r, c] of Object.entries(topReactionsReceived)) incMap(groupReactionsMap, r, c)
-    for (const [f, c] of Object.entries(topForwarded)) incMap(groupForwardsMap, f, c)
+    for (const [f, c] of acc.forwardedFrom) incMap(groupForwardsMap, f, c)
 
     const uniqueWordCount = acc.wordFreq.size
     totalMessages += acc.totalMessages
@@ -317,6 +336,15 @@ export const serializePeriodSlice = (params: {
       reactions_received: reactionsReceivedTotal,
       top_reactions_given: topReactionsGiven,
       top_reactions_received: topReactionsReceived,
+      best: acc.hits?.[0],
+      otherHits: acc.hits?.slice(1),
+      wordShares: Object.fromEntries(
+        Object.entries(topWords).map(([w, n]) => [
+          w,
+          Math.round((100 * n) / (groupWordsMap.get(w) || n))
+        ])
+      ),
+      phrases: topMapEntries(new Map([...acc.phrases].filter(([, n]) => n >= 2)), 8),
       top_words: topWords,
       top_domains: topDomains,
       top_stickers: topStickers,
@@ -428,9 +456,9 @@ export const serializePeriodSlice = (params: {
     top_duets: topDuets,
     top_forwarded_from: [...groupForwardsMap.entries()]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
+      .slice(0, 10)
       .map(([name, count]) => ({ name, count })),
-    top_words: topMapEntries(groupWordsMap, 20),
+    top_words: ranked(groupWordsMap),
     top_emojis: topMapEntries(groupEmojisMap, 8),
     top_reactions: topMapEntries(groupReactionsMap, 8),
     reaction_pairs: reactionPairs,
@@ -444,5 +472,34 @@ export const serializePeriodSlice = (params: {
     }
   }
 
-  return { users: usersOut, dailyByUser, group }
+  const speakers: NonNullable<PeriodDataSlice["speakers"]> = {}
+  for (const w of Object.keys(group.top_words)) {
+    const people: Array<[string, number]> = []
+    for (const u of period.users.values()) {
+      const count = u.wordFreq.get(w)
+      if (count) people.push([u.userId, count])
+    }
+    speakers[w] = people.sort((a, b) => b[1] - a[1]).slice(0, 6)
+  }
+  const months: Record<string, string> = {}
+  for (const [date, freq] of period.months) {
+    let max = 0
+    for (const [w, n] of freq) {
+      const score = (Math.log1p(n) * weight(w) * n) / ((groupWordsMap.get(w) ?? n) + 8)
+      if (n >= 3 && score > max) {
+        max = score
+        months[date] = w
+      }
+    }
+  }
+  return {
+    users: usersOut,
+    dailyByUser,
+    group,
+    months,
+    speakers,
+    phrases: topMapEntries(allPhrases, 10),
+    specials: period.specials,
+    highlights: period.highlights
+  }
 }

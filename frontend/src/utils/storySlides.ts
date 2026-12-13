@@ -2,6 +2,7 @@ import { getCleanTopWords, getNormalizedDomains } from "@/utils/recap.utils"
 import type { GroupRecapResponse, PeriodDataSlice, UserStats } from "@/types"
 
 export type SLIDE_ID =
+  | "highlights"
   | "intro"
   | "volume"
   | "peak-day"
@@ -12,7 +13,6 @@ export type SLIDE_ID =
   | "duets"
   | "habits"
   | "domains"
-  | "finale"
   | "group-overview"
   | "group-leaders"
   | "group-duets"
@@ -20,7 +20,6 @@ export type SLIDE_ID =
   | "group-words"
   | "group-forwards"
   | "group-media"
-  | "group-finale"
   | "dm-intro"
   | "dm-balance"
   | "dm-speed"
@@ -28,7 +27,6 @@ export type SLIDE_ID =
   | "dm-words"
   | "dm-stickers"
   | "dm-media"
-  | "dm-finale"
 
 export interface SlideThemeConfig {
   topHex: `#${string}`
@@ -38,6 +36,7 @@ export interface SlideThemeConfig {
 }
 
 export const SLIDE_THEMES: Record<SLIDE_ID, SlideThemeConfig> = {
+  highlights: { topHex: "#4735c4", midHex: "#6021aa", bottomHex: "#23145b", backdrop: "rings" },
   intro: { topHex: "#1e88e5", midHex: "#1565c0", bottomHex: "#0b3b75", backdrop: "waves" },
   volume: { topHex: "#d96216", midHex: "#b4430a", bottomHex: "#692103", backdrop: "stripes" },
   "peak-day": { topHex: "#1b47d6", midHex: "#1433a6", bottomHex: "#081759", backdrop: "arches" },
@@ -48,7 +47,6 @@ export const SLIDE_THEMES: Record<SLIDE_ID, SlideThemeConfig> = {
   duets: { topHex: "#a21caf", midHex: "#7e168a", bottomHex: "#4a044e", backdrop: "arches" },
   habits: { topHex: "#0280c2", midHex: "#036499", bottomHex: "#072b45", backdrop: "arches" },
   domains: { topHex: "#4136c7", midHex: "#2e2a7d", bottomHex: "#1a1747", backdrop: "grid" },
-  finale: { topHex: "#122138", midHex: "#0d1829", bottomHex: "#09111f", backdrop: "clean" },
   "group-overview": {
     topHex: "#1c82de",
     midHex: "#135eb5",
@@ -81,15 +79,13 @@ export const SLIDE_THEMES: Record<SLIDE_ID, SlideThemeConfig> = {
     backdrop: "waves"
   },
   "group-media": { topHex: "#7332e6", midHex: "#541eb3", bottomHex: "#2b0d61", backdrop: "clean" },
-  "group-finale": { topHex: "#181d38", midHex: "#11152b", bottomHex: "#0b0e1f", backdrop: "clean" },
   "dm-intro": { topHex: "#e11d48", midHex: "#9f1239", bottomHex: "#4c0519", backdrop: "waves" },
   "dm-balance": { topHex: "#1e88e5", midHex: "#1565c0", bottomHex: "#0b3b75", backdrop: "stripes" },
   "dm-speed": { topHex: "#0e8f6e", midHex: "#09664f", bottomHex: "#043327", backdrop: "waves" },
   "dm-peak": { topHex: "#1b47d6", midHex: "#1433a6", bottomHex: "#081759", backdrop: "arches" },
   "dm-words": { topHex: "#c2410c", midHex: "#9a3412", bottomHex: "#431407", backdrop: "grid" },
   "dm-stickers": { topHex: "#7332e6", midHex: "#541eb3", bottomHex: "#2b0d61", backdrop: "clean" },
-  "dm-media": { topHex: "#4338ca", midHex: "#312e81", bottomHex: "#1e1b4b", backdrop: "waves" },
-  "dm-finale": { topHex: "#122138", midHex: "#0d1829", bottomHex: "#09111f", backdrop: "clean" }
+  "dm-media": { topHex: "#4338ca", midHex: "#312e81", bottomHex: "#1e1b4b", backdrop: "waves" }
 }
 
 export const SUMMARY_THEME: SlideThemeConfig = {
@@ -107,7 +103,9 @@ const countNotableHabits = (s: UserStats): number => {
     s.question_count >= 10,
     s.caps_messages >= 5,
     s.video_count >= 5,
-    s.voice_count >= 3
+    s.edited_count >= 10,
+    (s.voice_duration_seconds || 0) + (s.video_message_duration_seconds || 0) >= 30 ||
+      s.voice_count >= 3
   ]
   return checks.filter(Boolean).length
 }
@@ -124,7 +122,6 @@ export const getVisiblePersonalSlides = (s: UserStats): SLIDE_ID[] => {
   if (s.link_count >= 5 && getNormalizedDomains(s.top_domains, 2).length >= 2) {
     list.push("domains")
   }
-  list.push("finale")
   return list
 }
 
@@ -153,7 +150,6 @@ export const getVisibleGroupSlides = (g: GroupRecapResponse): SLIDE_ID[] => {
     totalAudioSec >= 60 ||
     g.summary.total_edited > 0
   if (hasAnyMedia) list.push("group-media")
-  list.push("group-finale")
   return list
 }
 
@@ -176,6 +172,5 @@ export const getVisibleDmSlides = (slice: PeriodDataSlice): SLIDE_ID[] => {
     totalAudioSec >= 30 ||
     (slice.dmMetrics?.callsCount ?? 0) > 0
   if (hasDmMedia) list.push("dm-media")
-  list.push("dm-finale")
   return list
 }

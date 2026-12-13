@@ -4,8 +4,6 @@ const META_PREFIX = "chat_meta:"
 const ADMIN_CHATS_PREFIX = "admin_chats:"
 const SNAPSHOT_PREFIX = "snapshot:"
 const DM_SNAPSHOT_PREFIX = "dm_snapshot:"
-const SHARE_IMG_PREFIX = "share_img:"
-const SHARE_IMG_TTL_SECONDS = 600
 const USER_AVATAR_PREFIX = "avatar_user:"
 const USER_AVATAR_TTL_SECONDS = 604800
 
@@ -110,23 +108,6 @@ export const putDmSnapshot = async (
 
 export const deleteDmSnapshot = async (kv: KVNamespace, dmId: string): Promise<void> => {
   await kv.delete(`${DM_SNAPSHOT_PREFIX}${dmId}`)
-}
-
-export const putTempShareImage = async (
-  kv: KVNamespace,
-  shareId: string,
-  bytes: ArrayBuffer
-): Promise<void> => {
-  await kv.put(`${SHARE_IMG_PREFIX}${shareId}`, bytes, {
-    expirationTtl: SHARE_IMG_TTL_SECONDS
-  })
-}
-
-export const getTempShareImage = async (
-  kv: KVNamespace,
-  shareId: string
-): Promise<ArrayBuffer | null> => {
-  return await kv.get(`${SHARE_IMG_PREFIX}${shareId}`, "arrayBuffer")
 }
 
 export const putUserSyncedAvatar = async (

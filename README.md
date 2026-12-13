@@ -22,9 +22,10 @@ Telegram Mini App & Bot that turns Telegram Desktop chat exports (`result.json` 
    cd frontend && npm install
    cd ../worker && npm install
    ```
-2. Configure bot token in root `.env` (from `.env.example`) and `worker/.dev.vars`:
+2. Configure a separate development bot in the ignored `worker/.dev.vars` file. The launcher verifies its username before updating the webhook and menu. It does not use the root bot token.
    ```env
-   TELEGRAM_BOT_TOKEN=your_bot_token_here
+   TELEGRAM_BOT_TOKEN=your_dev_bot_token_here
+   BOT_USERNAME=your_dev_bot_username
    ```
 3. Run locally with Cloudflare Tunnel (`cloudflared` required in `PATH`):
    ```bash

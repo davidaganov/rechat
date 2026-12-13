@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import {
+  isLocalChat,
+  listLocalGroups,
+  readLocalGroup,
+  deleteLocalGroup
+} from "@/services/localRecaps"
+import { normalizeExportChatId } from "@/services/exportParser.service"
 import WebApp from "@twa-dev/sdk"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
@@ -18,6 +25,8 @@ const isBooting = ref(true)
 const activeScreen = ref<APP_SCREEN>("hub")
 const recapInitialView = ref<"stories" | "summary">("stories")
 
+const localGroups = ref<SavedChatVaultItem[]>([])
+const allItems = computed(() => [...localGroups.value, ...vaultItems.value])
 const vaultItems = ref<SavedChatVaultItem[]>([])
 const chatMetaMap = ref<Record<string, ChatMeta & { is_admin?: boolean }>>({})
 const decryptedCache = new Map<string, ChatRecapSnapshot>()
@@ -211,6 +220,7 @@ const bootstrap = async () => {
     }
     const [, loadedVault] = await Promise.all([waitForFonts(), chatVaultService.loadItems()])
     vaultItems.value = loadedVault
+    localGroups.value = await listLocalGroups(currentUser.value.id).catch(() => [])
 
     const startParam = recapService.parseStartParam(getRawStartParam())
     if (startParam?.action === "open_with_key") {
@@ -228,7 +238,10 @@ const bootstrap = async () => {
       }
       bannerInfo.value = t("errors.keyMissingSave")
     } else if (startParam?.action === "upload") {
-      initialUploadChatId.value = startParam.chatId
+      initialUploadChatId.value =
+        localGroups.value.find((item) =>
+          normalizeExportChatId(item.chatId.slice(6), startParam.chatId)
+        )?.chatId || startParam.chatId
     }
 
     await refreshAllMetas(loadedVault)
@@ -240,6 +253,10 @@ const bootstrap = async () => {
 }
 
 const handleOpenFromHub = (chatId: string, view: "stories" | "summary") => {
+  if (isLocalChat(chatId)) {
+    void openLocalGroup(chatId, view)
+    return
+  }
   const item = vaultItems.value.find((v) => v.chatId === chatId)
   if (!item) {
     bannerError.value = t("errors.keyNotFound")
@@ -249,6 +266,7 @@ const handleOpenFromHub = (chatId: string, view: "stories" | "summary") => {
 }
 
 const handleUploadedChat = async (payload: {
+  localId?: string
   chatId: string
   key: string
   title: string
@@ -272,6 +290,26 @@ const handleUploadedChat = async (payload: {
     peerUserId: dmPeer?.userId,
     peerName: dmPeer?.name
   })
+
+  const localId = payload.localId
+  if (
+    payload.kind === "group" &&
+    localId &&
+    localId === "local_" + payload.snapshot.exportChatId &&
+    normalizeExportChatId(payload.snapshot.exportChatId, payload.chatId)
+  ) {
+    initialUploadChatId.value = ""
+    if (chatVaultService.hasLocalKey(payload.chatId, payload.key)) {
+      try {
+        await deleteLocalGroup(currentUser.value.id, localId)
+        localGroups.value = localGroups.value.filter((item) => item.chatId !== localId)
+      } catch {
+        bannerError.value = t("upload.keepLocal")
+      }
+    } else {
+      bannerError.value = t("upload.keepLocal")
+    }
+  }
   if (payload.kind === "dm") {
     chatMetaMap.value = {
       ...chatMetaMap.value,
@@ -298,6 +336,11 @@ const handleUploadedChat = async (payload: {
 const handleDeleteChat = async (chatId: string, remoteAlso: boolean) => {
   bannerError.value = ""
   try {
+    if (isLocalChat(chatId)) {
+      await deleteLocalGroup(currentUser.value.id, chatId)
+      localGroups.value = localGroups.value.filter((item) => item.chatId !== chatId)
+      return
+    }
     if (remoteAlso) {
       if (chatId.startsWith("dm_")) {
         await recapService.deleteDmSnapshot(chatId)
@@ -315,7 +358,34 @@ const handleDeleteChat = async (chatId: string, remoteAlso: boolean) => {
   }
 }
 
+const openLocalGroup = async (chatId: string, view: "stories" | "summary") => {
+  bannerError.value = ""
+  openingChatId.value = chatId
+  try {
+    const snapshot = await readLocalGroup(currentUser.value.id, chatId)
+    if (openingChatId.value !== chatId) return
+    setActiveChatContext(chatId, snapshot.assets || {})
+    activeSnapshot.value = snapshot
+    activeChatMeta.value = null
+    recapInitialView.value = view
+    activeScreen.value = "recap"
+    WebApp.BackButton.show()
+  } catch {
+    bannerError.value = t("errors.openDecryptFailed")
+  } finally {
+    if (openingChatId.value === chatId) openingChatId.value = ""
+  }
+}
+const handleLocalSaved = (item: SavedChatVaultItem) => {
+  localGroups.value = [item, ...localGroups.value.filter((v) => v.chatId !== item.chatId)]
+  void openLocalGroup(item.chatId, "stories")
+}
+
 const handleBackToHub = () => {
+  if (!activeChatMeta.value) {
+    activeSnapshot.value = null
+    setActiveChatContext("", {})
+  }
   activeScreen.value = "hub"
   try {
     WebApp.BackButton.hide()
@@ -356,7 +426,7 @@ onBeforeUnmount(() => {
   <template v-if="!isBooting">
     <HomeHubPage
       v-if="activeScreen === 'hub' || !activeSnapshot"
-      :vault-items="vaultItems"
+      :vault-items="allItems"
       :chat-meta-map="chatMetaMap"
       :current-user="currentUser"
       :opening-chat-id="openingChatId"
@@ -364,6 +434,7 @@ onBeforeUnmount(() => {
       :banner-error="bannerError"
       :banner-info="bannerInfo"
       @open-chat="handleOpenFromHub"
+      @local-saved="handleLocalSaved"
       @uploaded-chat="handleUploadedChat"
       @delete-chat="handleDeleteChat"
     />

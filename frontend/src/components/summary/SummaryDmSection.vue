@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WordLab from "@/components/stories/WordLab.vue"
+import SummaryTile from "./SummaryTile.vue"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
@@ -30,7 +32,9 @@ const dm = computed(() =>
   })
 )
 
-const topWords = computed(() => getCleanTopWords(props.slice.group.top_words, 8))
+const topWords = computed(() =>
+  getCleanTopWords(props.slice.group.top_words, Infinity).sort((a, b) => b[1] - a[1])
+)
 const topReactions = computed(() => mapReactions(props.slice.group.top_reactions, 5))
 const topStickers = computed(() => (props.slice.group.top_stickers || []).slice(0, 4))
 const totalAudioSec = computed(
@@ -49,7 +53,13 @@ const signatureColumns = computed(() =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 pb-10">
+  <SummaryTile
+    topic="activity"
+    :total="dm.totalMessages"
+    :points="slice.group.daily_timeline"
+    :title="dm.self.name + ' × ' + dm.peer.name"
+    :period="periodLabel"
+  >
     <section class="rounded-[28px] bg-gradient-to-br from-[#be123c] to-[#881337] p-5 shadow-xl">
       <div class="mb-4 flex items-center gap-3">
         <div class="flex shrink-0 items-center -space-x-2.5">
@@ -99,7 +109,30 @@ const signatureColumns = computed(() =>
         </div>
       </div>
     </section>
-
+    <section
+      v-if="props.slice.group.daily_timeline.length >= 2"
+      class="rounded-3xl bg-white/[0.07] p-5"
+    >
+      <div class="font-display mb-3 text-sm font-bold">
+        {{ t("summary.personal.activityDynamics") }}
+      </div>
+      <ActivityChart
+        :points="props.slice.group.daily_timeline"
+        bar-color-class="bg-white/30"
+        peak-color-class="bg-[#ffeb3b]"
+        height-class="h-36"
+      />
+    </section>
+  </SummaryTile>
+  <SummaryTile
+    v-if="dm.totalMessages"
+    topic="duet"
+  >
+    <template #preview>
+      <span>{{ dm.selfPct }}%</span>
+      <small>/</small>
+      <span>{{ dm.peerPct }}%</span>
+    </template>
     <section class="grid grid-cols-2 gap-3">
       <div class="rounded-3xl bg-[#0e7c61] p-4">
         <div class="text-xs font-semibold text-white/80">
@@ -147,43 +180,20 @@ const signatureColumns = computed(() =>
         </div>
       </div>
     </section>
-
-    <section
-      v-if="props.slice.group.daily_timeline.length >= 2"
-      class="rounded-3xl bg-white/[0.07] p-5"
-    >
-      <div class="font-display mb-3 text-sm font-bold">
-        {{ t("summary.personal.activityDynamics") }}
-      </div>
-      <ActivityChart
-        :points="props.slice.group.daily_timeline"
-        bar-color-class="bg-white/30"
-        peak-color-class="bg-[#ffeb3b]"
-        height-class="h-36"
-      />
-    </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="topWords.length"
+    topic="words"
+  >
+    <template #preview>
+      <span class="truncate">{{ topWords[0]?.[0] }}</span>
+      <small>×{{ topWords[0]?.[1] }}</small>
+    </template>
     <section
       v-if="topWords.length"
       class="rounded-3xl bg-[#9a3412] p-5"
     >
-      <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">
-        {{ t("dmSlides.words.title") }}
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <span
-          v-for="([word, count], idx) in topWords"
-          :key="word"
-          class="font-display inline-flex items-baseline gap-1.5 rounded-2xl px-3.5 py-1.5 font-bold"
-          :class="
-            idx === 0 ? 'bg-[#ffeb3b] text-base text-[#431407]' : 'bg-black/25 text-sm text-white'
-          "
-        >
-          <span>{{ word }}</span>
-          <span class="text-[11px] tabular-nums opacity-75">{{ formatNumber(count) }}</span>
-        </span>
-      </div>
-
+      <WordLab :slice="slice" />
       <div
         v-if="signatureColumns.length"
         class="mt-3 grid gap-2.5"
@@ -213,9 +223,71 @@ const signatureColumns = computed(() =>
         </div>
       </div>
     </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="topReactions.length"
+    topic="reactions"
+  >
+    <template #preview>
+      <span
+        v-for="item in topReactions.slice(0, 3)"
+        :key="item.key"
+      >
+        {{ item.emoji }}
+      </span>
+    </template>
+    <section class="p-4">
+      <div
+        v-if="topReactions.length"
+        class="flex flex-wrap gap-2"
+      >
+        <div
+          v-for="item in topReactions"
+          :key="item.key"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-black/25 px-3 py-1.5"
+        >
+          <StickerPlayer
+            v-if="item.stickerFile"
+            :file="item.stickerFile"
+            :emoji="item.emoji"
+            size-class="w-5 h-5"
+          />
+          <span
+            v-else
+            class="text-lg leading-none"
+          >
+            {{ item.emoji }}
+          </span>
+          <span class="font-display text-xs font-bold tabular-nums">{{ item.count }}</span>
+        </div>
+      </div>
+    </section>
+  </SummaryTile>
+  <SummaryTile
+    v-if="topStickers.length || callsCount || totalAudioSec"
+    topic="media"
+  >
+    <template #preview>
+      <StickerPlayer
+        v-for="st in topStickers.slice(0, 3)"
+        :key="st.file"
+        :file="st.file"
+        :emoji="st.emoji"
+        size-class="size-8"
+      />
+      <span
+        v-if="!topStickers.length"
+        class="truncate text-base"
+      >
+        {{
+          totalAudioSec
+            ? formatDuration(totalAudioSec)
+            : t("dmSlides.media.callsLabel") + " · " + callsCount
+        }}
+      </span>
+    </template>
     <section
-      v-if="topStickers.length || topReactions.length || totalAudioSec > 0"
+      v-if="topStickers.length || callsCount || totalAudioSec > 0"
       class="flex flex-col gap-3.5 rounded-3xl bg-[#541eb3] p-5"
     >
       <div
@@ -256,31 +328,6 @@ const signatureColumns = computed(() =>
           <span class="font-display text-[11px] font-bold tabular-nums">×{{ st.count }}</span>
         </div>
       </div>
-
-      <div
-        v-if="topReactions.length"
-        class="flex flex-wrap gap-2"
-      >
-        <div
-          v-for="item in topReactions"
-          :key="item.key"
-          class="inline-flex items-center gap-1.5 rounded-2xl bg-black/25 px-3 py-1.5"
-        >
-          <StickerPlayer
-            v-if="item.stickerFile"
-            :file="item.stickerFile"
-            :emoji="item.emoji"
-            size-class="w-5 h-5"
-          />
-          <span
-            v-else
-            class="text-lg leading-none"
-          >
-            {{ item.emoji }}
-          </span>
-          <span class="font-display text-xs font-bold tabular-nums">{{ item.count }}</span>
-        </div>
-      </div>
     </section>
-  </div>
+  </SummaryTile>
 </template>

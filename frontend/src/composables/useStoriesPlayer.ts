@@ -2,7 +2,11 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import type { Ref } from "vue"
 import WebApp from "@twa-dev/sdk"
 
-export const useStoriesPlayer = (totalSlides: Ref<number>, durationMs = 7500) => {
+export const useStoriesPlayer = (
+  totalSlides: Ref<number>,
+  durationMs = 7500,
+  onFinish?: () => void
+) => {
   const currentIndex = ref(0)
   const progress = ref(0)
   const isPaused = ref(false)
@@ -42,6 +46,7 @@ export const useStoriesPlayer = (totalSlides: Ref<number>, durationMs = 7500) =>
     } else {
       progress.value = 1
       isPaused.value = true
+      onFinish?.()
     }
   }
 
@@ -67,13 +72,7 @@ export const useStoriesPlayer = (totalSlides: Ref<number>, durationMs = 7500) =>
     if (!isPaused.value && totalSlides.value > 0) {
       const delta = now - lastTimestamp
       progress.value = Math.min(1, progress.value + delta / durationMs)
-      if (progress.value >= 1) {
-        if (currentIndex.value < totalSlides.value - 1) {
-          goTo(currentIndex.value + 1)
-        } else {
-          isPaused.value = true
-        }
-      }
+      if (progress.value >= 1) next()
     }
     lastTimestamp = now
     rafId = requestAnimationFrame(tick)

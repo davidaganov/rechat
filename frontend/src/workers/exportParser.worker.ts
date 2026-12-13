@@ -49,6 +49,8 @@ const bytesToBase64 = (buffer: ArrayBuffer): string => {
 }
 
 const collectStickerPathsFromSlice = (slice: PeriodDataSlice, out: Set<string>): void => {
+  for (const h of [...(slice.highlights || []), ...Object.values(slice.specials || {})])
+    if (h.file) out.add(h.file)
   for (const s of slice.group.top_stickers) {
     if (s.file) out.add(s.file)
   }
@@ -64,6 +66,8 @@ const collectStickerPathsFromSlice = (slice: PeriodDataSlice, out: Set<string>):
   }
   const rankedUsers = Object.values(slice.users).sort((a, b) => b.total_messages - a.total_messages)
   for (const user of rankedUsers) {
+    for (const hit of user.otherHits ?? []) if (hit.file) out.add(hit.file)
+    if (user.best?.file) out.add(user.best.file)
     for (const s of user.top_stickers.slice(0, 4)) {
       if (s.file) out.add(s.file)
     }
@@ -301,7 +305,7 @@ const toRawMessage = (obj: Record<string, unknown>): RawTelegramMessage => ({
 self.onmessage = async (event: MessageEvent<ExportParseInput>): Promise<void> => {
   const input = event.data
   try {
-    const aggregator = new ExportAggregator()
+    const aggregator = new ExportAggregator(input.excerpts === true)
     let messagesProcessed = 0
     let bytesRead = 0
     let resultStream: ReadableStream<Uint8Array>

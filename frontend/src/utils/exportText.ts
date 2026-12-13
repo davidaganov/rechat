@@ -1,11 +1,57 @@
 import { eng, rus, ukr } from "stopword"
 import type { RawTelegramMessage } from "@/types"
 
-const EXTRA_STOP_WORDS = ["ибо", "чет", "чёт", "ещё", "еще", "щас", "сча", "чо", "чё", "че", "всё"]
+const EXTRA_STOP_WORDS = ["ибо", "ещё", "еще", "всё", "как"]
+const fillers = new Set(
+  "чет чёт щас сча чо чё че просто кстати типа короче вообще прям ну реально блин значит ладно".split(
+    " "
+  )
+)
+export const weight = (word: string) => (fillers.has(word) ? 0.12 : 1)
 
-const STOP_WORDS = new Set<string>([...eng, ...rus, ...ukr, ...EXTRA_STOP_WORDS])
+const STOP_WORDS = new Set<string>(
+  [...eng, ...rus, ...ukr, ...EXTRA_STOP_WORDS].filter((w) => !fillers.has(w))
+)
 
 export const isStopWord = (rawWord: string): boolean => STOP_WORDS.has(rawWord.trim().toLowerCase())
+
+// Keep short expressions with a meaningful word, even when the other words are stop words.
+const genericPhrases = new Set([
+  "я думаю",
+  "не знаю",
+  "я не знаю",
+  "на самом деле",
+  "дело в том",
+  "потому что",
+  "не могу",
+  "мне кажется",
+  "как дела"
+])
+export const phraseWeight = (tokens: string[]) => {
+  let content = 0
+  for (const token of tokens) {
+    if (
+      token.length > 1 &&
+      !STOP_WORDS.has(token) &&
+      !fillers.has(token) &&
+      !isLaughterOrNoiseWord(token)
+    )
+      content++
+  }
+  if (!content || genericPhrases.has(tokens.join(" "))) return 0
+  return content >= 2 ? 1 : 0.65
+}
+
+export const rankedPhrases = (phrases?: Record<string, number>) =>
+  Object.entries(phrases ?? {})
+    .map(([phrase, count]) => ({
+      phrase,
+      count,
+      score: count * phraseWeight(phrase.toLowerCase().split(/\s+/))
+    }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || b.count - a.count)
+    .map(({ phrase, count }) => [phrase, count] as const)
 
 const URL_REGEX = /https?:\/\/\S+/gi
 const COMMAND_REGEX = /\/\w+/g
@@ -61,6 +107,7 @@ export interface TextMetricsSummary {
   hasExclamation: boolean
   isCaps: boolean
   emojis: string[]
+  tokens: string[]
   words: string[]
 }
 
@@ -81,7 +128,8 @@ export const extractPlainTextAndLinks = (
         links.push(ent.href || part)
       }
     }
-    return { text, links }
+    if (text.trim()) return { text, links }
+    text = ""
   }
 
   if (typeof msg.text === "string") {
@@ -125,13 +173,13 @@ export const analyzeMessageText = (text: string): TextMetricsSummary => {
     .toLowerCase()
     .replace(PUNCT_REGEX, " ")
 
-  const words = cleanedForWords
-    .split(/\s+/)
-    .filter(
-      (w) => w.length > 1 && !/^\d+$/.test(w) && !STOP_WORDS.has(w) && !isLaughterOrNoiseWord(w)
-    )
+  const tokens = cleanedForWords.match(/[\p{L}]+/gu) ?? []
+  const words = tokens.filter(
+    (w) => w.length > 1 && !/^\d+$/.test(w) && !STOP_WORDS.has(w) && !isLaughterOrNoiseWord(w)
+  )
 
   return {
+    tokens,
     charCount: text.length,
     hasQuestion: text.includes("?"),
     hasExclamation: text.includes("!"),

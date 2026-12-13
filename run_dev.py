@@ -20,13 +20,13 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 ROOT_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 WORKER_DIR = ROOT_DIR / "worker"
 
-load_dotenv(ROOT_DIR / ".env")
+DEV_VARS = WORKER_DIR / ".dev.vars"
 
 TUNNEL_URL_RE = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
 
@@ -132,7 +132,17 @@ def configure_telegram_endpoints(bot_token: str, tunnel_url: str) -> None:
 
 
 def main() -> None:
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    config = dotenv_values(DEV_VARS)
+    bot_token = (config.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    username = (config.get("BOT_USERNAME") or "").strip()
+    if not bot_token or not re.fullmatch(r"[a-zA-Z0-9_]+", username):
+        sys.exit("Set TELEGRAM_BOT_TOKEN and BOT_USERNAME (without @) in worker/.dev.vars")
+    if username.lower() == "tg_rechat_bot":
+        sys.exit("Refusing to redirect the production bot to a local tunnel.")
+    info = call_telegram_api(bot_token, "getMe", {}, quiet=True) or {}
+    if info.get("result", {}).get("username", "").lower() != username.lower():
+        sys.exit("Cannot verify dev bot. Check network and worker/.dev.vars.")
+    print(f"[ReChat] Local bot: @{username}", flush=True)
     port = os.getenv("WRANGLER_PORT", "8787").strip() or "8787"
 
     if not shutil.which("cloudflared"):
@@ -143,7 +153,11 @@ def main() -> None:
     npx_bin = "npx.cmd" if os.name == "nt" else "npx"
 
     print("[ReChat] Building frontend bundle...", flush=True)
-    build_res = subprocess.run([npm_bin, "run", "build"], cwd=str(FRONTEND_DIR))
+    build_res = subprocess.run(
+        [npm_bin, "run", "build"],
+        cwd=str(FRONTEND_DIR),
+        env={**os.environ, "VITE_BOT_USERNAME": username},
+    )
     if build_res.returncode != 0:
         print("[ReChat] Error: frontend build failed.", file=sys.stderr)
         sys.exit(build_res.returncode)
@@ -218,6 +232,9 @@ def main() -> None:
             npx_bin,
             "wrangler",
             "dev",
+            "--local",
+            "--var",
+            f"BOT_USERNAME:{username}",
             "--port",
             port,
             "--ip",

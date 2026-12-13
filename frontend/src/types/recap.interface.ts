@@ -42,7 +42,27 @@ export interface DmPairMetrics {
   callsLongestSeconds?: number
 }
 
+export interface Highlight {
+  id: string
+  author: string
+  date: string
+  kind: string
+  duration?: number
+  file?: string
+  emoji?: string
+  time?: string
+  quoteHidden?: boolean
+  excerpt?: string
+  total: number
+  reactions: Record<string, number>
+  replies?: number
+}
 export interface PeriodDataSlice {
+  specials?: Record<string, Highlight>
+  highlights?: Highlight[]
+  months?: Record<string, string>
+  speakers?: Record<string, Array<[string, number]>>
+  phrases?: Record<string, number>
   users: Record<string, UserStats>
   dailyByUser: Record<string, DailyActivityPoint[]>
   group: GroupRecapResponse
@@ -53,6 +73,7 @@ export interface ChatRecapSnapshot {
   version: number
   chatName: string
   exportChatId: string
+  excerptsEnabled?: boolean
   chatKind?: "group" | "dm"
   dmParticipants?: DmParticipantInfo[]
   availableYears: number[]
@@ -146,6 +167,11 @@ export interface UserStats {
   reactions_received: number
   top_reactions_given: Record<string, number>
   top_reactions_received: Record<string, number>
+  wordShares?: Record<string, number>
+  signature?: Record<string, number>
+  phrases?: Record<string, number>
+  otherHits?: Highlight[]
+  best?: Highlight
   top_words: Record<string, number>
   top_domains: Record<string, number>
   top_stickers: StickerStat[]
@@ -255,6 +281,7 @@ export interface MediaFileEntry {
 export type ExportParseInput =
   | {
       kind: "folder"
+      excerpts?: boolean
       expectedKind: "group" | "dm"
       currentUserId?: number
       resultFile: File
@@ -262,6 +289,7 @@ export type ExportParseInput =
     }
   | {
       kind: "zip"
+      excerpts?: boolean
       expectedKind: "group" | "dm"
       currentUserId?: number
       archiveFile: File

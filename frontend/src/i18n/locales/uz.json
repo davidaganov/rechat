@@ -1,4 +1,45 @@
 {
+  "extra": {
+    "chats": "Chatlar",
+    "profile": "Profilim",
+    "battle": "Chat jangi",
+    "window": "14 kunlik xabarlar",
+    "hide": "Nomlar va suhbatdoshlarni yashirish",
+    "skipped": "Takroriy, yopiq yoki xabarlaringiz yo‘q",
+    "compare": "Men turli chatlarda",
+    "people": "Top duetlar · chatlar va javoblar",
+    "chat": "Chat nomi",
+    "sticker": "Stiker",
+    "duet": "Duet",
+    "emoji": "Emoji",
+    "voice": "Ovozli xabarlar",
+    "photos": "Rasmlar",
+    "chart": "Oylar bo‘yicha",
+    "peak": "Cho‘qqi",
+    "links": "Havolalar",
+    "streak": "Kunlar ketma-ketligi",
+    "edits": "Tahrirlar",
+    "omit": "So‘zlarni yashirish",
+    "tap": "So‘zni bosing",
+    "reset": "So‘zlarni qaytarish",
+    "signature": "Boshqalardan ko‘proq · taxmin",
+    "phrases": "Ko‘p ishlatilgan iboralar",
+    "months": "Oylar bo‘yicha so‘zlar",
+    "highlights": "Chat xitlari",
+    "best": "Mashhur xabarlaringiz",
+    "noQuotes": "Matn saqlanmagan. Chatni yangilashda “Chatdan iqtiboslar qo‘shish”ni yoqing.",
+    "open": "Chatda",
+    "photo": "Rasm",
+    "video_file": "Video",
+    "video_message": "Video xabar",
+    "voice_message": "Ovozli xabar",
+    "animation": "GIF",
+    "text": "Xabar",
+    "poll": "So‘rovnoma",
+    "file": "Fayl",
+    "consent": "Natijalarni ko‘ra oladiganlar chat va har bir muallifning mashhur xabarlaridan 180 belgigacha o‘qiy oladi.",
+    "messagesPeriod": "davr ichidagi xabar"
+  },
   "common": {
     "close": "Yopish",
     "back": "Chatlar roʻyxatiga",
@@ -10,8 +51,7 @@
     "allTime": "Barcha vaqt",
     "yearLabel": "{year}-yil",
     "period": "Davr",
-    "share": "Ulashish",
-    "copiedCheck": "Nusxalandi ✓"
+    "copiedCheck": "Nusxalandi"
   },
   "units": {
     "secShort": "s",
@@ -43,15 +83,24 @@
     "watch": "Koʻrish",
     "list": "Roʻyxat",
     "shareLink": "Havolani ulashish",
-    "linkCopied": "Havola nusxalandi ✓",
+    "linkCopied": "Havola nusxalandi",
     "update": "Yangilash",
     "delete": "Oʻchirish",
     "deleteFromServerConfirm": "Serverdan oʻchirilsinmi?",
     "removeConfirm": "Olib tashlansinmi?",
-    "emptyState": "Hozircha ochiq chatlaringiz yoʻq. Botni chatingizga qoʻshing yoki chat adminidan taklif havolasini oching.",
+    "emptyState": "Natijalarni botsiz ko‘rish yoki bot bilan umumiy havola yaratish uchun qo‘shish tugmasini bosing.",
     "copyLinkPrompt": "Chat aʼzolari uchun havolani nusxalang:",
     "infoFooter": "Maxfiylik",
-    "supportFooter": "Qoʻllab-quvvatlash ⭐"
+    "supportFooter": "Qoʻllab-quvvatlash",
+    "search": "Chatlarni qidirish",
+    "actions": "Amallar",
+    "done": "Tayyor",
+    "selectAll": "Hammasi",
+    "clear": "Bekor qilish",
+    "compare": "Taqqoslash",
+    "wordSource": "Tanlangan chatlarning saqlangan so‘z reytinglari yig‘indisi.",
+    "pickChats": "Taqqoslash uchun chatlarni tanlang.",
+    "noStats": "Shaxsiy statistikangiz hali mavjud emas."
   },
   "upload": {
     "title": "Chat qoʻshish",
@@ -59,31 +108,32 @@
     "addedDesc": "Chat aʼzolari oʻz yakunlarini koʻrishi uchun ushbu havolani yuboring",
     "copy": "Nusxalash",
     "openRecap": "Yakunlarni ochish",
-    "step1": "1. Chatni tanlang",
     "refreshList": "Roʻyxatni yangilash",
     "checking": "Tekshirilmoqda...",
-    "hasSnapshotUpdate": "Maʼlumot bor (yangilash mumkin)",
-    "readyToUpload": "Yuklashga tayyor",
-    "noOtherChatHint": "Boshqa chat koʻrinmayaptimi? Unda",
-    "orInline": "yozing yoki",
-    "addBotInline": "botni qoʻshing",
-    "emptyHintLead": "Chat bu yerda chiqishi uchun:",
-    "emptyHintMid": "ni chatga qoʻshing yoki u yerda",
-    "emptyHintTail": "yuboring.",
     "supergroupHint": "Superguruhlarda aʼzolar yakunlarni ochishi uchun botga admin maqomini berish kerak (barcha huquqlarni oʻchirib qoʻyish mumkin).",
-    "addBotButton": "+ Botni chatga qoʻshish",
+    "addBotButton": "Botni chatga qoʻshish",
     "kindGroup": "Guruh",
+    "local": "Botsiz guruh",
+    "connect": "Botni ulash",
+    "connectHint": "Umumiy natijalar mahalliy nusxa o‘rnini egallaydi. Havolali a’zolar natijalarni ko‘radi.",
+    "dropQuotes": "Iqtiboslar o‘chirilsa, saqlangan parchalar yo‘qoladi.",
+    "keepLocal": "Natijalar e’lon qilindi, lekin mahalliy nusxa qoldi. Havolani saqlang.",
+    "connectSteps": "Botni aynan shu guruhga qo‘shing va ro‘yxatni yangilang. Admin huquqlari kerak.",
+    "publish": "Havola yaratish",
+    "replace": "Almashtirish va ulashish",
+    "replaceHint": "Avvalgi natijalar almashtiriladi. Eski havolalar ishlamasligi mumkin.",
+    "unmatched": "Guruh ID tasdiqlanmadi. Ulashib bo‘lmaydi.",
+    "localHint": "Natijalar faqat shu qurilmada saqlanadi. Ularni ulashib bo‘lmaydi.",
+    "localBadge": "Qurilmada",
+    "localError": "Natijalar saqlanmadi. Qurilmadagi bo‘sh joyni tekshiring.",
+    "shared": "Botli guruh",
+    "sharedHint": "A’zolar havola orqali ko‘rishadi. Admin huquqlari kerak.",
+    "localNote": "Natijalar faqat shu qurilmada saqlanadi. Ularni ulashib bo‘lmaydi.",
+    "localQuotes": "Iqtiboslar shu qurilmada natijalar bilan birga saqlanadi.",
     "kindDm": "Shaxsiy chat",
-    "dmPrivacyNote": "Yakunlarga faqat siz va suhbatdoshingiz maxfiy havola orqali kira olasiz (Saqlangan xabarlar qoʻllab-quvvatlanmaydi).",
-    "stepDmExport": "Telegram Desktopʼdan eksport",
-    "step2": "2. Telegram Desktopʼdan eksport",
+    "dmPrivacyNote": "Havolani faqat ikkingiz ocha olasiz.",
     "formatLabel": "Format:",
-    "formatHint": "(eksport papkasi yoki .zip arxiv)",
-    "stickersHintLead": "Faqat",
-    "stickersHintAccent": "«Stikerlar»",
-    "stickersHintTail": "ni belgilang, qolgani shart emas",
     "chooseFolder": "Papka tanlash",
-    "archive": "Arxiv",
     "selectChatFirst": "Avval roʻyxatdan chatni tanlang",
     "onlyZipError": "Faqat eksport papkasi yoki .zip arxiv qoʻllab-quvvatlanadi",
     "noResultJsonError": "result.json fayli topilmadi. Telegram eksport papkasi yoki .zip arxivni tanlang.",
@@ -95,7 +145,20 @@
     "progressStickers": "Stikerlar shifrlangan paketga joylanmoqda...",
     "progressEncrypting": "Maʼlumotlar shifrlanmoqda (AES-256-GCM)...",
     "progressUploading": "Shifrlangan paket yuklanmoqda...",
-    "copyPrompt": "Havolani nusxalang:"
+    "copyPrompt": "Havolani nusxalang:",
+    "groups": "Guruhlar",
+    "pick": "Chatni tanlang",
+    "files": "Eksportni yuklang",
+    "processing": "Natijalar tayyorlanmoqda",
+    "back": "Orqaga",
+    "missing": "Guruh ko‘rinmayaptimi?",
+    "command": "Bot guruhda bo‘lsa, quyidagini yuboring",
+    "how": "Chatni qanday eksport qilaman?",
+    "guide1": "Telegram Desktop’da chatni ochib, ⋯ → Chat tarixini eksport qilishni tanlang.",
+    "guide2": "HTML o‘rniga JSON tanlang. Faqat stikerlarni qoldiring.",
+    "guide3": "Eksportdan so‘ng result.json joylashgan papkani yoki ZIP arxivini tanlang.",
+    "quotes": "Chatdan iqtiboslar qo‘shish",
+    "zip": "ZIP arxivini tanlash"
   },
   "errors": {
     "parserWorker": "Fon parseri xatosi",
@@ -125,15 +188,6 @@
     "parseGeneric": "Chat eksportini oʻqib boʻlmadi",
     "snapshotTooLarge": "Shifrlangan yakun saqlash uchun juda katta. Eksportni ogʻir stikerlarsiz yuklab koʻring."
   },
-  "share": {
-    "sentToChat": "Chatga yuborildi ✓",
-    "sentToBotDm": "Rasm {'@'}tg_rechat_bot chatiga yuborildi ✓",
-    "savedLocally": "Rasm saqlandi",
-    "failed": "Rasmni yuborib boʻlmadi",
-    "personalCaption": "📊 Chatdagi shaxsiy yakunlarim · {'@'}tg_rechat_bot",
-    "groupCaption": "📊 {target} yakunlari · {'@'}tg_rechat_bot",
-    "groupCaptionDefault": "chat"
-  },
   "chart": {
     "byMonths": "Oylar boʻyicha",
     "recentDays": "Oxirgi faol kunlar"
@@ -151,11 +205,24 @@
     "noPersonalDesc": "Telegram IDʼingiz ushbu eksportda topilmadi. Umumiy chat tarixini koʻring.",
     "openGroupButton": "Chat tarixini ochish"
   },
+  "storyDetails": {
+    "video": "Kamera!",
+    "reply": "Doim aloqada",
+    "streak": "Jonli monolog",
+    "edited": "Yana bir tahrir",
+    "voice": "Chat podkasti",
+    "photos": "Fotoalbom",
+    "questions": "Savol bor",
+    "caps": "BALANDROQ",
+    "speaker": "Eng ko‘p",
+    "share": "Chatdagi ulushingiz",
+    "phrase": "Takroriy ibora"
+  },
   "slides": {
     "intro": {
       "topLine": "Chatingiz",
       "bottomLine": "raqamlarda",
-      "cta": "Ketdik →"
+      "cta": "Ketdik"
     },
     "volume": {
       "leaderBadge": "Chat yetakchisi · #1 oʻrin",
@@ -194,8 +261,8 @@
       "subtitle": "Eng koʻp yozishgan insoningiz",
       "topCompanion": "#1 suhbatdosh",
       "mutualSuffix": "oʻzaro {word}",
-      "youArrow": "Siz → {count}",
-      "arrowYou": "{count} ← Sizga"
+      "youArrow": "Siz {arrow} {count}",
+      "arrowYou": "{count} {arrow} Sizga"
     },
     "habits": {
       "title": "Chatdagi uslub",
@@ -214,16 +281,6 @@
       "linksWord": "havola",
       "topSource": "#1 manba",
       "times": "marta"
-    },
-    "finale": {
-      "member": "Ishtirokchi",
-      "messagesPeriod": "davr ichidagi xabar",
-      "rankBadge": "#{rank}-oʻrin",
-      "streak": "Strik",
-      "reactions": "Reaksiya",
-      "words": "Soʻz",
-      "topWords": "Top soʻzlar",
-      "peakActivity": "Faollik choʻqqisi"
     },
     "groupOverview": {
       "subtitle": "Chat tarixi · {period}",
@@ -275,16 +332,6 @@
       "voiceStat": "Ovozli va doira",
       "videoStat": "Video",
       "editedStat": "Tahrirlangan xabar"
-    },
-    "groupFinale": {
-      "chatPrefix": "RECHAT · {title}",
-      "defaultChat": "CHAT",
-      "messagesInChat": "chatdagi xabarlar",
-      "membersCount": "{count} kishi",
-      "topVoices": "Asosiy ovozlar",
-      "peakDay": "Eng faol kun",
-      "media": "Media",
-      "mediaCounts": "{photos} rasm · {stickers} stiker"
     }
   },
   "summary": {
@@ -365,9 +412,6 @@
       "voiceSolo": "Suhbat ovozi — {name}",
       "callsLabel": "Qoʻngʻiroqlar",
       "longestCall": "Eng uzuni"
-    },
-    "finale": {
-      "shareCaption": "📊 {a} × {b} · {'@'}tg_rechat_bot"
     }
   },
   "info": {
@@ -375,7 +419,7 @@
     "updatedLabel": "2026-yil 12-dekabr tahriri · Ochiq kod",
     "howHeading": "Maxfiylik qanday ishlaydi",
     "howStep1Title": "Tahlil faqat qurilmangizda",
-    "howStep1Body": "Telegram Desktop eksporti (result.json, .zip va stikerlar) brauzerda lokal qayta ishlanadi. Xabarlar matni va media tarixi serverga yuborilmaydi.",
+    "howStep1Body": "Eksport brauzerda qayta ishlanadi. Serverdagi shifrlangan natijada statistika, so‘zlar, iboralar va stikerlar mavjud. Xabar parchalari ixtiyoriy.",
     "howStep2Title": "Kalitsiz AES-GCM shifrlash",
     "howStep2Body": "Yakunlardan siqilgan nusxa olinib, qurilmada yaratilgan tasodifiy AES-GCM kaliti bilan shifrlanadi. Kalit taklif havolasi va shaxsiy xotirangizda qoladi — server uni oʻqiy olmaydi.",
     "howStep3Title": "Telegram orqali kirish nazorati",
@@ -384,11 +428,11 @@
     "howStep4Body": "Mini-ilova va server kodi GitHubda ochiq (davidaganov/rechat) — istagan kishi tahlil, shifrlash va saqlash mantiqini tekshirishi mumkin.",
     "policyHeading": "Maxfiylik siyosati va shartlar",
     "clauseOperatorTitle": "Operator va loyiha maqomi",
-    "clauseOperatorBody": "ReChat ({'@'}tg_rechat_bot) mustaqil notijorat open-source loyiha boʻlib, Telegram Messenger Inc. bilan bogʻliq emas. Maxfiylik va maʼlumotlarni oʻchirish boʻyicha murojaatlar GitHub Issues orqali qabul qilinadi.",
+    "clauseOperatorBody": "ReChat ({'@'}@:botName) mustaqil notijorat open-source loyiha boʻlib, Telegram Messenger Inc. bilan bogʻliq emas. Maxfiylik va maʼlumotlarni oʻchirish boʻyicha murojaatlar GitHub Issues orqali qabul qilinadi.",
     "clauseConsentTitle": "Shartlarga rozilik",
     "clauseConsentBody": "Mini-ilovani ochish, botni chatga qoʻshish yoki eksport faylini yuklash orqali siz ushbu Maxfiylik siyosati va maʼlumotlarni qayta ishlash shartlariga rozilik bildirasiz.",
     "clauseDataTitle": "Qaysi maʼlumotlar qayta ishlanadi",
-    "clauseDataBody": "1) Telegram initData sessiyasi (User ID, ism, username) — imzo va kirish huquqini tekshirish uchun. 2) Kalitsiz shifrlangan yakun nusxalari Cloudflare KV xotirasida 30 kungacha saqlanadi. 3) Guruhlar uchun chat ID, nomi, turi, yangilangan sana va adminlar IDsi; shaxsiy suhbatlar uchun esa faqat ikkita SHA-256 xesh va sana. 4) «Ulashish» tugmasi bosilganda rasm Telegram orqali yuborish uchun 10 daqiqa saqlanadi; avatarlar Bot API orqali 24 soatgacha keshlanadi. 5) Shifr kalitlari, chatlar roʻyxati va til qurilmangizda (Telegram CloudStorage va localStorage) saqlanadi. Reklama trekerlari va maʼlumot sotish mavjud emas.",
+    "clauseDataBody": "1) Telegram initData sessiyasi (User ID, ism, username) — imzo va kirish huquqini tekshirish uchun. 2) Kalitsiz shifrlangan yakun nusxalari Cloudflare KV xotirasida 30 kungacha saqlanadi. 3) Guruhlar uchun chat ID, nomi, turi, yangilangan sana va adminlar IDsi; shaxsiy suhbatlar uchun esa faqat ikkita SHA-256 xesh va sana. 4) Avatarlar Bot API orqali 24 soatgacha keshlanadi. 5) Shifr kalitlari, chatlar roʻyxati va til qurilmangizda (Telegram CloudStorage va localStorage) saqlanadi. Reklama trekerlari va maʼlumot sotish mavjud emas.",
     "clauseInfraTitle": "Infratuzilma va transchegaraviy uzatish",
     "clauseInfraBody": "Xizmat Telegram (API, CloudStorage) va Cloudflare (Workers, KV) infratuzilmasidan foydalanadi. Shifrlangan maʼlumotlar va texnik tarmoq jurnallari Cloudflare edge-tarmogʻining turli mamlakatlardagi tugunlarida ularning xavfsizlik siyosatiga muvofiq qayta ishlanishi mumkin.",
     "clauseUserDutyTitle": "Foydalanuvchi masʼuliyati",
@@ -404,11 +448,21 @@
     "subtitle": "Xizmat bepul va reklamasiz — Telegram yulduzlari yoki GitHubda yulduzcha bilan minnatdorlik bildirishingiz mumkin",
     "customPlaceholder": "Boshqa miqdor (kamida {min})",
     "minStarsHint": "{min} dan {max} gacha yulduz kiriting",
-    "sendStars": "{count} ⭐ yuborish",
+    "sendStars": "{count} yuborish",
     "openingPayment": "Toʻlov ochilmoqda...",
-    "paidThanks": "Qoʻllab-quvvatlaganingiz uchun rahmat! ⭐",
+    "paidThanks": "Qoʻllab-quvvatlaganingiz uchun rahmat!",
     "paymentFailed": "Toʻlovni yakunlab boʻlmadi",
     "telegramOnlyError": "Telegram Stars toʻlovi faqat Telegram ichida ishlaydi",
     "githubTitle": "GitHubda yulduzcha qoʻyish"
+  },
+  "explore": {
+    "words": "Lug‘at",
+    "hits": "Xitlar",
+    "people": "Odamlar",
+    "duet": "Suhbat",
+    "reactions": "Reaksiyalar",
+    "media": "Media",
+    "habits": "Odatlar",
+    "forwards": "Ulashilgan"
   }
 }

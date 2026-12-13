@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isLocalChat } from "@/services/localRecaps"
 import { computed, ref, watch } from "vue"
 import { activeChatId } from "@/services/chatVault.service"
 import { recapService } from "@/services/recap.service"
@@ -41,29 +42,15 @@ const effectiveChatId = computed(() => props.chatId || activeChatId.value)
 const activePhotoUrl = computed(() => (photoUrlFailed.value ? "" : props.photoUrl))
 const resolvedSrc = computed(() => activePhotoUrl.value || fetchedUrl.value || "")
 
-const initials = computed(() => {
-  // Strip combining diacritics (e.g. Zalgo text) and leading @
-  const cleaned = props.name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/^@/, "")
-    .trim()
-  if (!cleaned) return "?"
-  const parts = cleaned.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  }
-  return cleaned.slice(0, 2).toUpperCase()
-})
-
-const gradientClass = computed(() => {
-  const str = String(props.chatId || props.userId || props.name)
+const animals = Array.from("🦆🐼🦊🐸🐯🐨🐧🐱🐵🐰🐥🐳🐻🦁🦉🦄🐙🐶🐹🐝🦖🐮🐺")
+const avatarHash = computed(() => {
+  const str = String(props.userId || props.chatId || props.name)
   let hash = 0
-  for (let i = 0; i < str.length; i += 1) {
-    hash = (hash * 31 + str.charCodeAt(i)) >>> 0
-  }
-  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]
+  for (let i = 0; i < str.length; i++) hash = (hash * 31 + str.charCodeAt(i)) >>> 0
+  return hash
 })
+const animal = computed(() => animals[avatarHash.value % animals.length])
+const gradientClass = computed(() => AVATAR_GRADIENTS[avatarHash.value % AVATAR_GRADIENTS.length])
 
 const loadAvatar = async () => {
   failed.value = false
@@ -71,7 +58,11 @@ const loadAvatar = async () => {
     fetchedUrl.value = null
     return
   }
-  if (!effectiveChatId.value || (props.kind === "member" && !props.userId)) {
+  if (
+    isLocalChat(effectiveChatId.value) ||
+    !effectiveChatId.value ||
+    (props.kind === "member" && !props.userId)
+  ) {
     fetchedUrl.value = null
     return
   }
@@ -122,9 +113,11 @@ watch(
     />
     <span
       v-else
-      :class="props.textClass"
+      class="grid size-full place-items-center leading-none"
+      style="container-type: size"
+      aria-hidden="true"
     >
-      {{ initials }}
+      <span style="font-size: 69cqmin">{{ animal }}</span>
     </span>
   </div>
 </template>

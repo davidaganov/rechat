@@ -1,5 +1,6 @@
 import WebApp from "@twa-dev/sdk"
 import { createI18n } from "vue-i18n"
+import { botName } from "@/utils/bot"
 import { type Locale, LOCALES } from "@/types"
 import enMessages from "./locales/en.json"
 import ruMessages from "./locales/ru.json"
@@ -57,10 +58,10 @@ export const i18n = createI18n({
     [LOCALES.UK]: eastSlavicPluralRule
   },
   messages: {
-    [LOCALES.EN]: enMessages,
-    [LOCALES.RU]: ruMessages,
-    [LOCALES.UK]: ukMessages,
-    [LOCALES.UZ]: uzMessages
+    [LOCALES.EN]: { ...enMessages, botName },
+    [LOCALES.RU]: { ...ruMessages, botName },
+    [LOCALES.UK]: { ...ukMessages, botName },
+    [LOCALES.UZ]: { ...uzMessages, botName }
   }
 })
 

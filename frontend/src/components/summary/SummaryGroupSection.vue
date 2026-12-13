@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SummaryTile from "./SummaryTile.vue"
+import { ArrowRight } from "@lucide/vue"
+
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
@@ -10,7 +13,6 @@ import {
   formatLocalizedDate,
   formatMemberName,
   formatNumber,
-  getCleanTopWords,
   mapReactions
 } from "@/utils/recap.utils"
 
@@ -43,10 +45,7 @@ const topMembers = computed(() => {
 const topDuets = computed(() => (props.group.top_duets || []).slice(0, 4))
 const topGroupReactions = computed(() => mapReactions(props.group.top_reactions, 5))
 const reactionPairs = computed(() => (props.group.reaction_pairs || []).slice(0, 3))
-const topWords = computed(() => getCleanTopWords(props.group.top_words, 8))
-const topForwards = computed(() =>
-  (props.group.top_forwarded_from || []).filter((f) => f.count >= 3).slice(0, 3)
-)
+const topForwards = computed(() => (props.group.top_forwarded_from || []).slice(0, 10))
 const topStickers = computed(() => (props.group.top_stickers || []).slice(0, 4))
 const coreWriters = computed(() => props.group.summary.core_80_writers || 0)
 const totalPolls = computed(() => props.group.summary.total_polls || 0)
@@ -77,7 +76,10 @@ const mediaStats = computed(() =>
     {
       label: t("summary.group.mediaReactions"),
       value: formatNumber(props.group.summary.total_reactions),
-      show: props.group.summary.total_reactions > 0
+      show:
+        props.group.summary.total_reactions > 0 &&
+        !topGroupReactions.value.length &&
+        !reactionPairs.value.length
     },
     {
       label: t("summary.group.mediaEdited"),
@@ -94,7 +96,13 @@ const mediaStats = computed(() =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 pb-10">
+  <SummaryTile
+    topic="activity"
+    :total="group.summary.total_messages"
+    :points="group.daily_timeline"
+    :title="chatTitle"
+    :period="periodLabel"
+  >
     <section class="rounded-[28px] bg-gradient-to-br from-[#1d7ce0] to-[#0d3b7d] p-5 shadow-xl">
       <div class="mb-2.5 flex items-center gap-2.5">
         <UserAvatar
@@ -181,7 +189,6 @@ const mediaStats = computed(() =>
         </div>
       </div>
     </section>
-
     <section
       v-if="props.group.daily_timeline.length >= 2"
       class="rounded-3xl bg-white/[0.07] p-5"
@@ -194,7 +201,25 @@ const mediaStats = computed(() =>
         height-class="h-36"
       />
     </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="topMembers.length || topDuets.length"
+    topic="people"
+  >
+    <template #preview>
+      <span class="flex -space-x-2">
+        <UserAvatar
+          v-for="m in topMembers.slice(0, 3)"
+          :key="m.user_id"
+          :user-id="m.user_id"
+          :name="formatMemberName(m)"
+          size-class="size-8 ring-2 ring-[#a6e4ff]"
+        />
+      </span>
+      <small v-if="group.summary.active_users">
+        {{ formatNumber(group.summary.active_users) }}
+      </small>
+    </template>
     <section
       v-if="topMembers.length"
       class="rounded-3xl bg-[#1636a8] p-5"
@@ -235,7 +260,6 @@ const mediaStats = computed(() =>
         </div>
       </div>
     </section>
-
     <section
       v-if="topDuets.length"
       class="rounded-3xl bg-[#7e168a] p-5"
@@ -273,7 +297,20 @@ const mediaStats = computed(() =>
         </div>
       </div>
     </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="topGroupReactions.length || reactionPairs.length"
+    topic="reactions"
+  >
+    <template #preview>
+      <span
+        v-for="item in topGroupReactions.slice(0, 3)"
+        :key="item.key"
+      >
+        {{ item.emoji }}
+      </span>
+      <b v-if="!topGroupReactions.length">{{ formatNumber(group.summary.total_reactions) }}</b>
+    </template>
     <section
       v-if="topGroupReactions.length || reactionPairs.length"
       class="flex flex-col gap-3.5 rounded-3xl bg-[#b3123b] p-5"
@@ -321,21 +358,22 @@ const mediaStats = computed(() =>
           :key="`${pair.reactor_id}-${pair.author_id}`"
           class="flex items-center justify-between gap-2 rounded-2xl bg-black/25 px-3.5 py-2.5 text-xs"
         >
-          <div class="flex min-w-0 items-center gap-2">
-            <UserAvatar
-              :user-id="pair.reactor_id"
-              :name="pair.reactor_name"
-              size-class="w-6 h-6"
-              text-class="text-[9px]"
-            />
-            <span class="opacity-65">→</span>
-            <UserAvatar
-              :user-id="pair.author_id"
-              :name="pair.author_name"
-              size-class="w-6 h-6"
-              text-class="text-[9px]"
-            />
-            <span class="truncate font-bold">{{ pair.reactor_name }} → {{ pair.author_name }}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 text-xs font-bold">
+              <UserAvatar
+                :user-id="pair.reactor_id"
+                :name="pair.reactor_name"
+                size-class="size-6"
+              />
+              <span class="truncate">{{ pair.reactor_name }}</span>
+              <ArrowRight class="size-4 shrink-0 opacity-70" />
+              <UserAvatar
+                :user-id="pair.author_id"
+                :name="pair.author_name"
+                size-class="size-6"
+              />
+              <span class="truncate">{{ pair.author_name }}</span>
+            </div>
           </div>
           <span class="font-display shrink-0 font-extrabold text-[#ffeb3b] tabular-nums">
             {{ formatNumber(pair.count) }}
@@ -343,53 +381,26 @@ const mediaStats = computed(() =>
         </div>
       </div>
     </section>
-
-    <section
-      v-if="topWords.length"
-      class="rounded-3xl bg-[#9a3412] p-5"
-    >
-      <div class="font-display mb-3 text-base font-black text-[#ffeb3b]">
-        {{ t("summary.group.chatVocab") }}
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <span
-          v-for="([word, count], idx) in topWords"
-          :key="word"
-          class="font-display inline-flex items-baseline gap-1.5 rounded-2xl px-3.5 py-1.5 font-bold"
-          :class="
-            idx === 0 ? 'bg-[#ffeb3b] text-base text-[#431407]' : 'bg-black/25 text-sm text-white'
-          "
-        >
-          <span>{{ word }}</span>
-          <span class="text-[11px] tabular-nums opacity-75">{{ formatNumber(count) }}</span>
-        </span>
-      </div>
-    </section>
-
-    <section
-      v-if="topForwards.length"
-      class="rounded-3xl bg-[#0d5953] p-5"
-    >
-      <div class="font-display mb-3 text-base font-black text-[#a7f3d0]">
-        {{ t("summary.group.forwardedFromChannels") }}
-      </div>
-      <div class="flex flex-col gap-2.5">
-        <div
-          v-for="(fwd, idx) in topForwards"
-          :key="fwd.name"
-          class="flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
-          :class="idx === 0 ? 'bg-[#f5f3ee] text-[#042f2e]' : 'bg-black/25 text-white'"
-        >
-          <span class="font-display truncate text-sm font-extrabold">
-            {{ idx + 1 }}. {{ fwd.name }}
-          </span>
-          <span class="font-display shrink-0 text-base font-black tabular-nums">
-            {{ formatNumber(fwd.count) }}
-          </span>
-        </div>
-      </div>
-    </section>
-
+  </SummaryTile>
+  <SummaryTile
+    v-if="topStickers.length || mediaStats.length"
+    topic="media"
+  >
+    <template #preview>
+      <StickerPlayer
+        v-for="st in topStickers.slice(0, 3)"
+        :key="st.file"
+        :file="st.file"
+        :emoji="st.emoji"
+        size-class="size-8"
+      />
+      <span
+        v-if="!topStickers.length"
+        class="truncate text-base"
+      >
+        {{ mediaStats[0]?.label }} · {{ mediaStats[0]?.value }}
+      </span>
+    </template>
     <section
       v-if="topStickers.length || mediaStats.length"
       class="flex flex-col gap-4 rounded-3xl bg-[#541eb3] p-5"
@@ -416,10 +427,11 @@ const mediaStats = computed(() =>
 
       <div
         v-if="mediaStats.length"
-        class="grid grid-cols-3 gap-2"
+        class="grid grid-cols-2 gap-2"
       >
         <div
-          v-for="m in mediaStats"
+          v-for="(m, index) in mediaStats"
+          :class="{ 'col-span-2': mediaStats.length % 2 && index === mediaStats.length - 1 }"
           :key="m.label"
           class="rounded-2xl bg-black/25 p-3 text-center"
         >
@@ -428,5 +440,36 @@ const mediaStats = computed(() =>
         </div>
       </div>
     </section>
-  </div>
+  </SummaryTile>
+  <SummaryTile
+    v-if="topForwards.length"
+    topic="forwards"
+  >
+    <template #preview>
+      <span class="truncate text-base">{{ topForwards[0]?.name }}</span>
+    </template>
+    <section
+      v-if="topForwards.length"
+      class="rounded-3xl bg-[#0d5953] p-5"
+    >
+      <div class="font-display mb-3 text-base font-black text-[#a7f3d0]">
+        {{ t("summary.group.forwardedFromChannels") }}
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <div
+          v-for="(fwd, idx) in topForwards"
+          :key="fwd.name"
+          class="flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+          :class="idx === 0 ? 'bg-[#f5f3ee] text-[#042f2e]' : 'bg-black/25 text-white'"
+        >
+          <span class="font-display truncate text-sm font-extrabold">
+            {{ idx + 1 }}. {{ fwd.name }}
+          </span>
+          <span class="font-display shrink-0 text-base font-black tabular-nums">
+            {{ formatNumber(fwd.count) }}
+          </span>
+        </div>
+      </div>
+    </section>
+  </SummaryTile>
 </template>

@@ -32,7 +32,6 @@ import {
 } from "../utils/avatarResponse"
 import { verifyTelegramInitData } from "../utils/telegramAuth"
 import { dmRouter } from "./dm"
-import { shareRouter } from "./share"
 
 interface Variables {
   tgUser: TelegramInitUser
@@ -53,7 +52,7 @@ apiRouter.get("/health", (c) => {
 
 // All routes below require valid Telegram initData
 apiRouter.use("*", async (c, next) => {
-  if (c.req.path === "/api/health" || c.req.path.startsWith("/api/share-card/img/")) {
+  if (c.req.path === "/api/health") {
     return await next()
   }
   const initData = c.req.header("X-Telegram-Init-Data") || ""
@@ -67,7 +66,6 @@ apiRouter.use("*", async (c, next) => {
   }
 })
 
-apiRouter.route("/share-card", shareRouter)
 apiRouter.route("/dm", dmRouter)
 
 apiRouter.post("/donate/invoice", async (c) => {

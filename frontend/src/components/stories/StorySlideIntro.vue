@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ArrowRight } from "@lucide/vue"
+
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
@@ -109,6 +111,7 @@ onMounted(() => {
         @click.stop="handleStart"
       >
         {{ t("slides.intro.cta") }}
+        <ArrowRight class="inline size-4" />
       </button>
     </div>
   </div>

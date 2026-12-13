@@ -87,7 +87,13 @@ onMounted(() => {
   }
 })
 
-onBeforeUnmount(destroyLottie)
+onBeforeUnmount(() => {
+  // Vue retains the outgoing slide while Lottie clears its container on destroy.
+  const container = lottieContainer.value
+  const frame = container?.closest("main") ? container.firstElementChild : null
+  destroyLottie()
+  if (frame && container) container.replaceChildren(frame)
+})
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 import WebApp from "@twa-dev/sdk"
+import { botName } from "@/utils/bot"
 import type {
   ChatMeta,
   EncryptedSnapshotPayload,
@@ -101,27 +102,6 @@ export const recapService = {
       method: "DELETE"
     }),
 
-  prepareShareCard: (
-    imageBase64: string,
-    caption?: string,
-    dimensions?: { width: number; height: number }
-  ): Promise<{ ok: boolean; prepared_message_id: string }> =>
-    fetchJson<{ ok: boolean; prepared_message_id: string }>("/api/share-card/prepare", {
-      method: "POST",
-      body: {
-        image_base64: imageBase64,
-        caption,
-        width: dimensions?.width,
-        height: dimensions?.height
-      }
-    }),
-
-  sendShareCardToDm: (imageBase64: string, caption?: string): Promise<{ ok: boolean }> =>
-    fetchJson<{ ok: boolean }>("/api/share-card/send-dm", {
-      method: "POST",
-      body: { image_base64: imageBase64, caption }
-    }),
-
   createStarDonateInvoice: (amount: number): Promise<{ ok: boolean; invoice_url: string }> =>
     fetchJson<{ ok: boolean; invoice_url: string }>("/api/donate/invoice", {
       method: "POST",
@@ -184,14 +164,15 @@ export const recapService = {
 
   buildShareLink: (chatId: string, key: string, kind: "group" | "dm" = "group"): string => {
     const prefix = kind === "dm" ? "d" : "c"
-    return `https://t.me/tg_rechat_bot/rechat?startapp=${prefix}_${chatId}_${key}`
+    const path = import.meta.env.VITE_BOT_USERNAME ? "" : "/rechat"
+    return `https://t.me/${botName}${path}?startapp=${prefix}_${chatId}_${key}`
   },
 
   parseStartParam: (rawParam?: string): ParsedStartParam => {
     const clean = (rawParam || "").trim()
     if (!clean) return null
 
-    const dmWithKey = clean.match(/^d_(dm_[A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)$/)
+    const dmWithKey = clean.match(/^d_(dm_[A-Za-z0-9_-]{12})_([A-Za-z0-9_-]+)$/)
     if (dmWithKey) {
       return { action: "open_with_key", chatId: dmWithKey[1], key: dmWithKey[2], kind: "dm" }
     }

@@ -34,7 +34,7 @@ onMounted(() => {
   const tl = gsap.timeline()
   tl.fromTo(
     rootEl.value.querySelectorAll(".anim-slam"),
-    { scale: 1.3, opacity: 0 },
+    { scale: 1.09, opacity: 0 },
     { scale: 1, opacity: 1, duration: 0.6, ease: "expo.out" }
   )
     .fromTo(
@@ -59,7 +59,7 @@ onMounted(() => {
   >
     <div class="pt-1">
       <div
-        class="anim-up font-display text-[clamp(42px,13vw,68px)] leading-none font-black tracking-tight text-[#ffeb3b]"
+        class="anim-slam font-display text-[clamp(42px,13vw,68px)] leading-none font-black tracking-tight text-[#ffeb3b]"
       >
         <AnimatedCounter :value="dm.totalMessages" />
       </div>

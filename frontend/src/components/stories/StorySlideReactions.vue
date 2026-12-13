@@ -95,10 +95,12 @@ onBeforeUnmount(() => {
     ref="rootEl"
     class="flex min-h-full flex-col items-center justify-between px-6 py-7 text-center"
   >
-    <canvas
-      ref="canvasEl"
-      class="pointer-events-none fixed inset-0 z-50"
-    />
+    <Teleport to="body">
+      <canvas
+        ref="canvasEl"
+        class="pointer-events-none fixed inset-0 z-50"
+      />
+    </Teleport>
 
     <div class="pt-1">
       <p class="text-base font-bold text-white/85">{{ t("slides.reactions.title") }}</p>

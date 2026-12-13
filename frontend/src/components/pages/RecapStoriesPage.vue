@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { usePointerSwipe } from "@vueuse/core"
+import { RadioGroupRoot, RadioGroupItem } from "reka-ui"
+import { ChevronLeft, List, GalleryHorizontal, Play, Pause } from "@lucide/vue"
+import AppSelect from "@/components/ui/AppSelect.vue"
+import SummaryTile from "@/components/summary/SummaryTile.vue"
+import { getCleanTopWords, formatNumber } from "@/utils/recap.utils"
+
+import StorySlideWords from "@/components/stories/StorySlideWords.vue"
+import WordLab from "@/components/stories/WordLab.vue"
+import HighlightsPanel from "@/components/stories/HighlightsPanel.vue"
+
 import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import StorySlideDomains from "@/components/stories/StorySlideDomains.vue"
 import StorySlideDuets from "@/components/stories/StorySlideDuets.vue"
-import StorySlideFinale from "@/components/stories/StorySlideFinale.vue"
 import StorySlideGroupDuets from "@/components/stories/StorySlideGroupDuets.vue"
-import StorySlideGroupFinale from "@/components/stories/StorySlideGroupFinale.vue"
 import StorySlideGroupForwards from "@/components/stories/StorySlideGroupForwards.vue"
 import StorySlideGroupLeaders from "@/components/stories/StorySlideGroupLeaders.vue"
 import StorySlideGroupMedia from "@/components/stories/StorySlideGroupMedia.vue"
 import StorySlideGroupOverview from "@/components/stories/StorySlideGroupOverview.vue"
 import StorySlideGroupReactions from "@/components/stories/StorySlideGroupReactions.vue"
-import StorySlideGroupWords from "@/components/stories/StorySlideGroupWords.vue"
+
 import StorySlideHabits from "@/components/stories/StorySlideHabits.vue"
 import StorySlideIntro from "@/components/stories/StorySlideIntro.vue"
 import StorySlidePeakDay from "@/components/stories/StorySlidePeakDay.vue"
@@ -20,12 +27,11 @@ import StorySlideReactions from "@/components/stories/StorySlideReactions.vue"
 import StorySlideRhythm from "@/components/stories/StorySlideRhythm.vue"
 import StorySlideStickers from "@/components/stories/StorySlideStickers.vue"
 import StorySlideVolume from "@/components/stories/StorySlideVolume.vue"
-import StorySlideWords from "@/components/stories/StorySlideWords.vue"
+
 import SummaryGroupSection from "@/components/summary/SummaryGroupSection.vue"
 import SummaryPersonalSection from "@/components/summary/SummaryPersonalSection.vue"
 import SummaryDmSection from "@/components/summary/SummaryDmSection.vue"
 import StorySlideDmBalance from "@/components/stories/dm/StorySlideDmBalance.vue"
-import StorySlideDmFinale from "@/components/stories/dm/StorySlideDmFinale.vue"
 import StorySlideDmIntro from "@/components/stories/dm/StorySlideDmIntro.vue"
 import StorySlideDmMedia from "@/components/stories/dm/StorySlideDmMedia.vue"
 import StorySlideDmPeak from "@/components/stories/dm/StorySlideDmPeak.vue"
@@ -79,11 +85,15 @@ const vibration = useVibration()
 
 const mode = ref<RECAP_MODE>("me")
 const viewMode = ref<VIEW_MODE>(props.initialViewMode)
-const selectedYear = ref("lifetime")
-const isManuallyPaused = ref(false)
-const stageRef = ref<HTMLDivElement | null>(null)
+const currentYear = String(new Date().getFullYear())
+const selectedYear = ref(props.snapshot.yearly[currentYear] ? currentYear : "lifetime")
 
-let pointerDownAt = 0
+const pauseForReading = () => {
+  isManuallyPaused.value = true
+  player.pause()
+}
+const isManuallyPaused = ref(false)
+let gesture: { id: number; x: number; y: number; time: number } | undefined
 
 const chatTitle = computed(
   () => props.chatMeta?.title || props.snapshot.chatName || t("common.chat")
@@ -119,20 +129,61 @@ const availableYears = computed(() => props.snapshot.availableYears || [])
 const isDm = computed(() => props.snapshot.chatKind === "dm")
 const hasPersonalStats = computed(() => Boolean(meData.value?.found && meData.value.stats))
 
+const personal = computed(() =>
+  !isDm.value && mode.value === "me" ? meData.value?.stats : undefined
+)
+const hasHighlights = computed(() => {
+  const slice = activeSlice.value
+  const enabled =
+    props.snapshot.excerptsEnabled ??
+    (slice.highlights?.some((h) => !!h.excerpt) ||
+      Object.values(slice.users).some(
+        (u) => u.best?.excerpt || u.otherHits?.some((h) => !!h.excerpt)
+      ))
+  if (!enabled) return false
+  return personal.value
+    ? !!personal.value.best
+    : !!activeSlice.value.highlights?.length || !!activeSlice.value.specials?.["↩"]
+})
+const previewWord = computed(
+  () =>
+    getCleanTopWords((personal.value || groupData.value).top_words, Infinity).sort(
+      (a, b) => b[1] - a[1]
+    )[0]
+)
+const previewHit = computed(
+  () =>
+    personal.value?.best ?? activeSlice.value.highlights?.[0] ?? activeSlice.value.specials?.["↩"]
+)
 const slides = computed<SLIDE_ID[]>(() => {
-  if (isDm.value) {
-    return getVisibleDmSlides(activeSlice.value)
-  }
-  if (mode.value === "me") {
-    const s = meData.value?.stats
-    return hasPersonalStats.value && s ? getVisiblePersonalSlides(s) : []
-  }
-  return groupData.value ? getVisibleGroupSlides(groupData.value) : []
+  const list = isDm.value
+    ? getVisibleDmSlides(activeSlice.value)
+    : personal.value
+      ? getVisiblePersonalSlides(personal.value)
+      : getVisibleGroupSlides(groupData.value)
+  if (hasHighlights.value) list.splice(Math.min(2, list.length), 0, "highlights")
+  return list
 })
 
 const totalSlides = computed(() => slides.value.length)
-const player = useStoriesPlayer(totalSlides, 8500)
+const player = useStoriesPlayer(totalSlides, 8500, () => {
+  viewMode.value = "summary"
+  player.goTo(0)
+})
 
+const direction = ref(1)
+watch(
+  [mode, viewMode, player.currentIndex],
+  ([current, view, index], [previous, oldView, oldIndex]) => {
+    if (view !== oldView) direction.value = view === "summary" ? 1 : -1
+    else if (current !== previous) direction.value = current === "group" ? 1 : -1
+    else direction.value = index < oldIndex ? -1 : 1
+  }
+)
+// Freeze direction per layer, even if the next gesture reverses mid-transition.
+const markDirection = (el: Element) => {
+  if (el instanceof HTMLElement) el.style.setProperty("--travel", direction.value > 0 ? "1" : "-1")
+}
 const activeSlide = computed<SLIDE_ID | null>(() => slides.value[player.currentIndex.value] ?? null)
 
 const periodLabel = computed(() => {
@@ -171,9 +222,13 @@ const switchMode = (nextMode: RECAP_MODE) => {
   vibration.selection()
   mode.value = nextMode
   player.goTo(0)
-  if (!isManuallyPaused.value) {
+  if (viewMode.value === "stories" && !isManuallyPaused.value) {
     player.resume()
   }
+}
+
+const changeMode = (value: unknown) => {
+  if (value === "me" || value === "group") switchMode(value)
 }
 
 const handleTogglePause = () => {
@@ -210,47 +265,35 @@ const handleNextSlide = () => {
 }
 
 const handlePointerDown = (event: PointerEvent) => {
-  if (viewMode.value !== "stories") return
-  const target = event.target instanceof Element ? event.target : null
-  if (target?.closest("select, button, a, input")) return
-  pointerDownAt = performance.now()
+  if (viewMode.value !== "stories" || !event.isPrimary || event.button !== 0) return
+  if (
+    event.target instanceof Element &&
+    event.target.closest("select,button,a,input,[role=button],video")
+  )
+    return
+  gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() }
+  if (event.currentTarget instanceof HTMLElement)
+    event.currentTarget.setPointerCapture(event.pointerId)
   player.pause()
 }
 
-const handlePointerUp = (event: PointerEvent) => {
+const finishGesture = (event: PointerEvent) => {
+  const start = gesture
+  if (!start || event.pointerId !== start.id) return
+  gesture = undefined
   if (viewMode.value !== "stories") return
-  const target = event.target instanceof Element ? event.target : null
-  if (target?.closest("select, button, a, input")) return
-
-  const heldMs = performance.now() - pointerDownAt
-  if (!isManuallyPaused.value) {
-    player.resume()
-  }
-  if (heldMs > 260) return
-
-  vibration.light()
-  const width = window.innerWidth || 360
-  if (event.clientX < width * 0.35) {
-    player.prev()
-  } else {
-    player.next()
-  }
+  if (!isManuallyPaused.value) player.resume()
+  if (event.type !== "pointerup") return
+  const dx = event.clientX - start.x
+  const dy = event.clientY - start.y
+  const swipe = Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy)
+  const tap = Math.hypot(dx, dy) < 12 && performance.now() - start.time <= 260
+  if (!swipe && !tap) return
+  const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const backwards = swipe ? dx > 0 : start.x - bounds.left < bounds.width * 0.35
+  if (backwards) player.prev()
+  else player.next()
 }
-
-usePointerSwipe(stageRef, {
-  threshold: 45,
-  onSwipeEnd: (_e, direction) => {
-    if (viewMode.value !== "stories") return
-    if (direction === "left") {
-      vibration.light()
-      player.next()
-    }
-    if (direction === "right") {
-      vibration.light()
-      player.prev()
-    }
-  }
-})
 
 watch(
   activeThemeConfig,
@@ -273,11 +316,13 @@ onMounted(() => {
 
 <template>
   <div
-    ref="stageRef"
+    :class="{ 'touch-pan-y': viewMode === 'stories' }"
     class="slide-stage relative h-full w-full overflow-hidden"
     :style="stageStyle"
     @pointerdown="handlePointerDown"
-    @pointerup="handlePointerUp"
+    @pointerup="finishGesture"
+    @pointercancel="finishGesture"
+    @lostpointercapture="finishGesture"
   >
     <StoryBackdrop :variant="activeThemeConfig.backdrop" />
 
@@ -313,122 +358,46 @@ onMounted(() => {
             :aria-label="t('common.back')"
             @click.stop="handleBackToHub"
           >
-            <svg
-              class="h-4 w-4 -translate-x-[1.5px]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M15 18l-6-6 6-6"
-              />
-            </svg>
+            <ChevronLeft class="size-4" />
           </button>
 
-          <div
+          <RadioGroupRoot
+            orientation="horizontal"
+            :model-value="mode"
+            @update:model-value="changeMode"
             v-if="!isDm"
             class="inline-flex items-center rounded-full bg-black/25 p-0.5 backdrop-blur-md"
           >
-            <button
+            <RadioGroupItem
               type="button"
-              class="rounded-full px-3 py-1 text-xs font-semibold transition-colors"
+              class="rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors"
               :class="mode === 'me' ? 'bg-white text-slate-900' : 'text-white/80'"
-              @click.stop="() => switchMode('me')"
+              value="me"
             >
               {{ t("stories.personalTab") }}
-            </button>
-            <button
+            </RadioGroupItem>
+            <RadioGroupItem
               type="button"
-              class="rounded-full px-3 py-1 text-xs font-semibold transition-colors"
+              class="rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors"
               :class="mode === 'group' ? 'bg-white text-slate-900' : 'text-white/80'"
-              @click.stop="() => switchMode('group')"
+              value="group"
             >
               {{ t("stories.groupTab") }}
-            </button>
-          </div>
+            </RadioGroupItem>
+          </RadioGroupRoot>
         </div>
 
         <div class="flex items-center gap-1.5">
-          <select
+          <AppSelect
             v-if="availableYears.length >= 2"
             v-model="selectedYear"
-            :aria-label="t('common.period')"
-            class="rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md outline-none"
-          >
-            <option
-              value="lifetime"
-              class="bg-[#0f172a]"
-            >
-              {{ t("common.allTime") }}
-            </option>
-            <option
-              v-for="yr in availableYears"
-              :key="yr"
-              :value="String(yr)"
-              class="bg-[#0f172a]"
-            >
-              {{ yr }}
-            </option>
-          </select>
-
-          <button
-            type="button"
-            class="inline-flex h-7 items-center gap-1.5 rounded-full bg-black/25 px-2.5 text-xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
-            :aria-label="
-              viewMode === 'stories' ? t('stories.openSummaryAria') : t('stories.openStoriesAria')
-            "
-            @click.stop="handleToggleViewMode"
-          >
-            <svg
-              v-if="viewMode === 'stories'"
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <line
-                x1="4"
-                y1="6"
-                x2="20"
-                y2="6"
-              />
-              <line
-                x1="4"
-                y1="12"
-                x2="20"
-                y2="12"
-              />
-              <line
-                x1="4"
-                y1="18"
-                x2="14"
-                y2="18"
-              />
-            </svg>
-            <svg
-              v-else
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <rect
-                x="6"
-                y="3"
-                width="12"
-                height="18"
-                rx="3"
-              />
-            </svg>
-            <span>
-              {{ viewMode === "stories" ? t("stories.allButton") : t("stories.storiesButton") }}
-            </span>
-          </button>
+            :label="t('common.period')"
+            class="max-w-[24vw]"
+            :options="[
+              { label: t('common.allTime'), value: 'lifetime' },
+              ...availableYears.map((y) => ({ label: String(y), value: String(y) }))
+            ]"
+          />
 
           <button
             v-if="viewMode === 'stories'"
@@ -437,246 +406,365 @@ onMounted(() => {
             :aria-label="isManuallyPaused ? t('stories.resumeAria') : t('stories.pauseAria')"
             @click.stop="handleTogglePause"
           >
-            <svg
+            <Play
               v-if="isManuallyPaused"
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M6.5 5v14l12-7z" />
-            </svg>
-            <svg
+              class="size-3.5 fill-current"
+            />
+            <Pause
               v-else
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-            </svg>
+              class="size-3.5 fill-current"
+            />
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1.5 rounded-full bg-black/25 px-2.5 text-xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
+            :aria-label="
+              viewMode === 'stories' ? t('stories.openSummaryAria') : t('stories.openStoriesAria')
+            "
+            @click.stop="handleToggleViewMode"
+          >
+            <List
+              v-if="viewMode === 'stories'"
+              class="size-4"
+            />
+            <GalleryHorizontal
+              v-else
+              class="size-4"
+            />
+            <span :class="availableYears.length >= 2 ? 'max-[420px]:hidden' : ''">
+              {{ viewMode === "stories" ? t("stories.allButton") : t("stories.storiesButton") }}
+            </span>
           </button>
         </div>
       </div>
     </header>
 
-    <main
-      class="relative z-10 overflow-x-hidden overflow-y-auto"
-      :class="viewMode === 'summary' ? 'h-[calc(100%-72px)] px-4 pt-2' : 'h-[calc(100%-62px)]'"
+    <Transition
+      name="story"
+      appear
+      @before-leave="markDirection"
+      @before-enter="markDirection"
     >
-      <div
-        v-if="!isDm && mode === 'me' && !hasPersonalStats"
-        class="flex h-full flex-col items-center justify-center px-6 text-center"
+      <main
+        class="relative z-10 overflow-x-hidden"
+        :data-view="viewMode"
+        :style="{
+          overflowY:
+            viewMode === 'stories' &&
+            ['highlights', 'habits', 'words', 'group-words'].includes(activeSlide ?? '')
+              ? 'hidden'
+              : 'auto'
+        }"
+        :key="
+          [viewMode, mode, selectedYear, viewMode === 'stories' ? activeSlide : 'list'].join(':')
+        "
+        :class="viewMode === 'summary' ? 'h-[calc(100%-72px)] px-4 pt-2' : 'h-[calc(100%-62px)]'"
       >
-        <div class="max-w-sm rounded-3xl bg-black/25 p-6 backdrop-blur-md">
-          <div class="font-display mb-1.5 text-lg font-bold">
-            {{ t("stories.noPersonalTitle") }}
+        <div
+          v-if="!isDm && mode === 'me' && !hasPersonalStats"
+          class="flex h-full flex-col items-center justify-center px-6 text-center"
+        >
+          <div class="max-w-sm rounded-3xl bg-black/25 p-6 backdrop-blur-md">
+            <div class="font-display mb-1.5 text-lg font-bold">
+              {{ t("stories.noPersonalTitle") }}
+            </div>
+            <div class="mb-4 text-xs leading-relaxed text-white/80">
+              {{ t("stories.noPersonalDesc") }}
+            </div>
+            <button
+              type="button"
+              class="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-slate-900"
+              @click.stop="() => switchMode('group')"
+            >
+              {{ t("stories.openGroupButton") }}
+            </button>
           </div>
-          <div class="mb-4 text-xs leading-relaxed text-white/80">
-            {{ t("stories.noPersonalDesc") }}
-          </div>
-          <button
-            type="button"
-            class="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-slate-900"
-            @click.stop="() => switchMode('group')"
-          >
-            {{ t("stories.openGroupButton") }}
-          </button>
         </div>
-      </div>
 
-      <template v-else-if="viewMode === 'summary'">
-        <SummaryDmSection
-          v-if="isDm"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-          :period-label="periodLabel"
-        />
-        <SummaryPersonalSection
-          v-else-if="mode === 'me' && meData?.stats"
-          :stats="meData.stats"
-          :tg-user="meData.telegram_user"
-          :daily-activity="meData.daily_activity || []"
-          :group-total-messages="groupData?.summary.total_messages || 0"
-          :period-label="periodLabel"
-        />
-        <SummaryGroupSection
-          v-else-if="mode === 'group'"
-          :group="groupData"
-          :period-label="periodLabel"
-          :chat-title="chatTitle"
-          :chat-id="chatId"
-          :member-count="props.chatMeta?.member_count"
-        />
-      </template>
+        <div
+          v-else-if="viewMode === 'summary'"
+          class="board mx-auto grid max-w-lg grid-cols-2 gap-3 pt-2 pb-7"
+        >
+          <SummaryTile
+            v-if="!isDm && previewWord"
+            topic="words"
+          >
+            <template #preview>
+              <span class="truncate">{{ previewWord[0] }}</span>
+              <small>×{{ formatNumber(previewWord[1]) }}</small>
+            </template>
+            <p
+              v-if="personal"
+              class="text-sm text-white/75"
+            >
+              {{
+                t("summary.personal.uniqueShort", {
+                  count: formatNumber(personal.unique_word_count)
+                })
+              }}
+            </p>
+            <WordLab
+              :slice="activeSlice"
+              :stats="personal"
+            />
+          </SummaryTile>
+          <SummaryTile
+            v-if="hasHighlights && previewHit"
+            topic="hits"
+          >
+            <template #preview>
+              <span class="line-clamp-2 text-base break-words">
+                {{
+                  previewHit.excerpt ||
+                  previewHit.emoji ||
+                  t(personal ? "extra.best" : "extra.highlights")
+                }}
+              </span>
+            </template>
+            <HighlightsPanel
+              full
+              :slice="activeSlice"
+              :chat="props.chatMeta"
+              :stats="personal"
+            />
+          </SummaryTile>
+          <SummaryDmSection
+            v-if="isDm"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+            :period-label="periodLabel"
+          />
+          <SummaryPersonalSection
+            v-else-if="mode === 'me' && meData?.stats"
+            :stats="meData.stats"
+            :tg-user="meData.telegram_user"
+            :daily-activity="meData.daily_activity || []"
+            :group-total-messages="groupData?.summary.total_messages || 0"
+            :period-label="periodLabel"
+          />
+          <SummaryGroupSection
+            v-else-if="mode === 'group'"
+            :group="groupData"
+            :period-label="periodLabel"
+            :chat-title="chatTitle"
+            :chat-id="chatId"
+            :member-count="props.chatMeta?.member_count"
+          />
+        </div>
 
-      <template v-else>
-        <StorySlideIntro
-          v-if="activeSlide === 'intro' && meData?.stats"
-          :key="`intro-${selectedYear}`"
-          :stats="meData.stats"
-          :tg-user="meData.telegram_user"
-          :period-label="periodLabel"
-          @next="handleNextSlide"
-        />
-        <StorySlideVolume
-          v-else-if="activeSlide === 'volume' && meData?.stats"
-          :key="`volume-${selectedYear}`"
-          :stats="meData.stats"
-          :group-total-messages="groupData?.summary.total_messages || 0"
-        />
-        <StorySlidePeakDay
-          v-else-if="activeSlide === 'peak-day' && meData?.stats"
-          :key="`peak-${selectedYear}`"
-          :stats="meData.stats"
-        />
-        <StorySlideRhythm
-          v-else-if="activeSlide === 'rhythm' && meData?.stats"
-          :key="`rhythm-${selectedYear}`"
-          :stats="meData.stats"
-          :daily-activity="meData.daily_activity || []"
-        />
-        <StorySlideStickers
-          v-else-if="activeSlide === 'stickers' && meData?.stats"
-          :key="`stickers-${selectedYear}`"
-          :stats="meData.stats"
-        />
-        <StorySlideWords
-          v-else-if="activeSlide === 'words' && meData?.stats"
-          :key="`words-${selectedYear}`"
-          :stats="meData.stats"
-        />
-        <StorySlideReactions
-          v-else-if="activeSlide === 'reactions' && meData?.stats"
-          :key="`reactions-${selectedYear}`"
-          :stats="meData.stats"
-        />
-        <StorySlideDuets
-          v-else-if="activeSlide === 'duets' && meData?.stats"
-          :key="`duets-${selectedYear}`"
-          :stats="meData.stats"
-          :tg-user="meData.telegram_user"
-        />
-        <StorySlideHabits
-          v-else-if="activeSlide === 'habits' && meData?.stats"
-          :key="`habits-${selectedYear}`"
-          :stats="meData.stats"
-        />
-        <StorySlideDomains
-          v-else-if="activeSlide === 'domains' && meData?.stats"
-          :key="`domains-${selectedYear}`"
-          :stats="meData.stats"
-        />
-        <StorySlideFinale
-          v-else-if="activeSlide === 'finale' && meData?.stats"
-          :key="`finale-${selectedYear}`"
-          :stats="meData.stats"
-          :tg-user="meData.telegram_user"
-          :period-label="periodLabel"
-        />
-        <StorySlideGroupOverview
-          v-else-if="activeSlide === 'group-overview'"
-          :key="`group-overview-${selectedYear}`"
-          :group="groupData"
-          :period-label="periodLabel"
-          :chat-title="chatTitle"
-          :chat-id="chatId"
-          :member-count="props.chatMeta?.member_count"
-        />
-        <StorySlideGroupLeaders
-          v-else-if="activeSlide === 'group-leaders' && groupData"
-          :key="`group-leaders-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideGroupDuets
-          v-else-if="activeSlide === 'group-duets' && groupData"
-          :key="`group-duets-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideGroupReactions
-          v-else-if="activeSlide === 'group-reactions' && groupData"
-          :key="`group-reactions-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideGroupWords
-          v-else-if="activeSlide === 'group-words' && groupData"
-          :key="`group-words-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideGroupForwards
-          v-else-if="activeSlide === 'group-forwards' && groupData"
-          :key="`group-forwards-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideGroupMedia
-          v-else-if="activeSlide === 'group-media' && groupData"
-          :key="`group-media-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideGroupFinale
-          v-else-if="activeSlide === 'group-finale'"
-          :key="`group-finale-${selectedYear}`"
-          :group="groupData"
-          :period-label="periodLabel"
-          :chat-title="chatTitle"
-        />
-        <StorySlideDmIntro
-          v-else-if="activeSlide === 'dm-intro'"
-          :key="`dm-intro-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-          :period-label="periodLabel"
-          @next="handleNextSlide"
-        />
-        <StorySlideDmBalance
-          v-else-if="activeSlide === 'dm-balance'"
-          :key="`dm-balance-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-        />
-        <StorySlideDmSpeed
-          v-else-if="activeSlide === 'dm-speed'"
-          :key="`dm-speed-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-        />
-        <StorySlideDmPeak
-          v-else-if="activeSlide === 'dm-peak'"
-          :key="`dm-peak-${selectedYear}`"
-          :group="groupData"
-        />
-        <StorySlideDmWords
-          v-else-if="activeSlide === 'dm-words'"
-          :key="`dm-words-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-        />
-        <StorySlideDmStickers
-          v-else-if="activeSlide === 'dm-stickers'"
-          :key="`dm-stickers-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-        />
-        <StorySlideDmMedia
-          v-else-if="activeSlide === 'dm-media'"
-          :key="`dm-media-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-        />
-        <StorySlideDmFinale
-          v-else-if="activeSlide === 'dm-finale'"
-          :key="`dm-finale-${selectedYear}`"
-          :snapshot="props.snapshot"
-          :slice="activeSlice"
-          :tg-user="props.currentUser"
-          :period-label="periodLabel"
-        />
-      </template>
-    </main>
+        <template v-else>
+          <HighlightsPanel
+            v-if="activeSlide === 'highlights'"
+            :slice="activeSlice"
+            :chat="props.chatMeta"
+            :stats="personal"
+            @pause="pauseForReading"
+          />
+          <StorySlideWords
+            v-else-if="activeSlide === 'words' || activeSlide === 'group-words'"
+            :slice="activeSlice"
+            :stats="personal"
+          />
+          <StorySlideIntro
+            v-else-if="activeSlide === 'intro' && meData?.stats"
+            :key="`intro-${selectedYear}`"
+            :stats="meData.stats"
+            :tg-user="meData.telegram_user"
+            :period-label="periodLabel"
+            @next="handleNextSlide"
+          />
+          <StorySlideVolume
+            v-else-if="activeSlide === 'volume' && meData?.stats"
+            :key="`volume-${selectedYear}`"
+            :stats="meData.stats"
+            :group-total-messages="groupData?.summary.total_messages || 0"
+          />
+          <StorySlidePeakDay
+            v-else-if="activeSlide === 'peak-day' && meData?.stats"
+            :key="`peak-${selectedYear}`"
+            :stats="meData.stats"
+          />
+          <StorySlideRhythm
+            v-else-if="activeSlide === 'rhythm' && meData?.stats"
+            :key="`rhythm-${selectedYear}`"
+            :stats="meData.stats"
+            :daily-activity="meData.daily_activity || []"
+          />
+          <StorySlideStickers
+            v-else-if="activeSlide === 'stickers' && meData?.stats"
+            :key="`stickers-${selectedYear}`"
+            :stats="meData.stats"
+          />
+          <StorySlideReactions
+            v-else-if="activeSlide === 'reactions' && meData?.stats"
+            :key="`reactions-${selectedYear}`"
+            :stats="meData.stats"
+          />
+          <StorySlideDuets
+            v-else-if="activeSlide === 'duets' && meData?.stats"
+            :key="`duets-${selectedYear}`"
+            :stats="meData.stats"
+            :tg-user="meData.telegram_user"
+          />
+          <StorySlideHabits
+            :users="activeSlice.users"
+            v-else-if="activeSlide === 'habits' && meData?.stats"
+            :key="`habits-${selectedYear}`"
+            :stats="meData.stats"
+          />
+          <StorySlideDomains
+            v-else-if="activeSlide === 'domains' && meData?.stats"
+            :key="`domains-${selectedYear}`"
+            :stats="meData.stats"
+          />
+          <StorySlideGroupOverview
+            v-else-if="activeSlide === 'group-overview'"
+            :key="`group-overview-${selectedYear}`"
+            :group="groupData"
+            :period-label="periodLabel"
+            :chat-title="chatTitle"
+            :chat-id="chatId"
+            :member-count="props.chatMeta?.member_count"
+          />
+          <StorySlideGroupLeaders
+            v-else-if="activeSlide === 'group-leaders' && groupData"
+            :key="`group-leaders-${selectedYear}`"
+            :group="groupData"
+          />
+          <StorySlideGroupDuets
+            v-else-if="activeSlide === 'group-duets' && groupData"
+            :key="`group-duets-${selectedYear}`"
+            :group="groupData"
+          />
+          <StorySlideGroupReactions
+            v-else-if="activeSlide === 'group-reactions' && groupData"
+            :key="`group-reactions-${selectedYear}`"
+            :group="groupData"
+          />
+          <StorySlideGroupForwards
+            v-else-if="activeSlide === 'group-forwards' && groupData"
+            :key="`group-forwards-${selectedYear}`"
+            :group="groupData"
+          />
+          <StorySlideGroupMedia
+            v-else-if="activeSlide === 'group-media' && groupData"
+            :key="`group-media-${selectedYear}`"
+            :group="groupData"
+          />
+          <StorySlideDmIntro
+            v-else-if="activeSlide === 'dm-intro'"
+            :key="`dm-intro-${selectedYear}`"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+            :period-label="periodLabel"
+            @next="handleNextSlide"
+          />
+          <StorySlideDmBalance
+            v-else-if="activeSlide === 'dm-balance'"
+            :key="`dm-balance-${selectedYear}`"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+          />
+          <StorySlideDmSpeed
+            v-else-if="activeSlide === 'dm-speed'"
+            :key="`dm-speed-${selectedYear}`"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+          />
+          <StorySlideDmPeak
+            v-else-if="activeSlide === 'dm-peak'"
+            :key="`dm-peak-${selectedYear}`"
+            :group="groupData"
+          />
+          <StorySlideDmWords
+            v-else-if="activeSlide === 'dm-words'"
+            :key="`dm-words-${selectedYear}`"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+          />
+          <StorySlideDmStickers
+            v-else-if="activeSlide === 'dm-stickers'"
+            :key="`dm-stickers-${selectedYear}`"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+          />
+          <StorySlideDmMedia
+            v-else-if="activeSlide === 'dm-media'"
+            :key="`dm-media-${selectedYear}`"
+            :snapshot="props.snapshot"
+            :slice="activeSlice"
+            :tg-user="props.currentUser"
+          />
+        </template>
+      </main>
+    </Transition>
   </div>
 </template>
+
+<style scoped>
+.board {
+  container-type: inline-size;
+}
+.board :deep(button.tile:last-of-type:nth-of-type(even):not(.activity)),
+.board :deep(button.tile:nth-last-of-type(2):nth-of-type(odd):has(~ button.activity:last-of-type)) {
+  grid-column: 1/-1;
+  min-height: 88px;
+}
+
+main[data-view="stories"] {
+  scrollbar-width: none;
+}
+main[data-view="stories"]::-webkit-scrollbar {
+  display: none;
+}
+
+.story-enter-active,
+.story-leave-active {
+  will-change: opacity, transform;
+  transform-origin: 50% 48%;
+}
+.story-leave-active {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  transition:
+    opacity 185ms cubic-bezier(0.4, 0, 0.65, 1),
+    transform 220ms cubic-bezier(0.4, 0, 0.65, 1);
+}
+.story-enter-active {
+  transition:
+    opacity 240ms 65ms ease-out,
+    transform 390ms cubic-bezier(0.2, 0.78, 0.25, 1);
+}
+.story-enter-from {
+  opacity: 0;
+  transform: translate3d(calc(var(--travel) * 9%), 0, 0) scale(0.985);
+}
+.story-enter-from[data-view="summary"] {
+  transform: translate3d(0, 4%, 0) scale(0.99);
+}
+.story-leave-to[data-view="summary"] {
+  transform: translate3d(0, 3%, 0) scale(0.985);
+}
+.story-leave-to {
+  opacity: 0;
+  transform: translate3d(calc(var(--travel) * -8%), 0, 0) scale(0.955);
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-enter-active,
+  .story-leave-active,
+  .slide-stage {
+    transition: none;
+  }
+  .story-enter-from[data-view],
+  .story-leave-to[data-view] {
+    transform: none;
+  }
+}
+</style>

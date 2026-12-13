@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ArrowRight, ArrowLeft } from "@lucide/vue"
+
 import gsap from "gsap"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
@@ -102,10 +104,22 @@ onMounted(() => {
         <div class="mt-5">
           <div class="mb-1.5 flex justify-between text-xs font-bold">
             <span>
-              {{ t("slides.duets.youArrow", { count: formatNumber(topDuet.replies_to) }) }}
+              <i18n-t
+                keypath="slides.duets.youArrow"
+                scope="global"
+              >
+                <template #arrow><ArrowRight class="inline size-4" /></template>
+                <template #count>{{ formatNumber(topDuet.replies_to) }}</template>
+              </i18n-t>
             </span>
             <span>
-              {{ t("slides.duets.arrowYou", { count: formatNumber(topDuet.replies_from) }) }}
+              <i18n-t
+                keypath="slides.duets.arrowYou"
+                scope="global"
+              >
+                <template #arrow><ArrowLeft class="inline size-4" /></template>
+                <template #count>{{ formatNumber(topDuet.replies_from) }}</template>
+              </i18n-t>
             </span>
           </div>
           <div class="flex h-3.5 w-full overflow-hidden rounded-full bg-[#3b0764]/20">

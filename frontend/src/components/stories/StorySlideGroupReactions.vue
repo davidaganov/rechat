@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ArrowRight } from "@lucide/vue"
+
 import gsap from "gsap"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
@@ -103,10 +105,12 @@ onBeforeUnmount(() => {
     ref="rootEl"
     class="flex min-h-full flex-col justify-between px-5 py-7"
   >
-    <canvas
-      ref="canvasEl"
-      class="pointer-events-none fixed inset-0 z-50"
-    />
+    <Teleport to="body">
+      <canvas
+        ref="canvasEl"
+        class="pointer-events-none fixed inset-0 z-50"
+      />
+    </Teleport>
 
     <div class="anim-up px-1 pt-2">
       <div class="flex items-end justify-between gap-2">
@@ -162,30 +166,26 @@ onBeforeUnmount(() => {
         :class="idx === 0 ? 'bg-[#ffeb3b] text-[#4c0519]' : 'bg-black/25 text-white'"
         @click.stop="(e) => handlePairClick(pair.visual.emoji, e)"
       >
-        <div class="flex min-w-0 items-center gap-2">
-          <UserAvatar
-            :user-id="pair.reactor_id"
-            :name="pair.reactor_name"
-            size-class="w-9 h-9"
-            text-class="text-[11px]"
-          />
-          <span class="shrink-0 text-xs font-black opacity-60">→</span>
-          <UserAvatar
-            :user-id="pair.author_id"
-            :name="pair.author_name"
-            size-class="w-9 h-9"
-            text-class="text-[11px]"
-          />
-          <div class="ml-1 min-w-0">
-            <div class="truncate text-xs font-bold">
-              {{ pair.reactor_name }} → {{ pair.author_name }}
-            </div>
-            <div class="text-[11px] font-semibold opacity-75">
-              {{ t("slides.groupReactions.pairCount", { count: formatNumber(pair.count) }) }}
-            </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 text-xs font-bold">
+            <UserAvatar
+              :user-id="pair.reactor_id"
+              :name="pair.reactor_name"
+              size-class="size-6"
+            />
+            <span class="truncate">{{ pair.reactor_name }}</span>
+            <ArrowRight class="size-4 shrink-0 opacity-70" />
+            <UserAvatar
+              :user-id="pair.author_id"
+              :name="pair.author_name"
+              size-class="size-6"
+            />
+            <span class="truncate">{{ pair.author_name }}</span>
+          </div>
+          <div class="mt-1 text-[11px] font-semibold opacity-75">
+            {{ t("slides.groupReactions.pairCount", { count: formatNumber(pair.count) }) }}
           </div>
         </div>
-
         <div class="shrink-0">
           <StickerPlayer
             v-if="pair.visual.stickerFile"

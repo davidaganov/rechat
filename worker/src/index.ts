@@ -14,8 +14,10 @@ app.use("*", async (c, next) => {
 app.route("/api", apiRouter)
 app.route("/webhook", webhookRouter)
 
-app.all("*", (c) => {
-  return c.env.ASSETS.fetch(c.req.raw)
+app.all("*", async (c) => {
+  const asset = await c.env.ASSETS.fetch(c.req.raw)
+  // Asset responses have immutable headers. The middleware adds headers after next().
+  return new Response(asset.body, asset)
 })
 
 export default app

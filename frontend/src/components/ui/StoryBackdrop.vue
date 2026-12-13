@@ -96,4 +96,10 @@ const props = withDefaults(
   opacity: 0;
   transform: scale(1.04);
 }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-fade-enter-active,
+  .backdrop-fade-leave-active {
+    transition: none;
+  }
+}
 </style>

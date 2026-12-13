@@ -16,6 +16,7 @@ export type {
   GroupReactionPair,
   GroupRecapResponse,
   GroupSummary,
+  Highlight,
   HealthResponse,
   LeaderboardEntry,
   MediaFileEntry,
