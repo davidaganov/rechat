@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  syncDeviceGroup,
   isLocalChat,
   getPublication,
   updatePublication,
@@ -9,6 +10,7 @@ import {
 import {
   Plus,
   Check,
+  CloudUpload,
   Monitor,
   Ellipsis,
   List,
@@ -82,6 +84,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   openChat: [chatId: string, view: "stories" | "summary"]
+  synced: [item: SavedChatVaultItem]
   localSaved: [item: SavedChatVaultItem]
   uploadedChat: [
     payload: {
@@ -156,6 +159,19 @@ const sharing = ref(false),
   busy = ref(false),
   shareError = ref(""),
   confirmRevoke = ref(false)
+const syncGroup = async (entry: HubChatEntry) => {
+  busy.value = true
+  try {
+    const next = await syncDeviceGroup(props.currentUser.id, entry.vault)
+    emit("synced", next)
+    actions.value = null
+    vibration.success()
+  } catch {
+    shareError.value = t("upload.localError")
+  } finally {
+    busy.value = false
+  }
+}
 const openActions = async (entry: HubChatEntry) => {
   if (busy.value) return
   sharing.value = false
@@ -567,7 +583,7 @@ onMounted(() => {
               />
 
               <span
-                v-if="isLocalChat(entry.vault.chatId)"
+                v-if="isLocalChat(entry.vault.chatId) && !entry.vault.key"
                 class="absolute -right-1 -bottom-1 grid size-[19px] place-items-center rounded-full bg-[#293e57] text-sky-100 ring-2 ring-[#15243a]"
                 :title="t('upload.localBadge')"
               >
@@ -648,7 +664,12 @@ onMounted(() => {
           <div class="min-w-0 flex-1">
             <DialogTitle class="truncate text-lg font-bold">{{ entryTitle(actions) }}</DialogTitle>
             <p class="text-xs text-white/60">
-              <span v-if="isLocalChat(actions.vault.chatId)">{{ t("upload.localBadge") }} ·</span>
+              <span
+                v-if="isLocalChat(actions.vault.chatId)"
+                class="mr-1"
+              >
+                {{ t(actions.vault.key ? "upload.local" : "upload.localBadge") }} ·
+              </span>
               <span v-if="actions.meta?.is_admin">{{ t("hub.adminBadge") }} ·</span>
               <span v-if="actions.meta?.updated_at || actions.vault.updatedAt">
                 {{
@@ -675,11 +696,22 @@ onMounted(() => {
           >
             {{ shareError }}
           </p>
+          <button
+            v-if="!actions.vault.key && props.currentUser.id"
+            :disabled="busy"
+            @click="syncGroup(actions)"
+          >
+            <CloudUpload />
+            {{ t("upload.sync") }}
+          </button>
           <template v-if="publication">
-            <p class="text-sm text-white/75">
+            <p class="pb-4 text-sm text-white/75">
               {{
                 t("upload.shareUntil", {
-                  date: new Date(publication.expires).toLocaleString(locale)
+                  date: new Date(publication.expires).toLocaleDateString(locale, {
+                    day: "numeric",
+                    month: "long"
+                  })
                 })
               }}
             </p>

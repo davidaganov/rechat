@@ -1,8 +1,11 @@
+import WebApp from "@twa-dev/sdk"
+import { decryptSnapshot, encryptSnapshot, generateChatKey } from "@/utils/crypto"
 import type { ChatRecapSnapshot, SavedChatVaultItem } from "@/types"
+import { recapService } from "./recap.service"
 
 export const isLocalChat = (id: string) => id.startsWith("local_")
 
-// Keep local groups out of the synced vault. Update metadata and recap atomically.
+// Device-only groups created before account sync.
 function transaction<T>(
   userId: number,
   mode: IDBTransactionMode,
@@ -35,17 +38,13 @@ function transaction<T>(
 }
 export type Publication = { id: string; key: string; expires: number }
 type LocalItem = SavedChatVaultItem & { publication?: Publication }
-export const getPublication = async (userId: number, id: string) => {
+const devicePublication = async (userId: number, id: string) => {
   const item = await transaction<LocalItem | undefined>(userId, "readonly", (tx) =>
     tx.objectStore("items").get(id)
   )
   return item?.publication && item.publication.expires > Date.now() ? item.publication : null
 }
-export const updatePublication = async (
-  userId: number,
-  id: string,
-  publication: Publication | null
-) => {
+const deviceUpdate = async (userId: number, id: string, publication: Publication | null) => {
   await transaction(userId, "readwrite", (tx) => {
     const items = tx.objectStore("items")
     const read = items.get(id)
@@ -62,20 +61,16 @@ export const updatePublication = async (
     return read
   })
 }
-export const listLocalGroups = (userId: number): Promise<SavedChatVaultItem[]> =>
+export const deviceList = (userId: number): Promise<SavedChatVaultItem[]> =>
   transaction(userId, "readonly", (tx) => tx.objectStore("items").getAll())
-export const readLocalGroup = async (userId: number, id: string): Promise<ChatRecapSnapshot> => {
+const deviceRead = async (userId: number, id: string): Promise<ChatRecapSnapshot> => {
   const snapshot = await transaction(userId, "readonly", (tx) =>
     tx.objectStore("snapshots").get(id)
   )
   if (!snapshot) throw new Error("errors.openDecryptFailed")
   return snapshot
 }
-export const saveLocalGroup = async (
-  userId: number,
-  snapshot: ChatRecapSnapshot,
-  title: string
-) => {
+const deviceSave = async (userId: number, snapshot: ChatRecapSnapshot, title: string) => {
   const chatId = "local_" + (snapshot.exportChatId || crypto.randomUUID())
   const item: SavedChatVaultItem = {
     chatId,
@@ -99,12 +94,12 @@ export const saveLocalGroup = async (
   })
   return item
 }
-export const deleteLocalGroup = (userId: number, id: string) =>
+const deviceDelete = (userId: number, id: string, migrated = false) =>
   transaction(userId, "readwrite", (tx) => {
     const items = tx.objectStore("items")
     const read = items.get(id)
     read.onsuccess = () => {
-      if (read.result?.publication?.expires > Date.now()) {
+      if (!migrated && read.result?.publication?.expires > Date.now()) {
         tx.abort()
         return
       }
@@ -113,3 +108,116 @@ export const deleteLocalGroup = (userId: number, id: string) =>
     }
     return read
   })
+
+type Synced = LocalItem & { remote: string; expires: number }
+const prefix = (uid: number) => "private_" + uid + "_"
+const slot = (uid: number, id: string) => prefix(uid) + id.slice(6)
+const cloud = WebApp.CloudStorage
+function request<T>(run: (callback: (err: string | null, value?: T) => void) => void) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Error("upload.localError")), 10000)
+    run((err, v) => {
+      clearTimeout(timer)
+      if (err || v === undefined || v === false) reject(Error("upload.localError"))
+      else resolve(v)
+    })
+  })
+}
+const parse = (raw?: string): Synced | null => (raw ? JSON.parse(raw) : null)
+async function lookup(uid: number, id: string) {
+  if (!uid) return null
+  const item = parse(
+    await request<string>((cb) => cloud.getItem(slot(uid, id), (err, v) => cb(err, v ?? "")))
+  )
+  return item && item.expires > Date.now() ? item : null
+}
+async function store(uid: number, item: Synced) {
+  const name = slot(uid, item.chatId)
+  await request<boolean>((cb) => cloud.setItem(name, JSON.stringify(item), cb))
+  const saved = await lookup(uid, item.chatId)
+  if (
+    saved?.remote !== item.remote ||
+    saved.key !== item.key ||
+    saved.publication?.id !== item.publication?.id
+  )
+    throw Error("upload.localError")
+}
+export async function listLocalGroups(uid: number): Promise<LocalItem[]> {
+  const local = await deviceList(uid).catch(() => [])
+  if (!uid) return local
+  const keys = (await request<string[]>((cb) => cloud.getKeys(cb))).filter((k) =>
+    k.startsWith(prefix(uid))
+  )
+  if (!keys.length) return local
+  const records = await request<Record<string, string>>((cb) => cloud.getItems(keys, cb))
+  const items = new Map(local.map((i) => [i.chatId, i]))
+  for (const k of keys) {
+    const item = parse(records[k])
+    if (item && item.expires > Date.now()) items.set(item.chatId, item)
+    else if (item) cloud.removeItem(k)
+  }
+  return [...items.values()]
+}
+export async function readLocalGroup(uid: number, id: string) {
+  const item = await lookup(uid, id).catch(() => null)
+  if (!item) return deviceRead(uid, id)
+  return decryptSnapshot<ChatRecapSnapshot>(await recapService.readPrivate(item.remote), item.key)
+}
+export async function getPublication(uid: number, id: string) {
+  const item = await lookup(uid, id)
+  if (!item) return devicePublication(uid, id)
+  return item.publication && item.publication.expires > Date.now() ? item.publication : null
+}
+async function upload(uid: number, item: LocalItem, snapshot: ChatRecapSnapshot) {
+  const key = generateChatKey()
+  const result = await recapService.savePrivate(await encryptSnapshot(snapshot, key))
+  const next = { ...item, key, remote: result.id, expires: result.expires }
+  await store(uid, next)
+  return next
+}
+export async function updatePublication(uid: number, id: string, publication: Publication | null) {
+  const item = await lookup(uid, id)
+  if (!item) return deviceUpdate(uid, id, publication)
+  if (publication && item.publication && item.publication.expires > Date.now())
+    throw Error("upload.localError")
+  if (publication) {
+    // Keep the owner copy and revocation controls available throughout the link lifetime.
+    await upload(uid, { ...item, publication }, await readLocalGroup(uid, id))
+    await recapService.deletePrivate(item.remote).catch(() => {})
+  } else await store(uid, { ...item, publication: undefined })
+}
+export async function syncDeviceGroup(uid: number, item: LocalItem) {
+  if (!uid || (await lookup(uid, item.chatId))) throw Error("upload.localError")
+  const publication = await devicePublication(uid, item.chatId)
+  const next = await upload(
+    uid,
+    { ...item, publication: publication ?? undefined },
+    await deviceRead(uid, item.chatId)
+  )
+  await deviceDelete(uid, item.chatId, true)
+  return next
+}
+export async function saveLocalGroup(
+  uid: number,
+  snapshot: ChatRecapSnapshot,
+  title: string
+): Promise<LocalItem> {
+  if (!uid) return deviceSave(uid, snapshot, title)
+  const chatId = "local_" + (snapshot.exportChatId || crypto.randomUUID())
+  const old = await lookup(uid, chatId)
+  const next = await upload(
+    uid,
+    { chatId, title, key: "", kind: "group", updatedAt: new Date().toISOString() },
+    snapshot
+  )
+  if (old) await recapService.deletePrivate(old.remote).catch(() => {})
+  else await deviceDelete(uid, chatId).catch(() => {})
+  return next
+}
+export async function deleteLocalGroup(uid: number, id: string) {
+  const item = await lookup(uid, id)
+  if (!item) return deviceDelete(uid, id)
+  if (item.publication && item.publication.expires > Date.now()) throw Error("upload.revokeFirst")
+  await recapService.deletePrivate(item.remote)
+  await request<boolean>((cb) => cloud.removeItem(slot(uid, id), cb))
+}

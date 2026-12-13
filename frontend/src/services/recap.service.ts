@@ -52,6 +52,12 @@ const fetchJson = async <T>(
 const avatarCache = new Map<string, Promise<string | null>>()
 
 export const recapService = {
+  savePrivate: (body: EncryptedSnapshotPayload) =>
+    fetchJson<{ id: string; expires: number }>("/api/private", { method: "POST", body }),
+  readPrivate: (id: string) =>
+    fetchJson<EncryptedSnapshotPayload>("/api/private/" + encodeURIComponent(id)),
+  deletePrivate: (id: string) =>
+    fetchJson("/api/private/" + encodeURIComponent(id), { method: "DELETE" }),
   publishGroup: (payload: EncryptedSnapshotPayload & { salt: string; authors: string[] }) =>
     fetchJson<{ id: string; expires: number }>("/api/shared", { method: "POST", body: payload }),
   revokeGroup: (id: string) =>

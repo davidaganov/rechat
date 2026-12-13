@@ -70,6 +70,46 @@ apiRouter.use("*", async (c, next) => {
 apiRouter.route("/dm", dmRouter)
 apiRouter.route("/shared", sharedRouter)
 
+// Private copies never use the link/participant endpoints.
+const personalKey = (uid: number, id: string) => "private_group:" + uid + ":" + id
+apiRouter.post("/private", async (c) => {
+  const uid = c.get("tgUser").id
+  if (!(await consumeUploadRateLimit(uid))) return c.json({ detail: "upload.localError" }, 429)
+  const body = await c.req.json<{ iv: string; ciphertext: string }>().catch(() => null)
+  if (
+    !body ||
+    typeof body.iv !== "string" ||
+    body.iv.length !== 16 ||
+    typeof body.ciphertext !== "string" ||
+    !body.ciphertext
+  )
+    return c.json({ detail: "upload.localError" }, 400)
+  if (body.ciphertext.length > MAX_CIPHERTEXT_CHARS)
+    return c.json({ detail: "errors.snapshotTooLarge" }, 413)
+  const id = crypto.randomUUID(),
+    ttl = 30 * 86400
+  await c.env.RECHAT_KV.put(
+    personalKey(uid, id),
+    JSON.stringify({ iv: body.iv, ciphertext: body.ciphertext }),
+    { expirationTtl: ttl }
+  )
+  return c.json({ id, expires: Date.now() + ttl * 1000 })
+})
+apiRouter.on(["GET", "DELETE"], "/private/:id", async (c) => {
+  const id = c.req.param("id")
+  if (!/^[0-9a-f-]{36}$/.test(id)) return c.json({ detail: "errors.shareGone" }, 404)
+  const key = personalKey(c.get("tgUser").id, id)
+  if (c.req.method === "DELETE") {
+    await c.env.RECHAT_KV.delete(key)
+    return c.json({ ok: true })
+  }
+  const value = await c.env.RECHAT_KV.get(key)
+  if (!value) return c.json({ detail: "errors.shareGone" }, 404)
+  return new Response(value, {
+    headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" }
+  })
+})
+
 apiRouter.post("/donate/invoice", async (c) => {
   const user = c.get("tgUser")
   let body: { amount?: unknown }

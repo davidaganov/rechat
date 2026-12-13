@@ -2,6 +2,7 @@
 import {
   isLocalChat,
   listLocalGroups,
+  deviceList,
   readLocalGroup,
   deleteLocalGroup
 } from "@/services/localRecaps"
@@ -239,7 +240,10 @@ const bootstrap = async () => {
     }
     const [, loadedVault] = await Promise.all([waitForFonts(), chatVaultService.loadItems()])
     vaultItems.value = loadedVault
-    localGroups.value = await listLocalGroups(currentUser.value.id).catch(() => [])
+    localGroups.value = await listLocalGroups(currentUser.value.id).catch(() => {
+      bannerError.value = t("upload.localError")
+      return deviceList(currentUser.value.id).catch(() => [])
+    })
 
     const startParam = recapService.parseStartParam(getRawStartParam())
     if (startParam?.action === "open_with_key") {
@@ -454,6 +458,9 @@ onBeforeUnmount(() => {
       :banner-info="bannerInfo"
       @open-chat="handleOpenFromHub"
       @local-saved="handleLocalSaved"
+      @synced="
+        (item) => (localGroups = localGroups.map((v) => (v.chatId === item.chatId ? item : v)))
+      "
       @uploaded-chat="handleUploadedChat"
       @delete-chat="handleDeleteChat"
     />
