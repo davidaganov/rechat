@@ -83,6 +83,7 @@ const mediaStats = computed(() =>
     },
     {
       label: t("summary.group.mediaEdited"),
+      detailOnly: true,
       value: formatNumber(props.group.summary.total_edited),
       show: props.group.summary.total_edited > 0
     },
@@ -93,6 +94,7 @@ const mediaStats = computed(() =>
     }
   ].filter((m) => m.show)
 )
+const previewStat = computed(() => mediaStats.value.find((item) => !item.detailOnly))
 </script>
 
 <template>
@@ -395,10 +397,10 @@ const mediaStats = computed(() =>
         size-class="size-8"
       />
       <span
-        v-if="!topStickers.length"
+        v-if="!topStickers.length && previewStat"
         class="truncate text-base"
       >
-        {{ mediaStats[0]?.label }} · {{ mediaStats[0]?.value }}
+        {{ previewStat?.label }} · {{ previewStat?.value }}
       </span>
     </template>
     <section

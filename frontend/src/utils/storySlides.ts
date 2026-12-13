@@ -103,7 +103,6 @@ const countNotableHabits = (s: UserStats): number => {
     s.question_count >= 10,
     s.caps_messages >= 5,
     s.video_count >= 5,
-    s.edited_count >= 10,
     (s.voice_duration_seconds || 0) + (s.video_message_duration_seconds || 0) >= 30 ||
       s.voice_count >= 3
   ]
@@ -147,8 +146,7 @@ export const getVisibleGroupSlides = (g: GroupRecapResponse): SLIDE_ID[] => {
     g.summary.total_photos > 0 ||
     g.summary.total_video > 0 ||
     g.summary.total_gifs > 0 ||
-    totalAudioSec >= 60 ||
-    g.summary.total_edited > 0
+    totalAudioSec >= 60
   if (hasAnyMedia) list.push("group-media")
   return list
 }

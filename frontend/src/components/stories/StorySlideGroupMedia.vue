@@ -41,12 +41,6 @@ const mediaBadges = computed(() =>
       label: t("slides.groupMedia.voiceChip"),
       value: formatDuration(totalAudioSec.value),
       show: totalAudioSec.value >= 60
-    },
-    {
-      id: "edited",
-      label: t("slides.groupMedia.editedChip"),
-      value: formatNumber(props.group.summary.total_edited),
-      show: props.group.summary.total_edited > 0
     }
   ]
     .filter((item) => item.show)
@@ -89,13 +83,6 @@ const mediaOverviewCards = computed(() =>
       value: formatNumber(props.group.summary.total_gifs),
       accent: false,
       show: props.group.summary.total_gifs > 0
-    },
-    {
-      id: "edited",
-      label: t("slides.groupMedia.editedStat"),
-      value: formatNumber(props.group.summary.total_edited),
-      accent: false,
-      show: props.group.summary.total_edited > 0
     }
   ].filter((item) => item.show)
 )

@@ -110,7 +110,7 @@ watch(
       cancelled = true
     })
     done.value = 0
-    rows.value = []
+    const loaded: Row[] = []
     const uid = "user" + props.me.id
     const seen = new Set<string>()
     for (const item of [...items].sort(
@@ -146,18 +146,18 @@ watch(
         }
         if (snap.availableYears.length === 1) periods[String(snap.availableYears[0])] = periods.all
         seen.add(id)
-        rows.value = [...rows.value, { id, title: peer?.name || item.title, periods }]
+        loaded.push({ id, title: peer?.name || item.title, periods })
       } catch {
         /* Unavailable or expired snapshots are counted separately. */
       } finally {
         if (!cancelled) done.value++
       }
     }
+    if (!cancelled) rows.value = loaded
   },
   { immediate: true }
 )
 
-const percentOf = (value: number, base: number) => Math.round((100 * value) / Math.max(1, base))
 const percent = (count: number) => Math.round((count * 100) / Math.max(1, totals.value.messages))
 const search = ref("")
 const picking = ref(false)
@@ -246,6 +246,17 @@ const words = computed(() => {
         <span class="text-sky-300">{{ selected.length }} / {{ available.length }}</span>
       </button>
     </div>
+    <div
+      v-else-if="done < items.length"
+      aria-hidden="true"
+      class="grid grid-cols-2 gap-2"
+    >
+      <div
+        v-for="i in 2"
+        :key="i"
+        class="skeleton h-11 rounded-full"
+      />
+    </div>
     <AppSheet
       :open="picking"
       @close="picking = false"
@@ -307,12 +318,24 @@ const words = computed(() => {
     <p
       v-if="done < items.length"
       role="status"
-      class="text-sm text-white/70"
+      class="sr-only"
     >
       {{ t("upload.checking") }} {{ done }} / {{ items.length }}
     </p>
     <div
-      v-if="selected.length"
+      v-if="!rows.length && done < items.length"
+      aria-hidden="true"
+      class="grid grid-cols-2 gap-3"
+    >
+      <div class="skeleton col-span-2 h-[150px] rounded-3xl" />
+      <div
+        v-for="i in 4"
+        :key="i"
+        class="skeleton h-[clamp(88px,15dvh,116px)] rounded-3xl"
+      />
+    </div>
+    <div
+      v-else-if="selected.length"
       class="profile-grid grid grid-cols-2 gap-3"
     >
       <SummaryTile
@@ -392,7 +415,6 @@ const words = computed(() => {
             {{ Object.keys(s.top_emojis)[0] }} {{ s.top_stickers[0]?.emoji }}
           </div>
           <div class="flex flex-wrap justify-between gap-1 text-xs text-white/70">
-            <span>{{ t("extra.edits") }} · {{ percentOf(s.edited_count, s.total_messages) }}%</span>
             <span>{{ Math.round(s.avg_message_length) }} {{ t("slides.volume.avgChars") }}</span>
           </div>
         </article>
@@ -504,6 +526,22 @@ const words = computed(() => {
   </div>
 </template>
 <style scoped>
+.skeleton {
+  background: rgba(255, 255, 255, 0.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: breathe 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  to {
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+}
+.profile-grid :deep(button.tile) {
+  animation: none;
+}
 .caption::first-letter {
   text-transform: uppercase;
 }

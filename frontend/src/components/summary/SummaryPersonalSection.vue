@@ -79,6 +79,7 @@ const habitChips = computed(() =>
     },
     {
       label: t("summary.personal.editedChipLabel"),
+      detailOnly: true,
       value: formatNumber(props.stats.edited_count),
       show: props.stats.edited_count >= 5
     },
@@ -112,6 +113,7 @@ const topForward = computed(() => {
   )
   return found ? { name: found[0], count: found[1] } : null
 })
+const previewStat = computed(() => habitChips.value.find((item) => !item.detailOnly))
 </script>
 
 <template>
@@ -412,13 +414,13 @@ const topForward = computed(() => {
   >
     <template #preview>
       <span class="truncate text-base">
-        {{ habitChips[0]?.value || topDomains[0]?.[0] || topForward?.name }}
+        {{ previewStat?.value || topDomains[0]?.[0] || topForward?.name }}
       </span>
       <small
-        v-if="habitChips[0]"
+        v-if="previewStat"
         class="truncate"
       >
-        {{ habitChips[0].label }}
+        {{ previewStat.label }}
       </small>
     </template>
     <section

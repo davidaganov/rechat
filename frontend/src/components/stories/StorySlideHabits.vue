@@ -5,7 +5,6 @@ import {
   MessagesSquare,
   AudioLines,
   Camera,
-  PencilLine,
   MessageCircleQuestion,
   Megaphone,
   Forward,
@@ -30,7 +29,6 @@ const habits = computed(() => {
   const seconds = (s.voice_duration_seconds || 0) + (s.video_message_duration_seconds || 0)
   const items = [
     { key: "streak", n: s.consecutive_message_max, min: 5, icon: MessagesSquare, emoji: "🤯" },
-    { key: "edited", n: s.edited_count, min: 10, icon: PencilLine, emoji: "✍️" },
     {
       key: "voice",
       n: seconds || s.voice_count,
@@ -48,7 +46,6 @@ const habits = computed(() => {
   // Compare rank within each habit so seconds and message counts never compete directly.
   const values: Record<string, (u: UserStats) => number> = {
     streak: (u) => u.consecutive_message_max,
-    edited: (u) => u.edited_count,
     voice: (u) =>
       seconds
         ? (u.voice_duration_seconds || 0) + (u.video_message_duration_seconds || 0)
@@ -64,11 +61,6 @@ const habits = computed(() => {
   const ranked = eligible
     .map((item) => ({ item, behind: peers.filter((u) => values[item.key](u) < item.n).length }))
     .sort((a, b) => b.behind - a.behind)
-  // Edits can be a supporting statistic, never the headline.
-  if (ranked[0]?.item.key === "edited" && ranked.length > 1) {
-    const [edits] = ranked.splice(0, 1)
-    ranked.splice(1, 0, edits)
-  }
   return ranked
     .map((x) => x.item)
     .slice(0, 4)
