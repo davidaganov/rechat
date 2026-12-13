@@ -17,6 +17,7 @@ const AVATAR_GRADIENTS = [
 const props = withDefaults(
   defineProps<{
     userId?: string | number
+    avatarChats?: string[]
     chatId?: string
     kind?: "member" | "chat"
     name: string
@@ -26,6 +27,7 @@ const props = withDefaults(
   }>(),
   {
     userId: "",
+    avatarChats: undefined,
     chatId: "",
     kind: "member",
     photoUrl: "",
@@ -52,25 +54,21 @@ const avatarHash = computed(() => {
 const animal = computed(() => animals[avatarHash.value % animals.length])
 const gradientClass = computed(() => AVATAR_GRADIENTS[avatarHash.value % AVATAR_GRADIENTS.length])
 
+let requestId = 0
 const loadAvatar = async () => {
+  const current = ++requestId
+  fetchedUrl.value = null
   failed.value = false
-  if (activePhotoUrl.value) {
-    fetchedUrl.value = null
-    return
+  if (activePhotoUrl.value || (props.kind === "member" && !props.userId)) return
+  for (const id of props.avatarChats ?? [effectiveChatId.value]) {
+    if (!id || isLocalChat(id)) continue
+    const url = await recapService.fetchAvatarObjectUrl(props.kind, id, props.userId)
+    if (current !== requestId) return
+    if (url) {
+      fetchedUrl.value = url
+      return
+    }
   }
-  if (
-    isLocalChat(effectiveChatId.value) ||
-    !effectiveChatId.value ||
-    (props.kind === "member" && !props.userId)
-  ) {
-    fetchedUrl.value = null
-    return
-  }
-  fetchedUrl.value = await recapService.fetchAvatarObjectUrl(
-    props.kind,
-    effectiveChatId.value,
-    props.userId
-  )
 }
 
 const handleError = () => {
@@ -90,7 +88,13 @@ watch(
 )
 
 watch(
-  [() => props.photoUrl, () => props.userId, effectiveChatId, () => props.kind],
+  [
+    () => props.photoUrl,
+    () => props.userId,
+    effectiveChatId,
+    () => props.avatarChats,
+    () => props.kind
+  ],
   () => {
     void loadAvatar()
   },

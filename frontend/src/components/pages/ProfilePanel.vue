@@ -35,6 +35,7 @@ import type {
   DailyActivityPoint
 } from "@/types"
 interface Row {
+  chatId: string
   id: string
   title: string
   periods: Record<string, { stats: UserStats; days: DailyActivityPoint[] }>
@@ -59,19 +60,24 @@ const selected = computed(() =>
   rows.value
     .flatMap((r) => {
       const p = r.periods[year.value]
-      return p && !excluded.value.includes(r.id) ? [{ ...p, title: name(r), id: r.id }] : []
+      return p && !excluded.value.includes(r.id)
+        ? [{ ...p, chatId: r.chatId, title: name(r), id: r.id }]
+        : []
     })
     .sort((a, b) => b.stats.total_messages - a.stats.total_messages)
 )
 const totals = computed(() => {
   const days = new Map<string, number>()
-  const people = new Map<string, { id: string; name: string; chats: number; count: number }>()
+  const people = new Map<
+    string,
+    { id: string; name: string; chats: number; count: number; avatarChats: string[] }
+  >()
   let messages = 0,
     reactions = 0,
     voice = 0,
     chars = 0,
     texts = 0
-  for (const { stats: s, days: activity } of selected.value) {
+  for (const { stats: s, days: activity, chatId } of selected.value) {
     messages += s.total_messages
     reactions += s.reactions_received
     voice += s.voice_duration_seconds
@@ -80,7 +86,14 @@ const totals = computed(() => {
     for (const p of activity) days.set(p.date, (days.get(p.date) || 0) + p.count)
     for (const d of s.top_duets) {
       if (!/^user[0-9]+$/.test(d.user_id)) continue
-      const person = people.get(d.user_id) ?? { id: d.user_id, name: d.name, count: 0, chats: 0 }
+      const person = people.get(d.user_id) ?? {
+        avatarChats: [] as string[],
+        id: d.user_id,
+        name: d.name,
+        count: 0,
+        chats: 0
+      }
+      if (!isLocalChat(chatId)) person.avatarChats.push(chatId)
       person.chats++
       person.count += d.total
       people.set(d.user_id, person)
@@ -146,7 +159,7 @@ watch(
         }
         if (snap.availableYears.length === 1) periods[String(snap.availableYears[0])] = periods.all
         seen.add(id)
-        loaded.push({ id, title: peer?.name || item.title, periods })
+        loaded.push({ id, chatId: item.chatId, title: peer?.name || item.title, periods })
       } catch {
         /* Unavailable or expired snapshots are counted separately. */
       } finally {
@@ -494,6 +507,7 @@ const words = computed(() => {
             <UserAvatar
               :name="person.name"
               :user-id="person.id"
+              :avatar-chats="person.avatarChats"
               size-class="size-10"
             />
             <div class="min-w-0 flex-1">
