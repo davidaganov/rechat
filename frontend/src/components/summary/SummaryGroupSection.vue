@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import SummaryTile from "./SummaryTile.vue"
-import { ArrowRight } from "@lucide/vue"
+import { DialogRoot, DialogPortal, DialogContent, DialogTitle, DialogTrigger } from "reka-ui"
+import { ArrowRight, Play } from "@lucide/vue"
 
-import { computed } from "vue"
+import { computed, ref, defineAsyncComponent } from "vue"
 import { useI18n } from "vue-i18n"
 import ActivityChart from "@/components/ui/ActivityChart.vue"
 import StickerPlayer from "@/components/ui/StickerPlayer.vue"
 import UserAvatar from "@/components/ui/UserAvatar.vue"
-import type { GroupRecapResponse } from "@/types"
+import type { PeriodDataSlice, GroupRecapResponse } from "@/types"
 import {
   formatDuration,
   formatLocalizedDate,
@@ -16,8 +17,13 @@ import {
   mapReactions
 } from "@/utils/recap.utils"
 
+const ChatBattle = defineAsyncComponent(() => import("../pages/ChatBattle.vue"))
+const battling = ref(false)
 const props = withDefaults(
   defineProps<{
+    slice: PeriodDataSlice
+    me: string
+    selfPhotoUrl?: string
     group: GroupRecapResponse
     periodLabel: string
     chatTitle?: string
@@ -25,6 +31,7 @@ const props = withDefaults(
     memberCount?: number
   }>(),
   {
+    selfPhotoUrl: "",
     chatTitle: "",
     chatId: "",
     memberCount: 0
@@ -204,6 +211,45 @@ const previewStat = computed(() => mediaStats.value.find((item) => !item.detailO
       />
     </section>
   </SummaryTile>
+  <div
+    class="-order-1 col-span-2"
+    v-if="
+      topMembers.length > 1 &&
+      Object.values(slice.dailyByUser).filter((points) => points.length).length > 1
+    "
+  >
+    <DialogRoot v-model:open="battling">
+      <DialogTrigger
+        class="flex w-full items-center gap-3 rounded-2xl bg-white/6 p-3 text-left text-sm font-bold"
+      >
+        <span
+          class="flex items-center -space-x-1.5"
+          aria-hidden="true"
+        >
+          <i class="size-5 rounded-full bg-teal-300" />
+          <i class="size-7 rounded-full bg-yellow-300" />
+          <i class="size-4 rounded-full bg-pink-400" />
+        </span>
+        {{ t("extra.battle") }}
+        <Play class="ml-auto size-4 fill-current text-sky-300" />
+      </DialogTrigger>
+      <DialogPortal>
+        <DialogContent
+          class="fixed inset-0 z-[80] bg-[#070a20] outline-none"
+          :aria-describedby="undefined"
+        >
+          <DialogTitle class="sr-only">{{ t("extra.battle") }}</DialogTitle>
+          <ChatBattle
+            :slice="slice"
+            :me="me"
+            :self-photo-url="selfPhotoUrl"
+            :chat-id="chatId"
+            @close="battling = false"
+          />
+        </DialogContent>
+      </DialogPortal>
+    </DialogRoot>
+  </div>
   <SummaryTile
     v-if="topMembers.length || topDuets.length"
     topic="people"

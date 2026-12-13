@@ -2,6 +2,9 @@
   "extra": {
     "chats": "Chatlar",
     "profile": "Profilim",
+    "battleWinner": "Jang g‘olibi",
+    "battleTie": "Birinchi o‘rin sohiblari",
+    "battleReplay": "Qayta ko‘rish",
     "battle": "Chat jangi",
     "window": "14 kunlik xabarlar",
     "hide": "Nomlar va suhbatdoshlarni yashirish",

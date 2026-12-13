@@ -2,6 +2,9 @@
   "extra": {
     "chats": "Chats",
     "profile": "My profile",
+    "battleWinner": "Battle winner",
+    "battleTie": "Joint winners",
+    "battleReplay": "Replay",
     "battle": "Chat battle",
     "window": "Messages in 14 days",
     "hide": "Hide names and people",

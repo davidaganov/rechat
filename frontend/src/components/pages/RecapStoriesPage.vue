@@ -544,6 +544,9 @@ onMounted(() => {
             :period-label="periodLabel"
           />
           <SummaryGroupSection
+            :slice="activeSlice"
+            :me="'user' + props.currentUser.id"
+            :self-photo-url="props.currentUser.photo_url"
             v-else-if="mode === 'group'"
             :group="groupData"
             :period-label="periodLabel"
