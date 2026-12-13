@@ -2,7 +2,6 @@ import { ref } from "vue"
 import WebApp from "@twa-dev/sdk"
 import type { EmbeddedStickerAsset, SavedChatVaultItem } from "@/types"
 
-const VAULT_KEY = "rechat_vault_v1"
 const MAX_VAULT_ITEMS = 30
 
 export const activeChatId = ref<string>("")
@@ -41,57 +40,6 @@ const parseVaultArray = (raw: string): SavedChatVaultItem[] => {
   }
 }
 
-const readLocalVault = (): SavedChatVaultItem[] => {
-  try {
-    const raw = localStorage.getItem(VAULT_KEY)
-    return raw ? parseVaultArray(raw) : []
-  } catch {
-    return []
-  }
-}
-
-const writeLocalVault = (items: SavedChatVaultItem[]): void => {
-  try {
-    localStorage.setItem(VAULT_KEY, JSON.stringify(items))
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-const readCloudVault = (): Promise<SavedChatVaultItem[]> => {
-  return new Promise((resolve) => {
-    try {
-      if (!WebApp.CloudStorage || typeof WebApp.CloudStorage.getItem !== "function") {
-        resolve([])
-        return
-      }
-      WebApp.CloudStorage.getItem(VAULT_KEY, (err, value) => {
-        if (err || !value) {
-          resolve([])
-          return
-        }
-        resolve(parseVaultArray(value))
-      })
-    } catch {
-      resolve([])
-    }
-  })
-}
-
-const writeCloudVault = (items: SavedChatVaultItem[]): Promise<void> => {
-  return new Promise((resolve) => {
-    try {
-      if (!WebApp.CloudStorage || typeof WebApp.CloudStorage.setItem !== "function") {
-        resolve()
-        return
-      }
-      WebApp.CloudStorage.setItem(VAULT_KEY, JSON.stringify(items), () => resolve())
-    } catch {
-      resolve()
-    }
-  })
-}
-
 const mergeVaultLists = (
   primary: SavedChatVaultItem[],
   secondary: SavedChatVaultItem[]
@@ -107,40 +55,102 @@ const mergeVaultLists = (
   return [...map.values()].slice(0, MAX_VAULT_ITEMS)
 }
 
-export const chatVaultService = {
-  hasLocalKey: (chatId: string, key: string) =>
-    readLocalVault().some((item) => item.chatId === chatId && item.key === key),
-  loadItems: async (): Promise<SavedChatVaultItem[]> => {
-    const [cloud, local] = await Promise.all([readCloudVault(), Promise.resolve(readLocalVault())])
-    const merged = mergeVaultLists(cloud, local)
-    if (merged.length > 0) {
-      writeLocalVault(merged)
+// v1 merged unscoped device data into CloudStorage. Neither copy proves ownership.
+export const createChatVault = (userId: number) => {
+  const key = Number.isSafeInteger(userId) && userId > 0 ? "rechat_vault_v2_" + userId : null
+  const readLocalVault = (): SavedChatVaultItem[] => {
+    try {
+      if (!key) return []
+      const raw = localStorage.getItem(key)
+      return raw ? parseVaultArray(raw) : []
+    } catch {
+      return []
     }
-    return merged
-  },
-
-  upsertItem: async (item: SavedChatVaultItem): Promise<SavedChatVaultItem[]> => {
-    const current = await chatVaultService.loadItems()
-    const prev = current.find((x) => x.chatId === item.chatId)
-    const nextItem: SavedChatVaultItem = {
-      ...prev,
-      ...item,
-      origin: prev?.origin === "uploaded" ? "uploaded" : (item.origin ?? prev?.origin),
-      peerUserId: item.peerUserId ?? prev?.peerUserId,
-      peerName: item.peerName ?? prev?.peerName
-    }
-    const filtered = current.filter((x) => x.chatId !== item.chatId)
-    const next = [nextItem, ...filtered].slice(0, MAX_VAULT_ITEMS)
-    writeLocalVault(next)
-    await writeCloudVault(next)
-    return next
-  },
-
-  removeItem: async (chatId: string): Promise<SavedChatVaultItem[]> => {
-    const current = await chatVaultService.loadItems()
-    const next = current.filter((x) => x.chatId !== chatId)
-    writeLocalVault(next)
-    await writeCloudVault(next)
-    return next
   }
+
+  const writeLocalVault = (items: SavedChatVaultItem[]): void => {
+    try {
+      if (!key) return
+      localStorage.setItem(key, JSON.stringify(items))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  const readCloudVault = (): Promise<SavedChatVaultItem[]> => {
+    return new Promise((resolve) => {
+      try {
+        if (!key || !WebApp.CloudStorage || typeof WebApp.CloudStorage.getItem !== "function") {
+          resolve([])
+          return
+        }
+        WebApp.CloudStorage.getItem(key, (err, value) => {
+          if (err || !value) {
+            resolve([])
+            return
+          }
+          resolve(parseVaultArray(value))
+        })
+      } catch {
+        resolve([])
+      }
+    })
+  }
+
+  const writeCloudVault = (items: SavedChatVaultItem[]): Promise<void> => {
+    return new Promise((resolve) => {
+      try {
+        if (!key || !WebApp.CloudStorage || typeof WebApp.CloudStorage.setItem !== "function") {
+          resolve()
+          return
+        }
+        WebApp.CloudStorage.setItem(key, JSON.stringify(items), () => resolve())
+      } catch {
+        resolve()
+      }
+    })
+  }
+
+  const chatVaultService = {
+    hasLocalKey: (chatId: string, key: string) =>
+      readLocalVault().some((item) => item.chatId === chatId && item.key === key),
+    loadItems: async (): Promise<SavedChatVaultItem[]> => {
+      const [cloud, local] = await Promise.all([
+        readCloudVault(),
+        Promise.resolve(readLocalVault())
+      ])
+      const merged = mergeVaultLists(cloud, local)
+      if (merged.length > 0) {
+        writeLocalVault(merged)
+      }
+      return merged
+    },
+
+    upsertItem: async (item: SavedChatVaultItem): Promise<SavedChatVaultItem[]> => {
+      const current = await chatVaultService.loadItems()
+      const prev = current.find((x) => x.chatId === item.chatId)
+      const nextItem: SavedChatVaultItem = {
+        ...prev,
+        ...item,
+        origin: prev?.origin === "uploaded" ? "uploaded" : (item.origin ?? prev?.origin),
+        peerUserId: item.peerUserId ?? prev?.peerUserId,
+        peerName: item.peerName ?? prev?.peerName
+      }
+      const filtered = current.filter((x) => x.chatId !== item.chatId)
+      const next = [nextItem, ...filtered].slice(0, MAX_VAULT_ITEMS)
+      writeLocalVault(next)
+      await writeCloudVault(next)
+      return next
+    },
+
+    removeItem: async (chatId: string): Promise<SavedChatVaultItem[]> => {
+      const current = await chatVaultService.loadItems()
+      const next = current.filter((x) => x.chatId !== chatId)
+      writeLocalVault(next)
+      await writeCloudVault(next)
+      return next
+    }
+  }
+
+  return chatVaultService
 }

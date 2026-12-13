@@ -13,7 +13,7 @@ import { translateError } from "@/i18n"
 import HomeHubPage from "@/components/pages/HomeHubPage.vue"
 import RecapStoriesPage from "@/components/pages/RecapStoriesPage.vue"
 import AppSplashLoader from "@/components/ui/AppSplashLoader.vue"
-import { chatVaultService, setActiveChatContext } from "@/services/chatVault.service"
+import { createChatVault, setActiveChatContext } from "@/services/chatVault.service"
 import { recapService } from "@/services/recap.service"
 import type { ChatMeta, ChatRecapSnapshot, SavedChatVaultItem, TelegramUserInfo } from "@/types"
 import { decryptSnapshot } from "@/utils/crypto"
@@ -52,6 +52,8 @@ const currentUser = computed<TelegramUserInfo>(() => {
     photo_url: u.photo_url
   }
 })
+
+const chatVaultService = createChatVault(currentUser.value.id)
 
 const waitForFonts = (): Promise<void> => {
   if (!document.fonts?.ready) return Promise.resolve()
